@@ -2,6 +2,26 @@
 @section('title', 'داشبورد مدیریتی')
 @section('content')
 
+{{-- ═══════════ هشدارهای انطباق قانونی (گزارش انطباق — نمایش شفاف برای مدیر) ═══════════ --}}
+@if(!empty($legalAlerts))
+<div class="card" style="margin-bottom:20px;border-right:4px solid var(--red)">
+  <div class="card-h">⚖ هشدارهای انطباق قانونی ({{ count($legalAlerts) }})</div>
+  <div class="card-b" style="display:grid;gap:10px">
+    @foreach($legalAlerts as $a)
+    <div style="display:flex;gap:10px;align-items:flex-start;background:{{ $a['level'] === 'red' ? '#fef2f2' : '#fffbeb' }};border:1px solid {{ $a['level'] === 'red' ? '#fca5a5' : '#fde68a' }};border-radius:8px;padding:10px 12px">
+      <span style="font-size:20px">{{ $a['icon'] }}</span>
+      <div style="flex:1;font-size:12.5px;line-height:1.9">
+        <strong>{{ $a['title'] }}</strong>
+        <div style="color:#64748b;font-size:11.5px">⚖ {{ $a['law'] }}</div>
+        @if($a['detail'])<div style="font-size:11.5px">{{ $a['detail'] }}</div>@endif
+      </div>
+      <a href="{{ $a['link'] }}" class="btn btn-sm btn-outline" style="white-space:nowrap">بررسی ←</a>
+    </div>
+    @endforeach
+  </div>
+</div>
+@endif
+
 {{-- ═══════════ گفتگوی آنلاین + کارهای روزانه (دسترسی سریع) ═══════════ --}}
 <div class="grid g2" style="margin-bottom:20px">
 

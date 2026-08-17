@@ -151,6 +151,7 @@
           ['پاداش', '—', $slip->reward],
           ['حق جذب (توافقی)', '—', $slip->attraction_allowance],
           ['کمک‌هزینه غذا (پرداختی کارخانه)', 'عرف کارگاه', $slip->food_allowance ?? 0],
+          ['کمک‌هزینه استعلاجی (تکمیلی کارفرما)', ((float)($slip->sick_paid_days ?? 0) > 0 ? ($slip->sick_paid_days . ' روز — غرامت اصلی با تامین اجتماعی (م۶۲ ق.ت.ا)') : 'غرامت با تامین اجتماعی'), $slip->sick_pay_amount ?? 0],
           ['عیدی (علی‌الحساب در فیش)', '—', $slip->eydi_amount],
           ['حق سنوات (علی‌الحساب در فیش)', '—', $slip->severance_amount],
         ] as [$label, $basis, $val])
@@ -372,6 +373,13 @@
   </div>
 
   @if($slip->notes)<div style="margin-top:2mm;font-size:9px;color:#475569">📝 {{ $slip->notes }}</div>@endif
+
+  {{-- هشدار تبصره ماده ۵۹ — روزهای اضافه‌کار بیش از ۴ ساعت --}}
+  @if((int)($slip->ot_over4_days ?? 0) > 0)
+  <div style="margin-top:1.5mm;font-size:8.5px;color:#b45309;border:1px dashed #f59e0b;border-radius:3px;padding:1.5mm 2mm">
+    🚩 هشدار بازرسی داخلی (تبصره ماده ۵۹ ق.کار): در {{ $slip->ot_over4_days }} روز از این ماه، اضافه‌کار از سقف ۴ ساعت در روز فراتر رفته است — اضافه‌کار بیش از ۴ ساعت فقط در موارد استثنایی با توافق طرفین مجاز است؛ مستند توافق را بایگانی کنید.
+  </div>
+  @endif
 
   {{-- پی‌نوشت مبانی قانونی --}}
   <div style="font-size:7.4px;color:#64748b;margin-top:1.5mm;line-height:1.8">

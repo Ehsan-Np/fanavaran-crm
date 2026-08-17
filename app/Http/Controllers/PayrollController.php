@@ -416,6 +416,10 @@ class PayrollController extends Controller
         $data['pay_night_for_shift_workers'] = $r->boolean('pay_night_for_shift_workers');
         $data['monthly_leave_payout'] = $r->boolean('monthly_leave_payout');
         $data['insurance_daily_cap'] = (int) $r->input('insurance_daily_cap', 0);
+        // انطباق قانونی v5.1: رویه اضافه‌کار شیفت ۱۲/۲۴ + سیاست استعلاجی + هشدار تبصره م۵۹
+        $data['shift1224_ot_policy'] = in_array($r->input('shift1224_ot_policy'), ['legal', 'agreed4']) ? $r->input('shift1224_ot_policy') : 'legal';
+        $data['sick_pay_policy'] = in_array($r->input('sick_pay_policy'), ['none', 'first3', 'full']) ? $r->input('sick_pay_policy') : 'none';
+        $data['daily_ot_warning'] = $r->boolean('daily_ot_warning');
 
         // پلکان مالیات
         $brackets = [];

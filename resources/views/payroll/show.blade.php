@@ -79,6 +79,7 @@
           <tr><td>پاداش</td><td>—</td><td class="money">{{ number_format($slip->reward) }}</td></tr>
           <tr><td>حق جذب</td><td>—</td><td class="money">{{ number_format($slip->attraction_allowance) }}</td></tr>
           <tr><td>کمک‌هزینه غذا {!! \App\Services\LegalGuide::icon('wage.food') !!}</td><td>پرداختی کارخانه</td><td class="money">{{ number_format($slip->food_allowance ?? 0) }}</td></tr>
+          <tr><td>کمک‌هزینه استعلاجی (تکمیلی) {!! \App\Services\LegalGuide::icon('wage.sick') !!}</td><td>{{ (float)($slip->sick_paid_days ?? 0) > 0 ? $slip->sick_paid_days . ' روز' : '—' }}</td><td class="money">{{ number_format($slip->sick_pay_amount ?? 0) }}</td></tr>
           <tr style="background:#e6f4ea"><td><strong>جمع حقوق و مزایا</strong></td><td>—</td><td class="money"><strong>{{ number_format($slip->total_earnings) }}</strong></td></tr>
         </table>
       </div>

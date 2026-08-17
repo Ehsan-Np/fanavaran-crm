@@ -30,12 +30,25 @@ class PrivacyAcceptanceController extends Controller
         $user->update(['privacy_otp' => $code, 'privacy_otp_expires_at' => now()->addMinutes(10)]);
 
         $channels = array_filter(array_map('trim', explode(',', (string) \App\Models\AppSetting::get('otp_channels', 'kavenegar'))));
-        NotificationService::send($channels ?: ['kavenegar'],
+        $results = NotificationService::send($channels ?: ['kavenegar'],
             "کد امضای الکترونیکی سیاست‌نامه حریم خصوصی: {$code}\nبا واردکردن این کد، مطالعه و پذیرش کامل سیاست‌نامه را تایید می‌کنید.\n" . \App\Services\Branding::get('company_name'),
             ['type' => 'user', 'id' => $user->id, 'name' => $user->name, 'phone' => $user->mobile]);
 
-        return back()->with('ok', 'کد امضا به شماره ' . $user->mobile . ' پیامک شد (اعتبار: ۱۰ دقیقه).')
-            ->with('otp_sent', true);
+        /* ═══ رفتار هوشمند در نبود درگاه پیامک (لوکال/دمو) ═══
+         * اگر هیچ کانالی «واقعاً» ارسال نکرد (کلید درگاه ثبت نشده → شبیه‌سازی)
+         * یا APP_DEBUG فعال است، کد فقط به «خود کاربرِ لاگین‌شده» نمایش داده
+         * می‌شود تا فرایند امضا قفل نشود — به‌محض ثبت کلید کاوه‌نگار در
+         * «درگاه‌های ارسال»، پیامک واقعی ارسال و نمایش کد قطع می‌شود. */
+        $reallySent = collect($results)->contains(fn ($log) => $log && $log->status === 'sent');
+        $msg = 'کد امضا به شماره ' . $user->mobile . ' پیامک شد (اعتبار: ۱۰ دقیقه).';
+        if (!$reallySent) {
+            $msg = '⚠ درگاه پیامک هنوز پیکربندی نشده (کلید کاوه‌نگار در «اطلاع‌رسانی ← درگاه‌های ارسال» ثبت نشده است) — ارسال شبیه‌سازی شد.'
+                . " کد امضای شما: 【 {$code} 】";
+        } elseif (config('app.debug')) {
+            $msg .= " [حالت دمو — کد: {$code}]";
+        }
+
+        return back()->with('ok', $msg)->with('otp_sent', true);
     }
 
     /** تایید کد و ثبت امضا */

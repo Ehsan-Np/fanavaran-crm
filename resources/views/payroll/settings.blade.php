@@ -31,10 +31,48 @@
         <span><strong>پرداخت ۳۵٪ شب‌کاری به کارگران نوبت‌کار علاوه بر فوق‌العاده نوبت‌کاری</strong><br>
         <span style="font-size:11.5px;color:var(--muted)">ماده ۵۸ قانون کار: ۳۵٪ شب‌کاری فقط برای کارگران «غیرنوبتی» است. پیش‌فرض (تیک نخورده) = منطبق با قانون. تیک بزنید فقط اگر می‌خواهید رویه مساعدتر قبلی کارگاه (پرداخت هر دو) ادامه یابد — توجه: قطع یک‌طرفه عرف مساعدتر جاری نیز طبق ماده ۸ ریسک دارد؛ با مشاور حقوقی هماهنگ کنید.</span></span>
       </label>
-      <label style="display:flex;gap:8px;align-items:flex-start;margin:0;font-weight:400">
+      <label style="display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;font-weight:400">
         <input type="checkbox" name="monthly_leave_payout" value="1" style="width:18px;height:18px;margin-top:3px" @checked(old('monthly_leave_payout', $setting->monthly_leave_payout ?? false))>
         <span><strong>پرداخت نقدی ماهانه مرخصی استفاده‌نشده در فیش</strong><br>
         <span style="font-size:11.5px;color:var(--muted)">مواد ۶۶ و ۷۱ قانون کار: بازخرید مرخصی فقط هنگام خاتمه قرارداد مجاز است و ذخیره سالانه حداکثر ۹ روز. پیش‌فرض (تیک نخورده) = مانده مرخصی در «کارت مرخصی سالانه» ذخیره و در تسویه پرداخت می‌شود.</span></span>
+      </label>
+
+      {{-- ═══ رویه اضافه‌کار شیفت ۱۲/۲۴ — تحلیل حقوقی کامل ═══ --}}
+      <div style="border-top:1px dashed var(--border);padding-top:12px;margin-bottom:12px">
+        <label style="font-weight:700;display:block;margin-bottom:6px">رویه اضافه‌کار شیفت ۱۲ ساعت کار / ۲۴ ساعت استراحت (نوبت‌کاری ماده ۵۵) {!! \App\Services\LegalGuide::icon('wage.shift') !!}</label>
+        <label style="display:flex;gap:8px;align-items:flex-start;margin:0 0 8px;font-weight:400">
+          <input type="radio" name="shift1224_ot_policy" value="legal" style="width:16px;height:16px;margin-top:3px" @checked(old('shift1224_ot_policy', $setting->shift1224_ot_policy ?? 'legal') === 'legal')>
+          <span><strong>قرائت دقیق ماده ۵۷ (پیش‌فرض قانونی):</strong> در کار نوبتی، ساعات کار می‌تواند از ۸ ساعت شبانه‌روز تجاوز کند؛ فقط <u>مازادِ جمع کارکرد ماه بر موظفی قانونی ماه</u> (سقف ۱۷۶ ساعت / ۴ هفته) اضافه‌کار است. یعنی روزِ ۱۲ساعته به‌خودی‌خود ۴ ساعت اضافه‌کار ندارد.</span>
+        </label>
+        <label style="display:flex;gap:8px;align-items:flex-start;margin:0;font-weight:400">
+          <input type="radio" name="shift1224_ot_policy" value="agreed4" style="width:16px;height:16px;margin-top:3px" @checked(old('shift1224_ot_policy', $setting->shift1224_ot_policy ?? 'legal') === 'agreed4')>
+          <span><strong>رویه مرسوم کارگاه — هر شیفت ۱۲ساعته = ۸ ساعت عادی + ۴ ساعت اضافه‌کار توافقی:</strong> این رویه از قانون <u>مساعدتر</u> است و طبق ماده ۸ ق.کار پس از استقرار، عرف لازم‌الاجرای کارگاه می‌شود (قطع یک‌طرفه ممنوع). شرایط اعتبار: (۱) درج بند «شیفت ۱۲/۲۴ با ۴ ساعت اضافه‌کار توافقی روزانه» در قرارداد کار — تبصره م۵۹ توافق کارگر را الزامی می‌کند و اینجا دقیقاً در سقف ۴ ساعت است؛ (۲) ماده ۶۱ ارجاع اضافه‌کار به کارگران «کار شبانه» را ممنوع کرده — برای نوبت‌های شبِ ۱۲ساعته این رویه محل ایراد بازرسی است؛ (۳) سامانه هرگز کمتر از حق قانونی م۵۷ نمی‌پردازد (حداکثرِ دو روش ملاک است).</span>
+        </label>
+      </div>
+
+      {{-- ═══ سیاست پرداخت ایام استعلاجی ═══ --}}
+      <div style="border-top:1px dashed var(--border);padding-top:12px;margin-bottom:12px">
+        <label style="font-weight:700;display:block;margin-bottom:6px">سیاست پرداخت ایام مرخصی استعلاجی (ماده ۷۴ ق.کار + مواد ۵۹ و ۶۲ ق.تامین اجتماعی) {!! \App\Services\LegalGuide::icon('wage.sick') !!}</label>
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px">قاعده قانونی: «غرامت دستمزد» ایام بیماری با تامین اجتماعی است (بستری از روز اول؛ سرپایی از روز چهارم). پرداخت کارفرما اختیاری/تکمیلی است و با برچسب شفاف «کمک‌هزینه استعلاجی (تکمیلی کارفرما)» در فیش می‌آید تا با غرامت سازمان خلط نشود.</div>
+        <label style="display:flex;gap:8px;align-items:center;margin:0 0 6px;font-weight:400">
+          <input type="radio" name="sick_pay_policy" value="none" style="width:16px;height:16px" @checked(old('sick_pay_policy', $setting->sick_pay_policy ?? 'none') === 'none')>
+          <span><strong>عدم پرداخت کارفرما</strong> (منطبق با قانون — غرامت را تامین اجتماعی می‌پردازد)</span>
+        </label>
+        <label style="display:flex;gap:8px;align-items:center;margin:0 0 6px;font-weight:400">
+          <input type="radio" name="sick_pay_policy" value="first3" style="width:16px;height:16px" @checked(old('sick_pay_policy', $setting->sick_pay_policy ?? 'none') === 'first3')>
+          <span><strong>پرداخت ۳ روز اول</strong> (پوشش خلأ غرامت سرپایی تامین اجتماعی — مساعدتر)</span>
+        </label>
+        <label style="display:flex;gap:8px;align-items:center;margin:0;font-weight:400">
+          <input type="radio" name="sick_pay_policy" value="full" style="width:16px;height:16px" @checked(old('sick_pay_policy', $setting->sick_pay_policy ?? 'none') === 'full')>
+          <span><strong>پرداخت کامل ایام استعلاجی</strong> (مساعدتر از قانون — توجه: طبق ماده ۸ پس از استقرار، عرف کارگاه می‌شود)</span>
+        </label>
+      </div>
+
+      {{-- ═══ هشدار تبصره ماده ۵۹ ═══ --}}
+      <label style="display:flex;gap:8px;align-items:flex-start;margin:0;font-weight:400;border-top:1px dashed var(--border);padding-top:12px">
+        <input type="checkbox" name="daily_ot_warning" value="1" style="width:18px;height:18px;margin-top:3px" @checked(old('daily_ot_warning', $setting->daily_ot_warning ?? true))>
+        <span><strong>پرچم‌گذاری روزهای دارای اضافه‌کار بیش از ۴ ساعت (تبصره ماده ۵۹)</strong><br>
+        <span style="font-size:11.5px;color:var(--muted)">اضافه‌کار بیش از ۴ ساعت در روز فقط در موارد استثنایی با توافق طرفین مجاز است. سامانه روزهای متخلف را در حضورغیاب پرچم 🚩 می‌زند و تعدادشان را در فیش نشان می‌دهد (هشدار نرم برای بازرسی داخلی — مانع پرداخت نمی‌شود).</span></span>
       </label>
     </div>
   </div>

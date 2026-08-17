@@ -53,11 +53,23 @@ class AuthController extends Controller
         if (!$user->password_enabled) {
             return back()->withErrors(['password' => 'ورود با رمز عبور برای شما فعال نیست — از «ورود با کد پیامکی» استفاده کنید.'])->withInput();
         }
+        // قفل دائم پس از ۱۰ تلاش ناموفق پیاپی (باز شدن: ۳۰ دقیقه یا توسط ادمین)
+        if ($user->locked_until && now()->lessThan($user->locked_until)) {
+            return back()->withErrors(['mobile' => 'حساب به دلیل تلاش‌های ناموفق مکرر تا '
+                . \Morilog\Jalali\Jalalian::fromDateTime($user->locked_until)->format('H:i') . ' قفل است.'])->withInput();
+        }
         if (!Hash::check($r->password, $user->password)) {
             \Illuminate\Support\Facades\RateLimiter::hit($throttleKey, 300);
+            $fails = (int) $user->failed_logins + 1;
+            $user->forceFill(['failed_logins' => $fails,
+                'locked_until' => $fails >= 10 ? now()->addMinutes(30) : $user->locked_until])->saveQuietly();
+            \Log::warning("ورود ناموفق: {$mobile} از IP {$r->ip()} (تلاش {$fails})");
             return back()->withErrors(['password' => 'رمز عبور اشتباه است.'])->withInput();
         }
         \Illuminate\Support\Facades\RateLimiter::clear($throttleKey);
+        // ثبت ورود موفق (تدابیر امنیتی ماده ۱ ق.جرایم رایانه‌ای — لاگ ورودها)
+        $user->forceFill(['failed_logins' => 0, 'locked_until' => null,
+            'last_login_at' => now(), 'last_login_ip' => $r->ip()])->saveQuietly();
 
         Auth::login($user, $r->boolean('remember', true));
         $r->session()->regenerate();

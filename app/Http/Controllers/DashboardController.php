@@ -92,6 +92,74 @@ class DashboardController extends Controller
             ],
             'todayRecords' => $todayRecords->take(10),
             'recentPersonnel' => Personnel::latest()->take(5)->get(),
+            /* ═══ هشدارهای انطباق قانونی (فقط برای نقش‌های دارای مجوز پرسنلی) ═══ */
+            'legalAlerts' => auth()->user()?->hasPermission('personnel.view') ? self::legalAlerts() : [],
         ]);
+    }
+
+    /* ═══════════ هشدارهای انطباق قانونی داشبورد ═══════════
+     * ۱) پرسنل فعال بدون شماره بیمه (ماده ۱۴۸ ق.کار — بیمه از روز اول الزامی؛ جرم م۱۸۳)
+     * ۲) کارگر نوجوان ۱۵-۱۸ سال (مواد ۸۰-۸۴ — ممنوعیت اضافه‌کار/شب‌کاری + معاینه سالانه)
+     * ۳) روزهای اضافه‌کار بیش از ۴ ساعت ماه جاری (تبصره م۵۹)
+     * ۴) پرسنل با مزد پایه کمتر از حداقل قانونی سال (م۴۱ — در فیش خودکار تصحیح می‌شود
+     *    ولی پرونده باید اصلاح شود) */
+    private static function legalAlerts(): array
+    {
+        $alerts = [];
+        try {
+            $now = \Morilog\Jalali\Jalalian::now();
+
+            $noInsurance = Personnel::where('status', 'active')
+                ->where(fn ($q) => $q->whereNull('insurance_number')->orWhere('insurance_number', ''))
+                ->orderByRaw('CAST(code AS INTEGER) ASC')->get(['id', 'code', 'first_name', 'last_name']);
+            if ($noInsurance->count()) {
+                $alerts[] = ['icon' => '🛡', 'level' => 'red',
+                    'title' => $noInsurance->count() . ' پرسنل فعال بدون شماره بیمه',
+                    'law' => 'ماده ۱۴۸ ق.کار — بیمه از روز اول اشتغال الزامی است (ضمانت اجرای ماده ۱۸۳)',
+                    'detail' => $noInsurance->take(5)->map(fn ($p) => $p->code . '-' . $p->first_name . ' ' . $p->last_name)->implode('، ')
+                        . ($noInsurance->count() > 5 ? ' و...' : ''),
+                    'link' => route('personnel.index')];
+            }
+
+            $teen = Personnel::where('status', 'active')->whereNotNull('birth_date')->get()
+                ->filter(function ($p) {
+                    $age = \Carbon\Carbon::parse($p->birth_date)->diffInYears(now());
+                    return $age >= 15 && $age < 18;
+                });
+            if ($teen->count()) {
+                $alerts[] = ['icon' => '🧒', 'level' => 'red',
+                    'title' => $teen->count() . ' کارگر نوجوان (۱۵ تا ۱۸ سال)',
+                    'law' => 'مواد ۸۰ تا ۸۴ ق.کار — ممنوعیت اضافه‌کار، شب‌کاری و کار سخت + معاینه پزشکی سالانه + ساعت کار روزانه نیم‌ساعت کمتر',
+                    'detail' => $teen->map(fn ($p) => $p->code . '-' . $p->full_name)->implode('، '),
+                    'link' => route('personnel.index')];
+            }
+
+            $monthStart = (new \Morilog\Jalali\Jalalian($now->getYear(), $now->getMonth(), 1))->toCarbon()->startOfDay();
+            $over4 = AttendanceRecord::where('date', '>=', $monthStart)->where('ot_over4_flag', true)->count();
+            if ($over4 > 0) {
+                $alerts[] = ['icon' => '🚩', 'level' => 'amber',
+                    'title' => $over4 . ' روز-نفر اضافه‌کار بیش از ۴ ساعت در ماه جاری',
+                    'law' => 'تبصره ماده ۵۹ ق.کار — اضافه‌کار بیش از ۴ ساعت/روز فقط در موارد استثنایی با توافق طرفین',
+                    'detail' => 'مستند توافق کتبی را بایگانی کنید — جزئیات در حضورغیاب و فیش هر پرسنل.',
+                    'link' => route('attendance.index')];
+            }
+
+            $minWage = (float) (\App\Models\PayrollSetting::where('year', $now->getYear())->value('min_daily_wage') ?: 0);
+            if ($minWage > 0) {
+                $below = Personnel::where('status', 'active')->where('base_daily_wage', '>', 0)
+                    ->where('base_daily_wage', '<', $minWage)->get(['id', 'code', 'first_name', 'last_name', 'base_daily_wage']);
+                if ($below->count()) {
+                    $alerts[] = ['icon' => '⚖', 'level' => 'amber',
+                        'title' => $below->count() . ' پرسنل با مزد پایه کمتر از حداقل قانونی ' . $now->getYear(),
+                        'law' => 'ماده ۴۱ ق.کار — توافق بر مزد کمتر از حداقل باطل است (فیش خودکار با حداقل محاسبه می‌شود؛ پرونده را اصلاح کنید)',
+                        'detail' => $below->take(5)->map(fn ($p) => $p->code . '-' . $p->first_name . ' ' . $p->last_name)->implode('، ')
+                            . ($below->count() > 5 ? ' و...' : ''),
+                        'link' => route('personnel.index')];
+                }
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('legal alerts failed: ' . $e->getMessage());
+        }
+        return $alerts;
     }
 }

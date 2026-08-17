@@ -53,7 +53,7 @@
           <div><label>تاریخ شمسی *</label><input name="jdate" placeholder="{{ $year }}/{{ str_pad($month,2,'0',STR_PAD_LEFT) }}/01" required></div>
           <div><label>نوع روز *</label>
             <select name="day_type">
-              @foreach(['work'=>'کارکرد','absence'=>'غیبت (بدون برگه مرخصی)','daily_leave'=>'مرخصی روزانه','hourly_leave'=>'مرخصی ساعتی','mission'=>'ماموریت','holiday'=>'تعطیل','rest'=>'استراحت شیفت','sick_leave'=>'استعلاجی'] as $k=>$v)
+              @foreach(['work'=>'کارکرد','absence'=>'غیبت (بدون برگه مرخصی)','daily_leave'=>'مرخصی روزانه','hourly_leave'=>'مرخصی ساعتی','mission'=>'ماموریت','holiday'=>'تعطیل','rest'=>'استراحت شیفت','sick_leave'=>'استعلاجی','paid_legal_leave'=>'مرخصی قانونی با مزد (م۷۳ — ازدواج/فوت/تولد)','unpaid_leave'=>'مرخصی بدون حقوق (م۷۲)'] as $k=>$v)
                 <option value="{{ $k }}">{{ $v }}</option>
               @endforeach
             </select>

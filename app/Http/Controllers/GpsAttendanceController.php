@@ -105,6 +105,24 @@ class GpsAttendanceController extends Controller
 
     public function log(Request $r)
     {
+        /* ═══ اصل حداقل‌سازی داده (م۵۹ ق.تجارت الکترونیکی + م۱۷ ق.جرایم رایانه‌ای) ═══
+         * مختصات دقیق GPS پس از دوره نگهداری (پیش‌فرض ۱۲ ماه — قابل تنظیم با کلید
+         * gps_retention_months) بی‌نام‌سازی می‌شود: lat/lng/device_id پاک، ولی رکورد
+         * حضور (تاریخ/وضعیت داخل محدوده) برای سوابق حضورغیاب باقی می‌ماند.
+         * حداکثر یک‌بار در روز و بدون کرون اجرا می‌شود. */
+        $retMonths = max(1, (int) \App\Models\AppSetting::get('gps_retention_months', 12));
+        if (\App\Models\AppSetting::get('gps_purge_last_run') !== now()->toDateString()) {
+            \App\Models\AppSetting::set('gps_purge_last_run', now()->toDateString());
+            try {
+                $purged = GpsCheckin::where('date', '<', now()->subMonths($retMonths)->toDateString())
+                    ->whereNotNull('lat')
+                    ->update(['lat' => null, 'lng' => null, 'accuracy' => null, 'device_id' => null]);
+                if ($purged) \Log::info("GPS retention: مختصات {$purged} رکورد قدیمی‌تر از {$retMonths} ماه بی‌نام‌سازی شد.");
+            } catch (\Throwable $e) {
+                \Log::warning('gps purge failed: ' . $e->getMessage());
+            }
+        }
+
         $q = GpsCheckin::with(['personnel', 'site']);
         if ($r->filled('personnel_id')) $q->where('personnel_id', $r->personnel_id);
         if ($r->filled('site_id')) $q->where('work_site_id', $r->site_id);

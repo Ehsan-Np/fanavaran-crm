@@ -87,10 +87,36 @@ class PayrollEngine
         $seniority = (float)($p->seniority_daily ?: $settings->seniority_daily_default ?? 0);
         $hourlyRate = ($dailyWage + $seniority) / self::DAILY_LEGAL_HOURS;
 
-        // ---------- مرخصی استعلاجی (ماده ۷۴ ق.کار + ماده ۶۲ ق.تامین اجتماعی) ----------
-        // غرامت دستمزد ایام بیماری با «تامین اجتماعی» است، نه کارفرما.
-        // روزهای استعلاجی از کارکرد مشمول مزد کارفرما خارج می‌شوند (جزو سابقه کار می‌مانند).
+        /* ═══ مرخصی استعلاجی (ماده ۷۴ ق.کار + مواد ۵۹ و ۶۲ ق.تامین اجتماعی) ═══
+         * قاعده قانونی: «غرامت دستمزد ایام بیماری» با تامین اجتماعی است، نه کارفرما
+         * (بستری: از روز اول | سرپایی: از روز چهارم؛ ۳ روز اول سرپایی غرامت ندارد).
+         * روزهای استعلاجی از کارکرد مشمول مزد کارفرما خارج می‌شوند (سابقه کار می‌مانند).
+         *
+         * سیاست کارگاه (sick_pay_policy در تنظیمات سال):
+         *  none   = عدم پرداخت کارفرما (قانونی — پیش‌فرض)
+         *  first3 = پرداخت ۳ روز اول هر نوبت سرپایی توسط کارفرما (پوشش خلأ غرامت)
+         *  full   = پرداخت کامل ایام استعلاجی (مساعدتر از قانون — طبق ماده ۸ ق.کار
+         *           پس از استقرار به‌عنوان عرف کارگاه، قطع یک‌طرفه آن مجاز نیست)
+         * مبلغ به‌صورت قلم جداگانه «کمک‌هزینه استعلاجی (تکمیلی کارفرما)» با برچسب
+         * شفاف در فیش می‌آید تا با لیست بیمه/غرامت تامین اجتماعی خلط نشود. */
         $sickDays = $records->where('day_type', 'sick_leave')->count();
+
+        /* ═══ مرخصی‌های قانونی خاص ═══
+         * paid_legal_leave (ماده ۷۳ ق.کار + ق. جوانی جمعیت): ازدواج دائم، فوت همسر/
+         * پدر/مادر/فرزند (هر یک ۳ روز) و تولد فرزند برای پدر — «با مزد» و جدا از
+         * سهمیه استحقاقی سالانه؛ مانند روز کاری با مزد کامل پرداخت می‌شود.
+         * unpaid_leave (ماده ۷۲): بدون حقوق با توافق — مثل استعلاجی از مزد کارفرما
+         * خارج است ولی رابطه کار برقرار می‌ماند. */
+        $paidLegalLeaveDays = $records->where('day_type', 'paid_legal_leave')->count();
+        $unpaidLeaveDays = $records->where('day_type', 'unpaid_leave')->count();
+
+        $sickPayPolicy = (string) ($settings->sick_pay_policy ?? 'none');
+        $sickPaidDays = match ($sickPayPolicy) {
+            'full'   => $sickDays,
+            'first3' => min(3, $sickDays),
+            default  => 0,
+        };
+        $sickPayAmount = (int) round($sickPaidDays * ($dailyWage + $seniority));
 
         /* ═══ مرخصی استحقاقی — پرداخت دقیق طبق مواد ۶۴ و ۶۶ قانون کار ═══
          * استحقاق: ۲.۵ روز به ازای هر ماه (۳۰ روز در سال شامل ۴ جمعه).
@@ -146,14 +172,73 @@ class PayrollEngine
         $shiftType = $manual['shift_type'] ?? self::detectShiftType($p, $start);
         $isShiftWorker = in_array($shiftType, ['morning_evening', 'three_rotation', 'night_included'], true);
 
-        // ---------- اضافه‌کار (قبل از مزد پایه — تا ساعات عادی بدون اضافه‌کار باشد) ----------
-        // ▸ کارگر عادی: مازاد بر ساعت شیفت روزانه — جمع رکوردهای روزانه
-        // ▸ کارگر نوبتی (ماده ۵۷): جمع کارکرد ماه − موظفی قانونی ماه (سقف ۱۷۶س/۴هفته)
+        /* ═══ اضافه‌کار — تحلیل حقوقی شیفت ۱۲ ساعت کار / ۲۴ ساعت استراحت ═══
+         *
+         * شیفت ۱۲/۲۴ (چرخش تیم‌های الف/ب/پ) «کار نوبتی» موضوع ماده ۵۵ ق.کار است.
+         * دو قرائت برای اضافه‌کار این شیفت وجود دارد (انتخاب در تنظیمات حقوق):
+         *
+         * ▸ legal (پیش‌فرض — قرائت دقیق قانون):
+         *   ماده ۵۷: «در کار نوبتی ممکن است ساعات کار از ۸ ساعت در شبانه‌روز و
+         *   ۴۴ ساعت در هفته تجاوز نماید، لکن جمع ساعات کار در چهار هفته متوالی
+         *   نباید از ۱۷۶ ساعت تجاوز کند.»
+         *   یعنی برای نوبتی‌کار، «۱۲ ساعت در یک روز» به‌خودی‌خود اضافه‌کار نیست؛
+         *   فقط مازادِ جمع کارکرد ماه بر موظفی قانونی ماه اضافه‌کار است.
+         *
+         * ▸ agreed4 (رویه مرسوم کارگاه — «هر شیفت ۱۲ساعته = ۸ عادی + ۴ اضافه‌کار»):
+         *   این رویه از قرائت قانونی «مساعدتر به حال کارگر» است و طبق ماده ۸ ق.کار
+         *   به‌عنوان عرف کارگاه معتبر و لازم‌الاجراست (قطع یک‌طرفه آن ممنوع).
+         *   شرایط اعتبار حقوقی آن:
+         *   ۱) تبصره ماده ۵۹: اضافه‌کار بیش از ۴ ساعت در روز مجاز نیست (اینجا دقیقاً
+         *      در سقف ۴ ساعت است ✓) و ارجاع آن نیازمند «توافق کارگر» است — درج بند
+         *      شیفت ۱۲/۲۴ و اضافه‌کار توافقی در قرارداد کار الزامی است.
+         *   ۲) ماده ۶۱: ارجاع کار اضافی به کارگرانی که «کار شبانه» انجام می‌دهند
+         *      ممنوع است — برای نوبت‌های شب ۱۲ساعته، این رویه محل ایراد بازرسی است
+         *      و اتکای قانونی‌تر همان قرائت ماده ۵۷ (legal) است.
+         *   ۳) ماده ۵۷ همچنان حاکم است: جمع ۴ هفته نباید از ۱۷۶ ساعت بگذرد —
+         *      سامانه مازاد بر موظفی ماه را جداگانه کنترل و هشدار می‌دهد.
+         *   محاسبه در این حالت: به ازای هر روزِ کارکرد، حداکثر ۴ ساعتِ مازاد بر
+         *   ۸ ساعت به‌عنوان اضافه‌کار توافقی + هر مازادِ ماهانه بر موظفی قانونی
+         *   (اگر از جمع اضافه‌کار روزانه بیشتر شد) نیز پرداخت می‌شود.
+         *
+         * ▸ کارگر عادی (غیرنوبتی): مازاد بر ساعت شیفت روزانه — جمع رکوردها (م۵۹).
+         */
+        $ot1224Policy = (string) ($settings->shift1224_ot_policy ?? 'legal');
         if ($isShiftWorker) {
             $legalHours = self::legalMonthlyHours($jYear, $jMonth);
-            $otHours = round(max(0, ($workedMin / 60) - $legalHours), 2);
+            $legalOtHours = round(max(0, ($workedMin / 60) - $legalHours), 2);
+            if ($ot1224Policy === 'agreed4') {
+                // رویه مرسوم: هر روز کارکرد = ۸ عادی + حداکثر ۴ اضافه‌کار توافقی
+                $agreedOtMin = 0;
+                foreach ($records as $rec) {
+                    if ((int) $rec->worked_minutes <= 0) continue;
+                    $agreedOtMin += min(4 * 60, max(0, (int) $rec->worked_minutes - 8 * 60));
+                }
+                // هیچ‌گاه کمتر از حق قانونی ماده ۵۷ پرداخت نمی‌شود (م۸ — قاعده مساعدتر)
+                $otHours = round(max($agreedOtMin / 60, $legalOtHours), 2);
+            } else {
+                $otHours = $legalOtHours;
+            }
         } else {
             $otHours = round($overtimeMin / 60, 2);
+        }
+
+        /* ═══ کنترل تبصره ماده ۵۹ — سقف ۴ ساعت اضافه‌کار در روز ═══
+         * اضافه‌کار بیش از ۴ ساعت در روز فقط در «موارد استثنایی با توافق طرفین»
+         * مجاز است. سامانه روزهای متخلف را پرچم‌گذاری و در فیش/گزارش هشدار می‌دهد
+         * (هشدار نرم برای بازرسی داخلی — مانع محاسبه نمی‌شود). */
+        $otOver4Days = 0;
+        if ((bool) ($settings->daily_ot_warning ?? true)) {
+            foreach ($records as $rec) {
+                $dayOtMin = $isShiftWorker
+                    ? max(0, (int) $rec->worked_minutes - 12 * 60)  // نوبتی ۱۲/۲۴: مازاد بر خود شیفت ۱۲ساعته
+                    : (int) $rec->overtime_minutes;                  // عادی: اضافه‌کار ثبت‌شده روز
+                $isOver = $dayOtMin > 4 * 60;
+                if ($isOver) $otOver4Days++;
+                if ((bool) $rec->ot_over4_flag !== $isOver) {
+                    $rec->ot_over4_flag = $isOver;
+                    $rec->saveQuietly();
+                }
+            }
         }
 
         // ---------- محاسبه مزد پایه ماه بر اساس مبنای انتخابی ----------
@@ -170,14 +255,16 @@ class PayrollEngine
                 $normalHours * $hourlyRate                                     // ساعات عادی واقعی
                 + $restDaysNotWorked * ($dailyWage + $seniority)               // جمعه/تعطیل رسمی با مزد (م۶۲/۶۳)
                 + $paidLeaveDays * ($dailyWage + $seniority)                   // مرخصی استحقاقی با مزد (م۶۴)
+                + $paidLegalLeaveDays * ($dailyWage + $seniority)              // مرخصی قانونی با مزد م۷۳ (ازدواج/فوت/تولد — جدا از سهمیه)
             );
             // «کارکرد (روز)» نمایشی: روزهای دارای کارکرد + تعطیلات با مزد + مرخصی با مزد
             $workDays = round($records->where('worked_minutes', '>', 0)->count()
-                + $restDaysNotWorked + $paidLeaveDays, 2);
+                + $restDaysNotWorked + $paidLeaveDays + $paidLegalLeaveDays, 2);
             $excessLeaveDeduction = 0; // در مبنای ساعتی، روز مرخصی مازاد اصلاً پرداخت نمی‌شود
         } else {
-            // رویه قدیم: ماه کامل منهای غیبت/استعلاجی/مرخصی مازاد
-            $workDays = max(0, $daysInMonth - $absenceDays - $sickDays - $excessLeaveDays);
+            // رویه قدیم: ماه کامل منهای غیبت/استعلاجی/بدون‌حقوق/مرخصی مازاد
+            // (مرخصی قانونی م۷۳ کسر نمی‌شود — با مزد است)
+            $workDays = max(0, $daysInMonth - $absenceDays - $sickDays - $unpaidLeaveDays - $excessLeaveDays);
             $monthlyWage = round(($dailyWage + $seniority) * $workDays);
             $excessLeaveDeduction = 0; // با کم‌شدن از workDays اعمال شد
         }
@@ -282,7 +369,8 @@ class PayrollEngine
         // ---------- جمع درآمد ----------
         $totalEarnings = $monthlyWage + $marriageAllowance + $childAllowance + $housing + $grocery
             + $otAmount + $fridayAmount + $nightAmount + $holidayAmount + $shiftAmount
-            + $unusedLeaveAmount + $productionBonus + $reward + $attraction + $foodAllowance;
+            + $unusedLeaveAmount + $productionBonus + $reward + $attraction + $foodAllowance
+            + $sickPayAmount; // کمک‌هزینه استعلاجی تکمیلی کارفرما (سیاست کارگاه — برچسب شفاف در فیش)
 
         // ---------- مالیات ----------
         // مشمول مالیات: کل درآمد منهای معافیت‌ها (حق اولاد تا سقف، عیدی تا سقف و...)
@@ -333,6 +421,9 @@ class PayrollEngine
                 'loan_installment' => $loan, 'advance' => $advance,
                 'food_cost' => $foodCost, 'dorm_rent' => $dormRent,
                 'supplementary_insurance' => $suppIns, 'misc_deduction' => $miscDed,
+                'sick_paid_days' => $sickPaidDays,
+                'sick_pay_amount' => $sickPayAmount,
+                'ot_over4_days' => $otOver4Days, // روزهای دارای اضافه‌کار > ۴ ساعت (تبصره م۵۹ — هشدار بازرسی)
                 'total_earnings' => $totalEarnings,
                 'total_deductions' => $totalDeductions,
                 'net_pay' => $totalEarnings - $totalDeductions,
