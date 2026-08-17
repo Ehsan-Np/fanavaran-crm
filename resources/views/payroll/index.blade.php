@@ -1,0 +1,147 @@
+@extends('layouts.app')
+@section('title', 'حقوق و دستمزد')
+@section('content')
+
+<div class="card">
+  <div class="card-b toolbar">
+    <form method="GET" class="toolbar">
+      <div><label>سال شمسی</label><input name="year" value="{{ $year }}" style="width:100px"></div>
+      <div><label>ماه</label>
+        <select name="month" style="width:130px">
+          @for($m=1;$m<=12;$m++)<option value="{{ $m }}" @selected($month==$m)>{{ \App\Models\Payslip::monthName($m) }}</option>@endfor
+        </select>
+      </div>
+      <button class="btn btn-primary">نمایش</button>
+    </form>
+    <form method="POST" action="{{ route('payroll.calculate') }}" class="toolbar">
+      @csrf
+      <input type="hidden" name="year" value="{{ $year }}"><input type="hidden" name="month" value="{{ $month }}">
+      <div style="min-width:200px"><label>پرسنل (خالی = همه)</label>
+        <select name="personnel_id"><option value="">— همه پرسنل فعال —</option>
+          @foreach($personnel as $p)<option value="{{ $p->id }}">{{ $p->code }} — {{ $p->full_name }}</option>@endforeach
+        </select>
+      </div>
+      <button class="btn btn-gold">🧮 محاسبه حقوق {{ \App\Models\Payslip::monthName($month) }}</button>
+    </form>
+    <a class="btn btn-outline" href="{{ route('payroll.export', ['year'=>$year,'month'=>$month]) }}">⬇ خروجی اکسل لیست حقوق</a>
+  </div>
+  @unless($settings)
+  <div class="card-b" style="border-top:1px solid var(--border)">
+    <div class="alert alert-err" style="margin:0">⚠ تنظیمات حقوق سال {{ $year }} (حداقل دستمزد، حق مسکن، بن و...) هنوز ثبت نشده است. <a href="{{ route('payroll.settings', ['year'=>$year]) }}">ثبت تنظیمات سال</a></div>
+  </div>
+  @endunless
+</div>
+
+@if(session('moadian_bulk'))
+<div class="card" style="margin-bottom:14px">
+  <div class="card-h">📡 نتیجه ارسال گروهی فیش‌ها به سامانه مودیان</div>
+  <div class="card-b" style="padding:0;max-height:280px;overflow-y:auto">
+    <table>
+      <tr><th>فیش</th><th>نتیجه</th><th>پیام</th></tr>
+      @foreach(session('moadian_bulk')['details'] as $row)
+      <tr><td>{{ $row['label'] }}</td><td>{{ $row['ok'] ? '✅' : (str_contains($row['message'], 'بدون تغییر') ? '⏭' : '❌') }}</td><td style="font-size:12px">{{ $row['message'] }}</td></tr>
+      @endforeach
+    </table>
+  </div>
+</div>
+@endif
+
+<div class="card">
+  <div class="card-h">لیست حقوق {{ \App\Models\Payslip::monthName($month) }} {{ $year }} ({{ $slips->count() }} فیش) — جمع خالص پرداختی: <span class="money">{{ number_format($slips->sum('net_pay')) }} ریال</span></div>
+
+  @php
+    $dispatched = \App\Models\MoadianDispatch::where('source_type', \App\Models\Payslip::class)
+        ->whereIn('source_id', $slips->pluck('id'))->with('moadian')->get()->keyBy('source_id');
+  @endphp
+
+  {{-- ═══ ارسال گروهی فیش‌ها به سامانه مودیان ═══ --}}
+  @if(auth()->user()->hasPermission('moadian.manage') && $slips->count())
+  <form method="POST" action="{{ route('payroll.moadian.bulk') }}"
+        onsubmit="return confirm('فیش‌های {{ \App\Models\Payslip::monthName($month) }} {{ $year }} به سامانه مودیان ارسال شوند؟\n• هر فیش یک شناسه اختصاصی ثابت دارد و فقط یک‌بار ثبت می‌شود.\n• فیش‌های بدون تغییر خودبه‌خود رد می‌شوند.\n• فیش‌های ویرایش‌شده پس از ارسال، «اصلاحیه» می‌روند.')">
+    @csrf
+    <input type="hidden" name="year" value="{{ $year }}"><input type="hidden" name="month" value="{{ $month }}">
+    <div style="padding:8px 14px;background:#f0f9ff;border-bottom:1px solid #bae6fd;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12.5px">
+      <strong>📡 سامانه مودیان:</strong>
+      <button class="btn btn-sm btn-gold">ارسال گروهی همه فیش‌های این ماه</button>
+      @php
+        $sentCount = $dispatched->where('status', 'sent')->count();
+        $modCount = $dispatched->where('status', 'modified')->count();
+      @endphp
+      <span style="color:var(--muted)">وضعیت این ماه: {{ $sentCount }} ارسال‌شده · {{ $modCount }} نیازمند اصلاحیه · {{ $slips->count() - $dispatched->count() }} ارسال‌نشده</span>
+    </div>
+  </form>
+  @endif
+
+  {{-- پاداش گروهی/فردی: ساده‌ترین حالت --}}
+  <form method="POST" action="{{ route('payroll.bulk-bonus') }}" id="bonusForm">
+    @csrf
+    <input type="hidden" name="year" value="{{ $year }}">
+    <input type="hidden" name="month" value="{{ $month }}">
+    <div style="padding:10px 14px;background:#fffbeb;border-bottom:1px solid #fde68a;display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+      <strong style="font-size:12.5px">🎁 پاداش دستی/گروهی:</strong>
+      <div><label style="font-size:11px">هدف</label>
+        <select name="scope" id="bonusScope" style="width:170px;padding:6px" onchange="document.getElementById('bonusDept').style.display=this.value==='department'?'':'none';document.getElementById('bonusTeam').style.display=this.value==='team'?'':'none'">
+          <option value="selected">پرسنل تیک‌خورده</option>
+          <option value="all">همه پرسنل فعال</option>
+          <option value="department">یک واحد سازمانی</option>
+          <option value="team">یک تیم شیفت (الف/ب/پ)</option>
+        </select>
+      </div>
+      <div id="bonusDept" style="display:none"><label style="font-size:11px">واحد</label>
+        <select name="department_id" style="width:150px;padding:6px">
+          @foreach(\App\Models\Department::orderBy('name')->get() as $dept)<option value="{{ $dept->id }}">{{ $dept->name }}</option>@endforeach
+        </select>
+      </div>
+      <div id="bonusTeam" style="display:none"><label style="font-size:11px">تیم</label>
+        <select name="team" style="width:90px;padding:6px"><option value="الف">الف</option><option value="ب">ب</option><option value="پ">پ</option></select>
+      </div>
+      <div><label style="font-size:11px">عنوان</label><input name="title" value="پاداش" style="width:120px;padding:6px"></div>
+      <div><label style="font-size:11px">مبلغ (ریال)</label><input name="amount" type="number" min="1" required style="width:140px;padding:6px"></div>
+      <button class="btn btn-sm btn-gold" onclick="var sc=document.getElementById('bonusScope').value; if(sc==='selected' && !document.querySelectorAll('.slipSel:checked').length){alert('ابتدا پرسنل را تیک بزنید یا هدف دیگری انتخاب کنید.');return false;} return confirm('پاداش اعمال شود؟ (در تاریخچه فیش‌ها ثبت می‌شود)')">💰 اعمال پاداش</button>
+      <label style="display:flex;gap:4px;align-items:center;margin:0;font-weight:400;font-size:12px"><input type="checkbox" onclick="document.querySelectorAll('.slipSel').forEach(x => x.checked = this.checked)" style="width:16px;height:16px"> انتخاب همه</label>
+    </div>
+  </form>
+  <div class="card-b" style="padding:0;overflow-x:auto">
+    <table>
+      <tr><th style="width:34px"></th><th>کد</th><th>نام</th><th>کارکرد</th><th>دستمزد ماهیانه</th><th>اضافه‌کار</th><th>شب‌کاری</th><th>نوبت‌کاری</th><th>جمع مزایا</th><th>بیمه</th><th>جمع کسورات</th><th>خالص پرداختی</th><th>امضای فیزیکی</th><th>مودیان</th><th></th></tr>
+      @forelse($slips->sortBy(fn ($x) => (int) $x->personnel->code)->values() as $s)
+      <tr>
+        <td><input type="checkbox" name="ids[]" value="{{ $s->personnel_id }}" class="slipSel" form="bonusForm" style="width:18px;height:18px"></td>
+        <td><strong>{{ $s->personnel->code }}</strong></td>
+        <td>{{ $s->personnel->full_name }}</td>
+        <td>{{ $s->work_days }}</td>
+        <td class="money">{{ number_format($s->monthly_wage) }}</td>
+        <td class="money">{{ number_format($s->overtime_amount) }} <span style="color:var(--muted)">({{ $s->overtime_hours }}س)</span></td>
+        <td class="money">{{ number_format($s->night_amount) }} <span style="color:var(--muted)">({{ $s->night_hours }}س)</span></td>
+        <td class="money">{{ number_format($s->shift_amount) }}</td>
+        <td class="money">{{ number_format($s->total_earnings) }}</td>
+        <td class="money">{{ number_format($s->insurance_deduction) }}</td>
+        <td class="money">{{ number_format($s->total_deductions) }}</td>
+        <td class="money"><strong>{{ number_format($s->net_pay) }}</strong></td>
+        <td style="white-space:nowrap;font-size:11px">
+          {!! $s->physical_signed ? '<span title="فیش امضا شده">🧾✓</span>' : '<span style="color:#cbd5e1" title="فیش امضا نشده">🧾—</span>' !!}
+          {!! $s->attendance_signed ? '<span title="حضورغیاب امضا شده">📋✓</span>' : '<span style="color:#cbd5e1" title="حضورغیاب امضا نشده">📋—</span>' !!}
+        </td>
+        <td style="white-space:nowrap;font-size:11px">
+          @php $sd = $dispatched[$s->id] ?? null; @endphp
+          @if(!$sd || $sd->status === 'none') <span style="color:#cbd5e1" title="ارسال‌نشده به مودیان">📡—</span>
+          @elseif($sd->status === 'sent') <span title="ثبت‌شده در سازمان — {{ $sd->moadian->taxid ?? '' }}" style="color:var(--green)">📡✓</span>
+          @elseif($sd->status === 'modified') <span title="ویرایش پس از ارسال — نیازمند اصلاحیه" style="color:var(--red)">📡⚠</span>
+          @else <span title="ابطال‌شده" style="color:var(--red)">📡🚫</span>
+          @endif
+          @if(auth()->user()->hasPermission('moadian.manage') && (!$sd || in_array($sd->status, ['none', 'modified'])))
+          <form method="POST" action="{{ route('payroll.moadian.send', $s) }}" style="display:inline">@csrf
+            <button class="btn btn-sm btn-outline" style="padding:2px 6px;font-size:10px" title="{{ $sd && $sd->status === 'modified' ? 'ارسال اصلاحیه' : 'ارسال به مودیان' }}">{{ $sd && $sd->status === 'modified' ? '📤 اصلاحیه' : '📤' }}</button>
+          </form>
+          @endif
+        </td>
+        <td style="white-space:nowrap"><a class="btn btn-sm btn-outline" href="{{ route('payroll.show', $s) }}">فیش</a>
+          <a class="btn btn-sm btn-primary" href="{{ route('payroll.print', $s) }}" target="_blank">🖨</a></td>
+      </tr>
+      @empty
+      <tr><td colspan="14" style="text-align:center;color:var(--muted);padding:26px">فیشی محاسبه نشده — دکمه «محاسبه حقوق» را بزنید</td></tr>
+      @endforelse
+    </table>
+  </div>
+</div>
+@endsection

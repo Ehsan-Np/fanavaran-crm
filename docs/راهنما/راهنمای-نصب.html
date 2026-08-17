@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>راهنمای نصب سامانه CRM فن آوران دریا</title>
+<style>
+  :root { --navy:#1e3a5f; --navy-l:#2c5282; --gold:#c9a227; --border:#e2e8f0; --muted:#718096; --bg:#f4f6f9; --green:#276749; --red:#c53030; }
+  * { margin:0; padding:0; box-sizing:border-box; font-family: Vazirmatn, Tahoma, sans-serif; }
+  body { background:var(--bg); color:#1a202c; font-size:15px; line-height:2; }
+  .hero { background:linear-gradient(135deg,#16283f,#1e3a5f 60%,#2c5282); color:#fff; padding:50px 20px; text-align:center; }
+  .hero h1 { font-size:26px; } .hero p { color:#a7bcd6; margin-top:10px; font-size:14px; }
+  .hero .badge { display:inline-block; background:var(--gold); color:#1a202c; padding:6px 18px; border-radius:20px; font-weight:800; font-size:13px; margin-top:16px; }
+  .wrap { max-width:860px; margin:0 auto; padding:30px 20px 60px; }
+  .card { background:#fff; border:1px solid var(--border); border-radius:12px; margin-bottom:24px; overflow:hidden; }
+  .card-h { background:var(--navy); color:#fff; padding:14px 22px; font-size:16px; font-weight:800; }
+  .card-h .n { display:inline-block; background:var(--gold); color:#1a202c; width:30px; height:30px; border-radius:50%; text-align:center; line-height:30px; margin-left:10px; font-size:14px; }
+  .card-b { padding:22px; }
+  h3 { color:var(--navy); font-size:15px; margin:18px 0 8px; }
+  h3:first-child { margin-top:0; }
+  code { background:#eef2f7; border:1px solid var(--border); padding:2px 8px; border-radius:5px; direction:ltr; display:inline-block; font-size:13px; font-family:Consolas,monospace; }
+  pre { background:#16283f; color:#d7e3f4; padding:16px 18px; border-radius:8px; direction:ltr; text-align:left; font-size:13px; overflow-x:auto; margin:10px 0; font-family:Consolas,monospace; line-height:1.8; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; margin:10px 0; }
+  th { background:#f8fafc; color:var(--navy); padding:10px 12px; border:1px solid var(--border); text-align:right; }
+  td { padding:9px 12px; border:1px solid var(--border); }
+  .tip { background:#e8f0fb; border-right:4px solid var(--navy-l); border-radius:8px; padding:12px 16px; margin:12px 0; font-size:13.5px; }
+  .warn { background:#fff8e6; border-right:4px solid var(--gold); border-radius:8px; padding:12px 16px; margin:12px 0; font-size:13.5px; }
+  .danger { background:#fde8e8; border-right:4px solid var(--red); border-radius:8px; padding:12px 16px; margin:12px 0; font-size:13.5px; }
+  .ok { background:#e6f4ea; border-right:4px solid var(--green); border-radius:8px; padding:12px 16px; margin:12px 0; font-size:13.5px; }
+  ul, ol { margin:8px 24px 8px 0; }
+  li { margin-bottom:6px; }
+  .toc a { color:var(--navy); text-decoration:none; display:block; padding:7px 12px; border-radius:6px; }
+  .toc a:hover { background:#eef2f7; }
+  .step-flow { display:flex; gap:10px; flex-wrap:wrap; margin:14px 0; }
+  .step-flow div { flex:1; min-width:150px; background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:14px; text-align:center; font-size:13px; }
+  .step-flow strong { display:block; color:var(--navy); font-size:22px; margin-bottom:6px; }
+  footer { text-align:center; color:var(--muted); font-size:12px; padding:20px; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>⚓ راهنمای نصب سامانه CRM فن آوران دریا</h1>
+  <p>سیستم مدیریت یکپارچه کارخانه پودر ماهی — نسخه ۱.۰</p>
+  <div class="badge">🚀 نصب وردپرسی در کمتر از ۵ دقیقه</div>
+</div>
+
+<div class="wrap">
+
+<div class="card">
+  <div class="card-h">📑 فهرست مطالب</div>
+  <div class="card-b toc">
+    <a href="#req">۱. پیش‌نیازهای هاست</a>
+    <a href="#quick">۲. نصب سریع (۳ گام — روش پیشنهادی)</a>
+    <a href="#cpanel">۳. راهنمای تصویری مرحله‌به‌مرحله cPanel / DirectAdmin</a>
+    <a href="#wizard">۴. ویزارد نصب — توضیح هر گام</a>
+    <a href="#after">۵. تنظیمات پس از نصب (پیامک، ربات‌ها، تعطیلات)</a>
+    <a href="#trouble">۶. رفع مشکلات رایج</a>
+    <a href="#security">۷. نکات امنیتی</a>
+    <a href="#update">۸. پشتیبان‌گیری و به‌روزرسانی</a>
+  </div>
+</div>
+
+<div class="card" id="req">
+  <div class="card-h"><span class="n">۱</span>پیش‌نیازهای هاست</div>
+  <div class="card-b">
+    <table>
+      <tr><th>مورد</th><th>حداقل</th><th>توضیح</th></tr>
+      <tr><td>PHP</td><td><strong>8.1</strong> تا <strong>8.4</strong></td><td>از بخش Select PHP Version در cPanel قابل تغییر است</td></tr>
+      <tr><td>اکستنشن‌های PHP</td><td>mbstring, xml, curl, zip, gd, pdo_mysql (یا pdo_sqlite), fileinfo, openssl</td><td>ویزارد نصب خودش بررسی می‌کند</td></tr>
+      <tr><td>دیتابیس</td><td>MySQL 5.7+ / MariaDB 10.3+</td><td>یا SQLite بدون نیاز به ساخت دیتابیس</td></tr>
+      <tr><td>فضای دیسک</td><td>حدود ۲۰۰ مگابایت</td><td>+ فضای فایل‌های آپلودی (عکس‌ها، رسیدها)</td></tr>
+      <tr><td>SSL (https)</td><td>پیشنهادی — برای GPS الزامی</td><td>گواهی رایگان Let's Encrypt از هاست</td></tr>
+    </table>
+    <div class="tip">💡 <strong>نیازی به SSH یا Composer نیست!</strong> تمام کتابخانه‌ها (پوشه vendor) داخل فایل ZIP قرار دارند.</div>
+  </div>
+</div>
+
+<div class="card" id="quick">
+  <div class="card-h"><span class="n">۲</span>نصب سریع — ۳ گام (مثل وردپرس)</div>
+  <div class="card-b">
+    <div class="step-flow">
+      <div><strong>۱</strong>آپلود ZIP و Extract در هاست</div>
+      <div><strong>۲</strong>باز کردن آدرس سایت در مرورگر</div>
+      <div><strong>۳</strong>تکمیل ویزارد نصب و ورود</div>
+    </div>
+    <ol>
+      <li>فایل <code>fanavaran-crm-v1.0.zip</code> را از طریق File Manager هاست داخل پوشه <code>public_html</code> (یا زیردامنه دلخواه) آپلود و <strong>Extract</strong> کنید.</li>
+      <li>آدرس سایت خود را در مرورگر باز کنید — به صورت خودکار به <strong>ویزارد نصب</strong> هدایت می‌شوید.</li>
+      <li>سه گام ویزارد را کامل کنید (بررسی سرور ← دیتابیس و مشخصات مدیر ← پایان) و وارد سامانه شوید. تمام! 🎉</li>
+    </ol>
+    <div class="ok">✅ سامانه تا قبل از تکمیل نصب قفل است و هیچ صفحه‌ای جز ویزارد باز نمی‌شود؛ پس از نصب هم ویزارد برای همیشه قفل می‌شود.</div>
+  </div>
+</div>
+
+<div class="card" id="cpanel">
+  <div class="card-h"><span class="n">۳</span>راهنمای مرحله‌به‌مرحله cPanel / DirectAdmin</div>
+  <div class="card-b">
+    <h3>الف) ساخت دیتابیس MySQL (۱ دقیقه)</h3>
+    <ol>
+      <li>وارد cPanel شوید ← <strong>MySQL® Databases</strong></li>
+      <li>یک دیتابیس بسازید، مثلاً: <code>user_crm</code></li>
+      <li>یک کاربر دیتابیس بسازید و رمز قوی بدهید، مثلاً: <code>user_crmuser</code></li>
+      <li>در بخش «Add User To Database» کاربر را به دیتابیس متصل و <strong>ALL PRIVILEGES</strong> را تیک بزنید.</li>
+      <li>این ۳ مقدار را یادداشت کنید: نام دیتابیس، نام کاربری، رمز.</li>
+    </ol>
+    <div class="tip">💡 اگر نمی‌خواهید دیتابیس بسازید، در ویزارد گزینه <strong>SQLite</strong> را انتخاب کنید — هیچ تنظیم دیگری لازم نیست. (برای شروع و تست عالی است؛ برای حجم بالا MySQL پیشنهاد می‌شود)</div>
+
+    <h3>ب) آپلود پروژه (۲ دقیقه)</h3>
+    <ol>
+      <li>cPanel ← <strong>File Manager</strong> ← وارد پوشه <code>public_html</code> شوید (یا پوشه زیردامنه مثل <code>crm.yourdomain.ir</code>).</li>
+      <li>دکمه <strong>Upload</strong> ← فایل <code>fanavaran-crm-v1.0.zip</code> را آپلود کنید.</li>
+      <li>روی فایل ZIP راست‌کلیک ← <strong>Extract</strong> ← در همان مسیر استخراج کنید.</li>
+      <li>فایل ZIP را بعد از استخراج حذف کنید.</li>
+    </ol>
+    <div class="tip">💡 فایل <code>.htaccess</code> همراه پکیج، همه درخواست‌ها را خودکار به پوشه <code>public</code> هدایت می‌کند — نیازی به تغییر Document Root نیست. اگر هاست شما امکان تغییر Document Root دارد، بهتر است آن را روی پوشه <code>public</code> تنظیم کنید.</div>
+
+    <h3>ج) بررسی نسخه PHP (۳۰ ثانیه)</h3>
+    <ol>
+      <li>cPanel ← <strong>Select PHP Version</strong> ← نسخه <strong>8.1</strong> یا بالاتر (8.1 / 8.2 / 8.3 / 8.4) را انتخاب کنید.</li>
+      <li>در تب Extensions این موارد را تیک بزنید: <code>mbstring</code> <code>xml</code> <code>curl</code> <code>zip</code> <code>gd</code> <code>pdo_mysql</code> <code>fileinfo</code></li>
+    </ol>
+
+    <h3>د) اجرای ویزارد (۱ دقیقه)</h3>
+    <p>آدرس سایت را باز کنید — ویزارد نصب خودکار بالا می‌آید و بقیه کارها را انجام می‌دهد.</p>
+  </div>
+</div>
+
+<div class="card" id="wizard">
+  <div class="card-h"><span class="n">۴</span>ویزارد نصب — توضیح هر گام</div>
+  <div class="card-b">
+    <h3>گام ۱ — بررسی خودکار سرور</h3>
+    <p>ویزارد نسخه PHP، اکستنشن‌ها، درایور دیتابیس و مجوز نوشتن پوشه‌ها را بررسی می‌کند. اگر موردی ✗ بود، راهنمای رفع کنارش نوشته شده. پس از رفع، «بررسی مجدد» را بزنید.</p>
+
+    <h3>گام ۲ — دیتابیس و مشخصات مدیر</h3>
+    <ul>
+      <li><strong>نوع دیتابیس:</strong> MySQL (مشخصات بخش الف را وارد کنید) یا SQLite (هیچ چیزی لازم نیست).</li>
+      <li><strong>مشخصات مدیر CRM:</strong> نام، <strong>شماره موبایل</strong> (روش ورود شما با کد پیامکی است)، کد ملی و کد پرسنلی.</li>
+      <li><strong>آدرس سایت:</strong> خالی بگذارید تا خودکار تشخیص داده شود.</li>
+    </ul>
+
+    <h3>گام ۳ — نصب خودکار</h3>
+    <p>با زدن دکمه «نصب سامانه» این کارها خودکار انجام می‌شود:</p>
+    <ul>
+      <li>ساخت فایل تنظیمات <code>.env</code> با کلید رمزنگاری یکتا</li>
+      <li>ساخت <strong>تمام جداول</strong> دیتابیس (بیش از ۴۰ جدول)</li>
+      <li>بارگذاری داده‌های اولیه: ۶ نقش دسترسی، ۱۰ واحد سازمانی، ۶ الگوی شیفت، تنظیمات حقوق ۱۴۰۵، ۸ قالب پیام، ۲ سربرگ A4/A5، ۳ گردش تایید</li>
+      <li>ساخت پرونده پرسنلی و حساب <strong>مدیر CRM</strong> برای شما</li>
+      <li>قفل کردن ویزارد نصب</li>
+    </ul>
+    <div class="warn">⚠ <strong>ورود اول:</strong> تا وقتی کلید پنل پیامک را ثبت نکرده‌اید، کد OTP پیامک نمی‌شود. دو راه دارید:<br>
+    ۱) موقتاً در فایل <code>.env</code> مقدار <code>APP_DEBUG=true</code> بگذارید تا کد ورود روی صفحه نمایش داده شود؛ وارد شوید، کلید کاوه‌نگار را در «درگاه‌های ارسال» ثبت کنید و سپس حتماً <code>APP_DEBUG=false</code> برگردانید.<br>
+    ۲) یا قبل از اولین ورود، مقادیر کاوه‌نگار را مستقیم در جدول <code>app_settings</code> دیتابیس ثبت کنید.</div>
+  </div>
+</div>
+
+<div class="card" id="after">
+  <div class="card-h"><span class="n">۵</span>تنظیمات پس از نصب</div>
+  <div class="card-b">
+    <table>
+      <tr><th>ترتیب</th><th>بخش در سامانه</th><th>چه کاری انجام دهید</th></tr>
+      <tr><td>۱</td><td>🔌 درگاه‌های ارسال</td><td>کلید API کاوه‌نگار / ملی پیامک + توکن و لینک ربات‌های بله، تلگرام، روبیکا</td></tr>
+      <tr><td>۲</td><td>⚙️ تنظیمات حقوق</td><td>حداقل دستمزد، حق مسکن، بن و پلکان مالیات سال جاری را با بخشنامه وزارت کار تطبیق دهید</td></tr>
+      <tr><td>۳</td><td>👥 پرسنل</td><td>دانلود قالب اکسل ← تکمیل اطلاعات پرسنل ← ایمپورت</td></tr>
+      <tr><td>۴</td><td>🔀 گردش‌های تایید</td><td>تاییدکنندگان مرخصی / مساعده / وام را مشخص کنید (سرپرست ← منابع انسانی ← مدیرعامل)</td></tr>
+      <tr><td>۵</td><td>📅 تقویم و تعطیلات</td><td>دکمه «دریافت تعطیلات از time.ir» را برای ماه‌های سال بزنید</td></tr>
+      <tr><td>۶</td><td>🗺 سایت‌های کاری</td><td>مختصات کارخانه بندرجاسک و دفتر شیراز را برای حضور GPS ثبت/اصلاح کنید</td></tr>
+      <tr><td>۷</td><td>📄 سربرگ‌ها</td><td>اسکن سربرگ را آپلود و با «کالیبراسیون» مختصات چاپ را با خط‌کش تنظیم کنید</td></tr>
+      <tr><td>۸</td><td>🖋 امضاهای دیجیتال</td><td>تصویر PNG امضای مدیرعامل را آپلود کنید</td></tr>
+      <tr><td>۹</td><td>📲 مانیتور پیامک بانکی</td><td>خط مدیرعامل/ذیحساب را ثبت و وب‌هوک را در اپ SMS Forwarder گوشی قرار دهید</td></tr>
+      <tr><td>۱۰</td><td>🔐 مدیریت کاربران</td><td>پس از اولین ورود هر پرسنل، نقش او را تعیین کنید</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="card" id="trouble">
+  <div class="card-h"><span class="n">۶</span>رفع مشکلات رایج</div>
+  <div class="card-b">
+    <table>
+      <tr><th>مشکل</th><th>راه‌حل</th></tr>
+      <tr><td>صفحه سفید یا خطای 500</td><td>نسخه PHP را روی 8.1+ بگذارید؛ مجوز پوشه‌ها: <code>storage</code> و <code>bootstrap/cache</code> باید 755 یا 775 باشند</td></tr>
+      <tr><td>خطای «Class not found»</td><td>پوشه <code>vendor</code> ناقص آپلود شده — ZIP را دوباره Extract کنید</td></tr>
+      <tr><td>ویزارد خطای اتصال MySQL می‌دهد</td><td>نام دیتابیس/کاربر معمولاً پیشوند دارد (مثل <code>user_crm</code>)؛ Host را <code>localhost</code> بگذارید؛ اتصال کاربر به دیتابیس با ALL PRIVILEGES را چک کنید</td></tr>
+      <tr><td>عکس‌ها (رسید، امضا، سربرگ) نمایش داده نمی‌شوند</td><td>هاست symlink را بسته است. در File Manager یک Symbolic Link از <code>public/storage</code> به <code>storage/app/public</code> بسازید یا از پشتیبانی هاست بخواهید: <code>ln -s ../storage/app/public public/storage</code></td></tr>
+      <tr><td>کد OTP پیامک نمی‌شود</td><td>کلید کاوه‌نگار در «درگاه‌های ارسال» ثبت نشده — بخش ۵ ردیف ۱ را انجام دهید</td></tr>
+      <tr><td>GPS در مرورگر کار نمی‌کند</td><td>SSL (https) فعال کنید — مرورگرها موقعیت‌یابی را فقط روی https اجازه می‌دهند</td></tr>
+      <tr><td>دکمه time.ir خطا می‌دهد</td><td>هاست دسترسی خروجی به اینترنت ندارد — از ایمپورت اکسل تعطیلات استفاده کنید</td></tr>
+      <tr><td>چاپ نامه جابه‌جاست</td><td>در پنجره چاپ مرورگر: Scale=100% (نه Fit to page)، Margins=None، سایز کاغذ صحیح — سپس با صفحه کالیبراسیون مختصات را اصلاح کنید</td></tr>
+      <tr><td>خطای 419 هنگام ارسال فرم‌ها</td><td>کوکی‌ها مسدود شده یا آدرس APP_URL در .env با آدرس واقعی سایت فرق دارد</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="card" id="security">
+  <div class="card-h"><span class="n">۷</span>نکات امنیتی</div>
+  <div class="card-b">
+    <ul>
+      <li><code>APP_DEBUG=false</code> در فایل <code>.env</code> — حیاتی‌ترین نکته! (در حالت true کد OTP روی صفحه نمایش داده می‌شود)</li>
+      <li>SSL فعال کنید و آدرس را با https در <code>.env</code> ثبت کنید.</li>
+      <li>فایل <code>.htaccess</code> ریشه، دسترسی مستقیم به <code>.env</code> و پوشه‌های حساس را مسدود کرده — آن را حذف نکنید.</li>
+      <li>پس از نصب، فایل <code>public/install.php</code> قفل خودکار می‌شود؛ برای اطمینان بیشتر می‌توانید حذفش کنید.</li>
+      <li>از بخش «مدیریت کاربران»، کاربرانی که از شرکت رفته‌اند را غیرفعال کنید.</li>
+      <li>هر کاربر فقط نقش موردنیاز را بگیرد — نقش «مدیر CRM» را فقط به ۱-۲ نفر بدهید.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="card" id="update">
+  <div class="card-h"><span class="n">۸</span>پشتیبان‌گیری و به‌روزرسانی</div>
+  <div class="card-b">
+    <h3>پشتیبان‌گیری (هفتگی پیشنهاد می‌شود)</h3>
+    <ul>
+      <li><strong>دیتابیس:</strong> cPanel ← phpMyAdmin ← Export (یا فایل <code>database/database.sqlite</code> در حالت SQLite)</li>
+      <li><strong>فایل‌های آپلودی:</strong> پوشه <code>storage/app/public</code> (عکس پرسنل، رسیدها، امضاها، سربرگ‌ها، فایل‌های چت)</li>
+      <li><strong>تنظیمات:</strong> فایل <code>.env</code></li>
+    </ul>
+    <h3>به‌روزرسانی نسخه‌های بعدی</h3>
+    <ol>
+      <li>ابتدا پشتیبان کامل بگیرید.</li>
+      <li>فایل ZIP نسخه جدید را Extract کنید <strong>به‌جز</strong>: <code>.env</code>، <code>storage/</code> و <code>database/database.sqlite</code>.</li>
+      <li>آدرس <code>/up</code> را چک کنید؛ در صورت نیاز مایگریشن جدید از طریق صفحه‌ای که همراه نسخه جدید ارائه می‌شود اجرا می‌گردد.</li>
+    </ol>
+  </div>
+</div>
+
+<footer>سامانه CRM فن آوران دریا — نسخه ۱.۰ | این راهنما را برای مدیر فنی هاست خود ارسال کنید</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<?php
+
+/* پیام‌های اعتبارسنجی فارسی — کل سامانه */
+return [
+    'accepted' => 'پذیرش :attribute الزامی است.',
+    'active_url' => ':attribute یک آدرس معتبر نیست.',
+    'after' => ':attribute باید تاریخی بعد از :date باشد.',
+    'alpha' => ':attribute فقط می‌تواند شامل حروف باشد.',
+    'alpha_num' => ':attribute فقط می‌تواند شامل حروف و اعداد باشد.',
+    'array' => ':attribute باید آرایه باشد.',
+    'before' => ':attribute باید تاریخی قبل از :date باشد.',
+    'between' => [
+        'numeric' => ':attribute باید بین :min و :max باشد.',
+        'string' => ':attribute باید بین :min و :max کاراکتر باشد.',
+        'array' => ':attribute باید بین :min و :max مورد داشته باشد.',
+    ],
+    'boolean' => ':attribute باید بله یا خیر باشد.',
+    'confirmed' => 'تکرار :attribute مطابقت ندارد.',
+    'date' => ':attribute یک تاریخ معتبر نیست.',
+    'digits' => ':attribute باید :digits رقم باشد.',
+    'digits_between' => ':attribute باید بین :min و :max رقم باشد.',
+    'email' => ':attribute باید یک ایمیل معتبر باشد.',
+    'exists' => ':attribute انتخاب‌شده معتبر نیست.',
+    'file' => ':attribute باید یک فایل باشد.',
+    'filled' => ':attribute الزامی است.',
+    'image' => ':attribute باید تصویر باشد.',
+    'in' => ':attribute انتخاب‌شده معتبر نیست.',
+    'integer' => ':attribute باید عدد صحیح باشد.',
+    'max' => [
+        'numeric' => ':attribute نباید بیشتر از :max باشد.',
+        'string' => ':attribute نباید بیشتر از :max کاراکتر باشد.',
+        'file' => 'حجم :attribute نباید بیشتر از :max کیلوبایت باشد.',
+    ],
+    'mimes' => 'فرمت مجاز :attribute: :values',
+    'min' => [
+        'numeric' => ':attribute نباید کمتر از :min باشد.',
+        'string' => ':attribute نباید کمتر از :min کاراکتر باشد.',
+    ],
+    'numeric' => ':attribute باید عدد باشد.',
+    'regex' => 'قالب :attribute معتبر نیست.',
+    'required' => 'وارد کردن :attribute الزامی است.',
+    'required_if' => 'وارد کردن :attribute الزامی است.',
+    'same' => ':attribute و :other باید یکسان باشند.',
+    'size' => [
+        'numeric' => ':attribute باید :size باشد.',
+        'string' => ':attribute باید :size کاراکتر باشد.',
+    ],
+    'string' => ':attribute باید متن باشد.',
+    'unique' => ':attribute قبلاً ثبت شده است.',
+    'url' => ':attribute باید یک آدرس معتبر باشد.',
+    'uploaded' => 'آپلود :attribute ناموفق بود (احتمالاً حجم فایل بیش از حد مجاز است).',
+
+    'attributes' => [
+        'name' => 'نام', 'first_name' => 'نام', 'last_name' => 'نام خانوادگی',
+        'phone' => 'شماره تلفن', 'mobile' => 'شماره موبایل', 'email' => 'ایمیل',
+        'password' => 'رمز عبور', 'national_code' => 'کد ملی', 'code' => 'کد',
+        'title' => 'عنوان', 'message' => 'متن پیام', 'file' => 'فایل', 'url' => 'لینک',
+        'ship_date' => 'تاریخ حمل', 'product_name' => 'نام محصول', 'customer_id' => 'مشتری',
+        'body' => 'متن', 'amount' => 'مبلغ', 'date' => 'تاریخ', 'address' => 'آدرس',
+        'workshop_name' => 'نام کارگاه', 'workshop_code' => 'شماره کارگاه',
+    ],
+];

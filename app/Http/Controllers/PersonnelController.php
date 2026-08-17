@@ -1,0 +1,356 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Department;
+use App\Models\JobTitle;
+use App\Models\Personnel;
+use App\Models\PersonnelDependent;
+use App\Models\ShiftPattern;
+use App\Services\ExcelService;
+use Illuminate\Http\Request;
+use Morilog\Jalali\Jalalian;
+
+class PersonnelController extends Controller
+{
+    /** حافظه موقت تاریخ آخرین یادآوری ۶ماهه فرزندان (هنگام بازسازی لیست) */
+    private array $reminderMemory = [];
+
+    public function index(Request $r)
+    {
+        $q = Personnel::with(['department', 'jobTitle']);
+        if ($r->filled('search')) {
+            $s = $r->search;
+            $q->where(fn($w) => $w->where('first_name', 'like', "%$s%")
+                ->orWhere('last_name', 'like', "%$s%")
+                ->orWhere('national_code', 'like', "%$s%")
+                ->orWhere('code', 'like', "%$s%"));
+        }
+        if ($r->filled('department_id')) $q->where('department_id', $r->department_id);
+
+        // تب «پرسنل ترک کار» — نمایش جدا با اسناد خاتمه (تسویه/استعفا/گواهی کار)
+        $tab = $r->input('tab', 'active');
+        if ($tab === 'terminated') {
+            $q->where('status', 'inactive')->whereNotNull('termination_date');
+        } else {
+            $q->where('status', 'active');
+        }
+
+        // مرتب‌سازی عددی کد پرسنلی (کد ۲ قبل از کد ۱۰)
+        $personnel = $q->orderByRaw('CAST(code AS INTEGER) ASC')->orderBy('code')
+            ->paginate((int) \App\Services\Branding::get('pagination_per_page'))->withQueryString();
+        return view('personnel.index', [
+            'personnel' => $personnel,
+            'departments' => Department::orderBy('name')->get(),
+            'tab' => $tab,
+            'terminatedCount' => Personnel::where('status', 'inactive')->whereNotNull('termination_date')->count(),
+            'activeCount' => Personnel::where('status', 'active')->count(),
+            // آخرین تسویه هر پرسنل ترک‌کار (برای دکمه‌های اسناد)
+            'settlementsByPersonnel' => $tab === 'terminated'
+                ? \App\Models\Settlement::whereIn('personnel_id', $personnel->pluck('id'))->get()->keyBy('personnel_id')
+                : collect(),
+        ]);
+    }
+
+    /** آپلود تصویر امضا و اثر انگشت پرسنل (برای مهر خودکار اسناد) */
+    public function uploadSignature(Request $r, Personnel $person)
+    {
+        $r->validate([
+            'signature_image' => 'nullable|image|mimes:png,jpg,jpeg|max:2048',
+            'fingerprint_image' => 'nullable|image|mimes:png,jpg,jpeg|max:2048',
+        ], [], ['signature_image' => 'تصویر امضا', 'fingerprint_image' => 'تصویر اثر انگشت']);
+
+        $data = [];
+        foreach (['signature_image', 'fingerprint_image'] as $f) {
+            if ($r->hasFile($f)) $data[$f] = $r->file($f)->store('signatures', 'public');
+        }
+        if (!$data) return back()->with('err', 'فایلی انتخاب نشده بود.');
+        $person->update($data);
+        return back()->with('ok', 'نمونه امضا/اثر انگشت ذخیره شد — از این پس با تایید کد پیامکی، خودکار روی اسناد مهر می‌شود.');
+    }
+
+    /** عملیات گروهی روی پرسنل انتخاب‌شده (چند انتخاب هم‌زمان) */
+    public function bulkAction(Request $r)
+    {
+        $r->validate([
+            'ids' => 'required|array|min:1',
+            'bulk_action' => 'required|in:sms,welcome,export,department',
+        ], [], ['ids' => 'پرسنل انتخابی', 'bulk_action' => 'عملیات']);
+
+        $people = Personnel::whereIn('id', $r->ids)->get();
+
+        switch ($r->bulk_action) {
+            case 'sms': // پیامک گروهی
+                $r->validate(['message' => 'required|string|max:600'], [], ['message' => 'متن پیام']);
+                $sent = 0;
+                foreach ($people as $p) {
+                    if (!$p->phone) continue;
+                    \App\Services\NotificationService::send(['kavenegar'],
+                        str_replace('{name}', $p->full_name, $r->message),
+                        \App\Services\NotificationService::recipientFromPersonnel($p), $r->user()?->id);
+                    $sent++;
+                }
+                return back()->with('ok', "پیامک گروهی برای $sent نفر ارسال شد.");
+
+            case 'welcome': // پیامک خوش‌آمد گروهی
+                $sent = 0;
+                foreach ($people as $p) { if ($p->phone) { $this->sendWelcome($r, $p); $sent++; } }
+                return back()->with('ok', "پیامک خوش‌آمد برای $sent نفر ارسال شد.");
+
+            case 'department': // انتقال گروهی واحد
+                $r->validate(['target_department_id' => 'required|exists:departments,id'], [], ['target_department_id' => 'واحد مقصد']);
+                Personnel::whereIn('id', $r->ids)->update(['department_id' => $r->target_department_id]);
+                return back()->with('ok', count($r->ids) . ' پرسنل به واحد جدید منتقل شدند.');
+
+            case 'export': // خروجی اکسل فقط انتخاب‌شده‌ها
+                $path = storage_path('app/personnel_selected.xlsx');
+                \App\Services\ContactExcelService::exportPersonnel($path, $r->ids);
+                return response()->download($path, 'پرسنل-انتخابی-' . \Morilog\Jalali\Jalalian::now()->format('Y-m-d') . '.xlsx');
+        }
+        return back();
+    }
+
+    public function create()
+    {
+        return view('personnel.form', [
+            'person' => new Personnel(),
+            'departments' => Department::orderBy('name')->get(),
+            'jobTitles' => JobTitle::orderBy('name')->get(),
+        ]);
+    }
+
+    public function store(Request $r)
+    {
+        $data = $this->validated($r);
+        $person = Personnel::create($data);
+        $this->syncDependents($person, $r);
+        return redirect()->route('personnel.show', $person)->with('ok', 'پرسنل با موفقیت ثبت شد.');
+    }
+
+    public function show(Personnel $person)
+    {
+        $person->load(['dependents', 'department', 'jobTitle', 'shiftAssignments.pattern', 'payslips']);
+        return view('personnel.show', ['person' => $person, 'patterns' => ShiftPattern::where('active', 1)->get()]);
+    }
+
+    public function edit(Personnel $person)
+    {
+        $person->load('dependents');
+        return view('personnel.form', [
+            'person' => $person,
+            'departments' => Department::orderBy('name')->get(),
+            'jobTitles' => JobTitle::orderBy('name')->get(),
+        ]);
+    }
+
+    public function update(Request $r, Personnel $person)
+    {
+        $person->update($this->validated($r, $person->id));
+        $this->syncDependents($person, $r);
+        return redirect()->route('personnel.show', $person)->with('ok', 'اطلاعات به‌روزرسانی شد.');
+    }
+
+    public function destroy(Personnel $person)
+    {
+        $person->delete();
+        return redirect()->route('personnel.index')->with('ok', 'پرسنل حذف شد.');
+    }
+
+    public function assignShift(Request $r, Personnel $person)
+    {
+        $r->validate(['shift_pattern_id' => 'required|exists:shift_patterns,id', 'start_jdate' => 'required']);
+        $start = $this->jToC($r->start_jdate);
+        if (!$start) return back()->withErrors(['start_jdate' => 'تاریخ شمسی نامعتبر است.']);
+        // بستن شیفت قبلی
+        $person->shiftAssignments()->whereNull('end_date')->update(['end_date' => $start->copy()->subDay()]);
+        $person->shiftAssignments()->create([
+            'shift_pattern_id' => $r->shift_pattern_id,
+            'team' => $r->team,
+            'start_date' => $start,
+        ]);
+        return back()->with('ok', 'شیفت تخصیص داده شد.');
+    }
+
+    /** ارسال پیامک خوش‌آمد: لینک فعال‌سازی ربات‌ها + آدرس ورود به CRM */
+    public function sendWelcome(Request $r, Personnel $person)
+    {
+        if (!$person->phone) return back()->with('err', 'شماره موبایل این پرسنل ثبت نشده است.');
+
+        $links = [];
+        foreach (['bale' => 'ربات بله', 'telegram' => 'ربات تلگرام', 'rubika' => 'ربات روبیکا'] as $ch => $label) {
+            $link = \App\Models\AppSetting::get($ch . '_bot_link', '');
+            if ($link) {
+                $links[] = $label . ': ' . $link;
+                \App\Models\BotRegistration::updateOrCreate(
+                    ['personnel_id' => $person->id, 'channel' => $ch],
+                    ['status' => 'invited', 'invited_at' => now()]
+                );
+                \App\Services\BotStatusService::invited('personnel', $person->id, $ch);
+            }
+        }
+
+        $msg = "همکار گرامی {$person->full_name}\nبه سامانه CRM شرکت فن آوران دریا خوش آمدید.\n"
+             . "🔑 آدرس ورود به سامانه:\n" . url('/login') . "\n"
+             . "با شماره موبایل خود وارد شوید (پس از تایید حساب توسط مدیر).\n"
+             . ($links ? "🤖 جهت دریافت اطلاعیه‌ها در ربات‌های زیر عضو شوید:\n" . implode("\n", $links) . "\n" : '')
+             . "شرکت فن آوران دریا";
+
+        \App\Services\NotificationService::send(['kavenegar'], $msg,
+            \App\Services\NotificationService::recipientFromPersonnel($person), $r->user()?->id);
+
+        return back()->with('ok', 'پیامک خوش‌آمد (لینک ورود CRM + فعال‌سازی ربات‌ها) برای ' . $person->full_name . ' ارسال شد.');
+    }
+
+    public function template()
+    {
+        $path = storage_path('app/personnel_template.xlsx');
+        ExcelService::personnelTemplate($path);
+        return response()->download($path, 'قالب-ورود-پرسنل.xlsx');
+    }
+
+    public function import(Request $r)
+    {
+        $r->validate(['file' => 'required|file|mimes:xlsx,xls,csv']);
+        $res = ExcelService::importPersonnel($r->file('file')->getRealPath());
+        $msg = "{$res['saved']} پرسنل ثبت/به‌روزرسانی شد. (رکوردهای با کد ملی تکراری به‌روزرسانی می‌شوند، نه تکرار)";
+        return back()->with('ok', $msg)->with('import_errors', $res['errors']);
+    }
+
+    /** برون‌بری کامل اطلاعات پرسنل به اکسل */
+    public function export()
+    {
+        $path = storage_path('app/personnel_export.xlsx');
+        \App\Services\ContactExcelService::exportPersonnel($path);
+        return response()->download($path, 'اطلاعات-پرسنل-' . \Morilog\Jalali\Jalalian::now()->format('Y-m-d') . '.xlsx');
+    }
+
+    /* ---------------- helpers ---------------- */
+
+    private function validated(Request $r, ?int $ignoreId = null): array
+    {
+        $data = $r->validate([
+            'code' => 'required|string|max:20|unique:personnel,code' . ($ignoreId ? ",$ignoreId" : ''),
+            'first_name' => 'required|string|max:100',
+            'last_name' => 'required|string|max:100',
+            'father_name' => 'nullable|string|max:100',
+            'national_code' => 'required|digits:10|unique:personnel,national_code' . ($ignoreId ? ",$ignoreId" : ''),
+            'id_number' => 'nullable|string|max:20',
+            'id_serial' => 'nullable|string|max:30',
+            'national_card_serial' => 'nullable|string|max:30',
+            'birth_place' => 'nullable|string|max:100',
+            'issue_place' => 'nullable|string|max:100',
+            'gender' => 'required|in:male,female',
+            'marital_status' => 'required|in:single,married,divorced,widowed',
+            'has_no_children' => 'nullable|boolean',
+            'insurance_number' => 'nullable|string|max:30',
+            'phone' => 'nullable|string|max:15',
+            'emergency_phone' => 'nullable|string|max:15',
+            'address' => 'nullable|string',
+            'bank_name' => 'nullable|string|max:50',
+            'bank_account' => 'nullable|string|max:40',
+            'iban' => 'nullable|string|max:30',
+            'department_id' => 'nullable|exists:departments,id',
+            'job_title_id' => 'nullable|exists:job_titles,id',
+            'education' => 'nullable|string|max:100',
+            'military_status' => 'nullable|string|max:50',
+            'is_local' => 'nullable|boolean',
+            'base_daily_wage' => 'nullable|numeric|min:0',
+            'seniority_daily' => 'nullable|numeric|min:0',
+            'attraction_allowance' => 'nullable|numeric|min:0',
+            'notes' => 'nullable|string',
+            'status' => 'nullable|in:active,inactive',
+        ]);
+
+        foreach (['birth_date', 'marriage_date', 'hire_date'] as $f) {
+            $data[$f] = $this->jToC($r->input($f . '_j'))?->toDateString();
+        }
+
+        /* ═══ کنترل حداقل سن قانونی (مواد ۷۹ تا ۸۴ قانون کار) ═══
+         * به‌کارگیری افراد کمتر از ۱۵ سال تمام ممنوع است (ماده ۷۹ — جرم ماده ۱۷۶).
+         * ۱۵ تا ۱۸ سال «کارگر نوجوان»: ممنوعیت اضافه‌کار، شب‌کاری و کار سخت + معاینه پزشکی سالانه.
+         */
+        if (!empty($data['birth_date'])) {
+            $age = \Carbon\Carbon::parse($data['birth_date'])->diffInYears(now());
+            if ($age < 15) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['birth_date_j' =>
+                    'سن این فرد ' . (int) $age . ' سال است — به‌کارگیری افراد کمتر از ۱۵ سال تمام طبق ماده ۷۹ قانون کار ممنوع و مشمول مجازات ماده ۱۷۶ است.']);
+            }
+            if ($age < 18) {
+                session()->flash('warn', '⚠ این پرسنل «کارگر نوجوان» است (۱۵ تا ۱۸ سال — مواد ۸۰ تا ۸۴ قانون کار): اضافه‌کاری، شب‌کاری و ارجاع کار سخت ممنوع + آزمایش پزشکی سالانه الزامی است. ساعت کار روزانه نیم‌ساعت کمتر است.');
+            }
+        }
+
+        $data['has_no_children'] = $r->boolean('has_no_children');
+        $data['is_local'] = $r->boolean('is_local', true);
+        if ($data['marital_status'] !== 'married') $data['marriage_date'] = null;
+
+        // «فرزند تحت تکفل» فقط برای جدا شده / همسر فوت شده معنا دارد
+        if (in_array($data['marital_status'], ['divorced', 'widowed'])) {
+            $data['has_dependent_children'] = $r->input('has_dependent_children') === '1';
+        } else {
+            $data['has_dependent_children'] = null;
+        }
+        return $data;
+    }
+
+    private function syncDependents(Personnel $person, Request $r): void
+    {
+        // حفظ تاریخچه یادآوری ۶ماهه حق اولاد هنگام بازسازی لیست فرزندان
+        $this->reminderMemory = $person->dependents()->where('relation', 'child')
+            ->get()->mapWithKeys(fn ($c) => [mb_strtolower(trim($c->full_name)) => $c->last_reminder_at])->all();
+
+        $person->dependents()->delete();
+
+        // متاهل: همسر + فرزندان
+        if ($person->marital_status === 'married') {
+            if ($r->filled('spouse_name')) {
+                $person->dependents()->create([
+                    'relation' => 'spouse',
+                    'full_name' => $r->spouse_name,
+                    'national_code' => $r->spouse_national_code,
+                    'birth_date' => $this->jToC($r->spouse_birth_date_j)?->toDateString(),
+                ]);
+            }
+            if (!$person->has_no_children) {
+                $this->saveChildren($person, $r);
+            }
+            return;
+        }
+
+        // جدا شده / همسر فوت شده با فرزند تحت تکفل: فقط فرزندان (سرپرست = خود پرسنل)
+        if (in_array($person->marital_status, ['divorced', 'widowed']) && $person->has_dependent_children) {
+            $this->saveChildren($person, $r);
+        }
+    }
+
+    private function saveChildren(Personnel $person, Request $r): void
+    {
+        foreach ((array)$r->input('children', []) as $child) {
+            if (empty($child['full_name'])) continue;
+            $gender = $child['gender'] ?? null;
+            $person->dependents()->create([
+                'relation' => 'child',
+                'full_name' => $child['full_name'],
+                'national_code' => $child['national_code'] ?? null,
+                'birth_date' => $this->jToC($child['birth_date_j'] ?? null)?->toDateString(),
+                'gender' => $gender,
+                // فیلدهای قانونی حق اولاد (ماده ۸۶):
+                'is_student' => !empty($child['is_student']),                       // ۱۸+ منحصراً مشغول تحصیل
+                'is_disabled' => !empty($child['is_disabled']),                     // کمیسیون ماده ۹۱
+                'marital_status' => $gender === 'female' ? ($child['marital_status'] ?? 'single') : null,
+                'marriage_date_j' => $gender === 'female' ? ($child['marriage_date_j'] ?? null) : null,
+                'last_id_check_j' => $child['last_id_check_j'] ?? null,
+                'last_reminder_at' => $this->reminderMemory[mb_strtolower(trim($child['full_name']))] ?? null,
+            ]);
+        }
+    }
+
+    private function jToC(?string $j): ?\Carbon\Carbon
+    {
+        if (!$j) return null;
+        $j = str_replace(['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'], ['0','1','2','3','4','5','6','7','8','9'], trim($j));
+        if (!preg_match('#^(\d{4})/(\d{1,2})/(\d{1,2})$#', $j, $m)) return null;
+        try { return (new Jalalian((int)$m[1], (int)$m[2], (int)$m[3]))->toCarbon(); }
+        catch (\Throwable) { return null; }
+    }
+}

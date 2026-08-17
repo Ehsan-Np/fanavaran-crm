@@ -1,0 +1,143 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Personnel;
+use App\Models\Task;
+use App\Services\NotificationService;
+use Illuminate\Http\Request;
+use Morilog\Jalali\Jalalian;
+
+class TaskController extends Controller
+{
+    public function index(Request $r)
+    {
+        $q = Task::with(['assignee', 'assigner']);
+        if ($r->filled('status')) $q->where('status', $r->status);
+        if ($r->filled('assigned_to')) $q->where('assigned_to', $r->assigned_to);
+        if ($r->filled('priority')) $q->where('priority', $r->priority);
+        if ($r->filled('search')) $q->where('title', 'like', '%' . $r->search . '%');
+
+        return view('tasks.index', [
+            'tasks' => $q->orderByRaw("CASE status WHEN 'in_progress' THEN 0 WHEN 'todo' THEN 1 WHEN 'waiting' THEN 2 ELSE 3 END")
+                ->orderByRaw("CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END")
+                ->orderBy('due_date')->paginate(25)->withQueryString(),
+            'personnel' => Personnel::where('status', 'active')->orderByRaw('CAST(code AS INTEGER) ASC')->get(),
+            'stats' => [
+                'open' => Task::whereIn('status', ['todo', 'in_progress', 'waiting'])->count(),
+                'overdue' => Task::whereIn('status', ['todo', 'in_progress', 'waiting'])
+                    ->whereNotNull('due_date')->where('due_date', '<', now()->toDateString())->count(),
+                'done' => Task::where('status', 'done')->count(),
+            ],
+        ]);
+    }
+
+    public function store(Request $r)
+    {
+        $r->validate([
+            'title' => 'required|string|max:250',
+            'assigned_to' => 'required|exists:personnel,id',
+            'priority' => 'required|in:low,normal,high,urgent',
+        ]);
+        $due = $this->jToC($r->due_jdate);
+        $task = Task::create([
+            'title' => $r->title, 'description' => $r->description,
+            'assigned_to' => $r->assigned_to, 'assigned_by' => $r->assigned_by ?: null,
+            'priority' => $r->priority, 'status' => 'todo',
+            'due_date' => $due?->toDateString(),
+            'due_jdate' => $due ? Jalalian::fromCarbon($due)->format('Y/m/d') : null,
+        ]);
+        $task->updates()->create([
+            'personnel_id' => $r->assigned_by ?: null, 'kind' => 'status_change',
+            'body' => 'کار ایجاد و تخصیص داده شد.', 'new_status' => 'todo',
+        ]);
+
+        // اطلاع‌رسانی به مسئول انجام
+        if ($r->boolean('notify')) {
+            $p = Personnel::find($r->assigned_to);
+            $msg = "همکار گرامی {$p->full_name}\nکار جدید به شما محول شد: «{$task->title}»"
+                 . ($task->due_jdate ? "\nمهلت انجام: {$task->due_jdate}" : '') . "\nشرکت فن آوران دریا";
+            NotificationService::send($r->input('channels', ['kavenegar']), $msg,
+                NotificationService::recipientFromPersonnel($p), auth()->id());
+        }
+        return back()->with('ok', 'کار ثبت و تخصیص داده شد.');
+    }
+
+    public function show(Task $task)
+    {
+        $task->load(['assignee', 'assigner', 'updates.personnel']);
+        return view('tasks.show', [
+            'task' => $task,
+            'personnel' => Personnel::where('status', 'active')->orderByRaw('CAST(code AS INTEGER) ASC')->get(),
+        ]);
+    }
+
+    /** ثبت گزارش پیشرفت / تغییر وضعیت توسط مسئول یا مدیر */
+    public function addUpdate(Request $r, Task $task)
+    {
+        $r->validate(['body' => 'nullable|string|max:2000', 'new_status' => 'nullable|in:todo,in_progress,waiting,done,canceled']);
+        if (!$r->filled('body') && !$r->filled('new_status')) {
+            return back()->withErrors(['body' => 'گزارش یا تغییر وضعیت الزامی است.']);
+        }
+
+        $old = $task->status;
+        if ($r->filled('new_status') && $r->new_status !== $old) {
+            $task->update([
+                'status' => $r->new_status,
+                'completed_at' => $r->new_status === 'done' ? now() : null,
+            ]);
+        }
+        $task->updates()->create([
+            'personnel_id' => $r->personnel_id ?: null,
+            'kind' => $r->filled('new_status') && $r->new_status !== $old ? 'status_change' : 'progress',
+            'body' => $r->body,
+            'old_status' => $r->filled('new_status') && $r->new_status !== $old ? $old : null,
+            'new_status' => $r->filled('new_status') && $r->new_status !== $old ? $r->new_status : null,
+        ]);
+        return back()->with('ok', 'به‌روزرسانی ثبت شد.');
+    }
+
+    /** ارسال یادآوری پیگیری از طرف مدیر — با ثبت در تاریخچه تسک */
+    public function remind(Request $r, Task $task)
+    {
+        $r->validate(['channels' => 'required|array|min:1']);
+        $p = $task->assignee;
+        $msg = $r->input('message') ?:
+            "همکار گرامی {$p->full_name}\nیادآوری پیگیری کار: «{$task->title}»\nلطفاً وضعیت را در سامانه به‌روزرسانی و نتیجه دقیق را اعلام کنید.\nشرکت فن آوران دریا";
+
+        NotificationService::send($r->channels, $msg, NotificationService::recipientFromPersonnel($p), auth()->id());
+        $task->updates()->create([
+            'kind' => 'reminder',
+            'body' => 'یادآوری از طریق ' . implode('، ', array_map(fn($c) => \App\Models\NotificationLog::channelLabel($c), $r->channels)) . ' ارسال شد.',
+        ]);
+        return back()->with('ok', 'پیام یادآوری ارسال و در تاریخچه کار ثبت شد.');
+    }
+
+    public function update(Request $r, Task $task)
+    {
+        $r->validate(['title' => 'required|string|max:250', 'priority' => 'required|in:low,normal,high,urgent']);
+        $due = $this->jToC($r->due_jdate);
+        $task->update([
+            'title' => $r->title, 'description' => $r->description,
+            'assigned_to' => $r->assigned_to ?: $task->assigned_to,
+            'priority' => $r->priority,
+            'due_date' => $due?->toDateString() ?? $task->due_date,
+            'due_jdate' => $due ? Jalalian::fromCarbon($due)->format('Y/m/d') : $task->due_jdate,
+        ]);
+        return back()->with('ok', 'کار ویرایش شد.');
+    }
+
+    public function destroy(Task $task)
+    {
+        $task->delete();
+        return redirect()->route('tasks.index')->with('ok', 'کار حذف شد.');
+    }
+
+    private function jToC(?string $j)
+    {
+        if (!$j) return null;
+        $j = str_replace(['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'], ['0','1','2','3','4','5','6','7','8','9'], trim($j));
+        if (!preg_match('#^(\d{4})/(\d{1,2})/(\d{1,2})$#', $j, $m)) return null;
+        try { return (new Jalalian((int)$m[1], (int)$m[2], (int)$m[3]))->toCarbon(); } catch (\Throwable) { return null; }
+    }
+}

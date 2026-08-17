@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Providers;
+
+use Illuminate\Support\ServiceProvider;
+
+class AppServiceProvider extends ServiceProvider
+{
+    /**
+     * Register any application services.
+     */
+    public function register(): void
+    {
+        //
+    }
+
+    /**
+     * Bootstrap any application services.
+     */
+    public function boot(): void
+    {
+        // قالب فارسی صفحه‌بندی (قبلی/بعدی) در کل سامانه
+        \Illuminate\Pagination\Paginator::defaultView('vendor.pagination.default');
+        \Illuminate\Pagination\Paginator::defaultSimpleView('vendor.pagination.simple-default');
+
+        /* ═══ لینک‌سازی مستقل از محل نصب (هر دامنه/زیردامنه/زیرپوشه‌ای) ═══
+         *
+         * همه اجزای آدرس از «درخواست جاری» گرفته می‌شوند، نه از APP_URL:
+         *  - پروتکل و دامنه: از خود درخواست → با www، بدون www، آی‌پی، دامنه پارک‌شده،
+         *    زیردامنه یا هر آدرس دیگری که به همین پوشه اشاره کند کار می‌کند.
+         *  - مسیر پایه (زیرپوشه): از getBaseUrl() خود درخواست (محاسبه از SCRIPT_NAME) →
+         *    حتی اگر APP_URL قدیمی/اشتباه باشد یا سایت به پوشه دیگری منتقل شود،
+         *    لینک‌ها همیشه صحیح ساخته می‌شوند.
+         *  - فقط اگر مسیر درخواست قابل تشخیص نبود، به مسیرِ APP_URL برمی‌گردیم.
+         *
+         * نتیجه: ورود و همه لینک‌های داخلی روی هر آدرسی درست کار می‌کنند.
+         */
+        if (!app()->runningInConsole()) {
+            $req = request();
+            $basePath = rtrim($req->getBaseUrl(), '/');           // مثل «/crm» یا «/apps/erp/v2» یا ""
+            if ($basePath === '' || $basePath === '/') {
+                $appUrl = rtrim((string) config('app.url'), '/');
+                $basePath = rtrim((string) ($appUrl ? parse_url($appUrl, PHP_URL_PATH) : ''), '/');
+                if ($basePath === '/') $basePath = '';
+            }
+            \Illuminate\Support\Facades\URL::forceRootUrl(
+                $req->getSchemeAndHttpHost() . $basePath
+            );
+        } else {
+            // CLI (کرون/آرتیزان): مبنا همان APP_URL — برای لینک داخل پیامک‌های زمان‌بندی‌شده
+            $appUrl = rtrim((string) config('app.url'), '/');
+            if ($appUrl) \Illuminate\Support\Facades\URL::forceRootUrl($appUrl);
+        }
+    }
+}

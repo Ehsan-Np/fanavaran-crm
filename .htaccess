@@ -1,0 +1,22 @@
+# ═══════════════════════════════════════════════════════════
+#  هدایت خودکار به پوشه public — نصب در ریشه دامنه یا هر زیرپوشه
+#  مثال: localhost/crm ← مستقیم صفحه ورود (بدون نیاز به /public در آدرس)
+# ═══════════════════════════════════════════════════════════
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # جلوگیری از دسترسی مستقیم به فایل‌های حساس
+    RewriteRule ^\.env - [F,L]
+    RewriteRule ^(storage|bootstrap|config|database|routes|app|vendor)/ - [F,L]
+
+    # آدرس ساده بدون اسلش انتهایی: ریشه پوشه → مستقیم front controller
+    # (بدون وابستگی به mod_dir / DirectorySlash — روی همه هاست‌ها کار می‌کند)
+    RewriteRule ^$ public/index.php [L]
+
+    # همه درخواست‌های دیگر → public/
+    RewriteCond %{REQUEST_URI} !/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# غیرفعال‌سازی لیست شدن پوشه‌ها
+Options -Indexes

@@ -1,0 +1,736 @@
+<?php
+
+use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ChatController;
+use App\Http\Controllers\ContractController;
+use App\Http\Controllers\FinanceController;
+use App\Http\Controllers\FishermanFinanceController;
+use App\Http\Controllers\LetterController;
+use App\Http\Controllers\MoneyRequestController;
+use App\Http\Controllers\ReconcileController;
+use App\Http\Controllers\GpsAttendanceController;
+use App\Http\Controllers\TaskController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FishermanController;
+use App\Http\Controllers\HolidayController;
+use App\Http\Controllers\MachineController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PayrollController;
+use App\Http\Controllers\PersonnelController;
+use App\Http\Controllers\ShiftController;
+use App\Http\Controllers\WarehouseController;
+use App\Http\Controllers\WeighbridgeController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+// ---------- پرسنل ----------
+Route::prefix('personnel')->name('personnel.')->middleware('perm:personnel.view')->group(function () {
+    Route::get('/', [PersonnelController::class, 'index'])->name('index');
+    Route::get('/create', [PersonnelController::class, 'create'])->name('create');
+    Route::post('/', [PersonnelController::class, 'store'])->name('store');
+    Route::get('/template', [PersonnelController::class, 'template'])->name('template');
+    Route::post('/import', [PersonnelController::class, 'import'])->name('import');
+    Route::get('/export', [PersonnelController::class, 'export'])->name('export');
+    Route::post('/bulk', [PersonnelController::class, 'bulkAction'])->name('bulk');
+    Route::post('/{person}/signature', [PersonnelController::class, 'uploadSignature'])->name('signature');
+    Route::get('/{person}', [PersonnelController::class, 'show'])->name('show');
+    Route::get('/{person}/edit', [PersonnelController::class, 'edit'])->name('edit');
+    Route::put('/{person}', [PersonnelController::class, 'update'])->name('update');
+    Route::delete('/{person}', [PersonnelController::class, 'destroy'])->name('destroy');
+    Route::post('/{person}/shift', [PersonnelController::class, 'assignShift'])->name('assign-shift');
+});
+
+// ---------- شیفت‌ها ----------
+Route::prefix('shifts')->name('shifts.')->middleware('perm:attendance.view')->group(function () {
+    Route::get('/', [ShiftController::class, 'index'])->name('index');
+    Route::post('/', [ShiftController::class, 'store'])->name('store');
+    Route::put('/{pattern}', [ShiftController::class, 'update'])->name('update');
+    Route::delete('/{pattern}', [ShiftController::class, 'destroy'])->name('destroy');
+});
+
+// ---------- حضور و غیاب ----------
+Route::prefix('attendance')->name('attendance.')->middleware('perm:attendance.view')->group(function () {
+    Route::get('/', [AttendanceController::class, 'index'])->name('index');
+    Route::post('/', [AttendanceController::class, 'store'])->name('store');
+    Route::get('/template', [AttendanceController::class, 'template'])->name('template');
+    Route::post('/import', [AttendanceController::class, 'import'])->name('import');
+    Route::post('/import-company', [AttendanceController::class, 'importCompany'])->name('import-company');
+    Route::get('/monthly/{person}', [AttendanceController::class, 'monthly'])->name('monthly');
+    Route::delete('/{record}', [AttendanceController::class, 'destroy'])->name('destroy');
+});
+
+// ---------- تعطیلات ----------
+Route::prefix('holidays')->name('holidays.')->middleware('perm:attendance.view')->group(function () {
+    Route::get('/', [HolidayController::class, 'index'])->name('index');
+    Route::post('/', [HolidayController::class, 'store'])->name('store');
+    Route::post('/fetch-timeir', [HolidayController::class, 'fetchTimeIr'])->name('fetch-timeir');
+    Route::post('/import', [HolidayController::class, 'import'])->name('import');
+    Route::put('/{holiday}', [HolidayController::class, 'update'])->name('update');
+    Route::delete('/{holiday}', [HolidayController::class, 'destroy'])->name('destroy');
+});
+
+// ---------- حقوق و دستمزد ----------
+Route::prefix('payroll')->name('payroll.')->middleware('perm:payroll.view')->group(function () {
+    Route::get('/', [PayrollController::class, 'index'])->name('index');
+    Route::post('/calculate', [PayrollController::class, 'calculate'])->name('calculate');
+    Route::get('/export', [PayrollController::class, 'export'])->name('export');
+    Route::get('/{payslip}/print', [PayrollController::class, 'printSlip'])->name('print');
+    Route::post('/{payslip}/deduct-debt', [PayrollController::class, 'deductDebt'])->name('deduct-debt');
+    /* ثبت امضای نسخه فیزیکی فیش حقوقی و فرم حضورغیاب (جایگزین امضای آنلاین) */
+    Route::post('/{payslip}/physical-sign', [\App\Http\Controllers\PhysicalSignController::class, 'togglePayslip'])->name('physical-sign');
+    /* توافق‌نامه کتبی کسر اقساط — ماده ۴۵ قانون کار */
+    Route::get('/debt/{debt}/agreement', [PayrollController::class, 'debtAgreement'])->name('debt.agreement');
+    Route::post('/debt/{debt}/agreement', [PayrollController::class, 'uploadDebtAgreement'])->name('debt.agreement.upload');
+    Route::delete('/installment/{installment}', [PayrollController::class, 'removeInstallment'])->name('installment.remove');
+    Route::post('/bulk-bonus', [PayrollController::class, 'bulkBonus'])->name('bulk-bonus');
+    /* --- ارسال فیش‌ها به سامانه مودیان (تکی + گروهی) با شناسه پایدار ضدتکرار --- */
+    Route::post('/moadian/bulk', [PayrollController::class, 'bulkSendSlipsToMoadian'])->middleware('perm:moadian.manage')->name('moadian.bulk');
+    Route::post('/{payslip}/moadian', [PayrollController::class, 'sendSlipToMoadian'])->middleware('perm:moadian.manage')->name('moadian.send');
+    Route::post('/{payslip}/moadian-cancel', [PayrollController::class, 'cancelSlipInMoadian'])->middleware('perm:moadian.manage')->name('moadian.cancel');
+    Route::match(['get', 'post'], '/integrity', [PayrollController::class, 'integrity'])->name('integrity');
+    Route::post('/{payslip}/deduction', [PayrollController::class, 'addDeduction'])->name('deduction.add');
+    Route::delete('/deduction/{deduction}', [PayrollController::class, 'removeDeduction'])->name('deduction.remove');
+    Route::get('/settings', [PayrollController::class, 'settings'])->name('settings');
+    Route::post('/settings', [PayrollController::class, 'saveSettings'])->name('settings.save');
+    /* --- گزارش‌های قانونی ماهانه: لیست بیمه + فهرست مالیات + کارت مرخصی --- */
+    Route::get('/legal-reports', [\App\Http\Controllers\LegalReportController::class, 'index'])->name('legal');
+    Route::post('/legal-reports/year-end-leave', [PayrollController::class, 'yearEndLeavePayout'])->name('legal.year-end-leave');
+    Route::get('/legal-reports/insurance-disk', [\App\Http\Controllers\LegalReportController::class, 'downloadInsuranceDisk'])->name('legal.insurance-disk');
+    Route::get('/legal-reports/tax-excel', [\App\Http\Controllers\LegalReportController::class, 'downloadTaxExcel'])->name('legal.tax-excel');
+    Route::post('/legal-reports/workshop-code', [\App\Http\Controllers\LegalReportController::class, 'saveWorkshopCode'])->name('legal.workshop-code');
+    /* --- کنترل قانونی حق اولاد (ماده ۸۶ تامین اجتماعی) --- */
+    Route::get('/child-allowance', [\App\Http\Controllers\ChildAllowanceController::class, 'index'])->name('child-allowance');
+    Route::post('/child-allowance/reminders', [\App\Http\Controllers\ChildAllowanceController::class, 'sendReminders'])->name('child-allowance.reminders');
+    Route::post('/child-allowance/{child}/married', [\App\Http\Controllers\ChildAllowanceController::class, 'markMarried'])->name('child-allowance.married');
+    Route::post('/child-allowance/{child}/checked', [\App\Http\Controllers\ChildAllowanceController::class, 'markChecked'])->name('child-allowance.checked');
+    Route::post('/child-allowance/toggle-720', [\App\Http\Controllers\ChildAllowanceController::class, 'toggle720'])->name('child-allowance.toggle-720');
+    Route::get('/{payslip}', [PayrollController::class, 'show'])->name('show');
+    Route::put('/{payslip}', [PayrollController::class, 'update'])->name('update');
+});
+
+/* ================= فاز ۲ — باسکول، صیادان، رانندگان ================= */
+
+Route::prefix('weighbridge')->name('weighbridge.')->middleware('perm:weighbridge.view')->group(function () {
+    Route::get('/', [WeighbridgeController::class, 'index'])->name('index');
+    Route::post('/import', [WeighbridgeController::class, 'import'])->name('import');
+    Route::get('/export', [WeighbridgeController::class, 'export'])->name('export');
+    Route::delete('/{record}', [WeighbridgeController::class, 'destroy'])->name('destroy');
+});
+
+Route::prefix('fishermen')->name('fishermen.')->middleware('perm:fisherfinance.view')->group(function () {
+    Route::get('/', [FishermanController::class, 'index'])->name('index');
+    Route::post('/', [FishermanController::class, 'store'])->name('store');
+    Route::get('/template', [FishermanController::class, 'templateFishermen'])->name('template');
+    Route::post('/import', [FishermanController::class, 'importFishermen'])->name('import');
+    Route::get('/export', [FishermanController::class, 'exportFishermen'])->name('export');
+    Route::put('/{fisherman}', [FishermanController::class, 'update'])->name('update');
+    Route::delete('/{fisherman}', [FishermanController::class, 'destroy'])->name('destroy');
+    Route::post('/{fisherman}/sms', [FishermanController::class, 'sms'])->name('sms');
+});
+
+Route::prefix('drivers')->name('drivers.')->middleware('perm:weighbridge.view')->group(function () {
+    Route::get('/', [FishermanController::class, 'drivers'])->name('index');
+    Route::post('/', [FishermanController::class, 'storeDriver'])->name('store');
+    Route::get('/template', [FishermanController::class, 'templateDrivers'])->name('template');
+    Route::post('/import', [FishermanController::class, 'importDrivers'])->name('import');
+    Route::get('/export', [FishermanController::class, 'exportDrivers'])->name('export');
+    Route::put('/{driver}', [FishermanController::class, 'updateDriver'])->name('update');
+    Route::delete('/{driver}', [FishermanController::class, 'destroyDriver'])->name('destroy');
+    Route::post('/{driver}/sms', [FishermanController::class, 'smsDriver'])->name('sms');
+});
+
+/* ================= شرکت‌های همکار ================= */
+
+Route::prefix('companies')->name('companies.')->middleware('perm:commerce.view')->group(function () {
+    Route::get('/', [\App\Http\Controllers\PartnerCompanyController::class, 'index'])->name('index');
+    Route::post('/', [\App\Http\Controllers\PartnerCompanyController::class, 'store'])->name('store');
+    Route::get('/template', [\App\Http\Controllers\PartnerCompanyController::class, 'template'])->name('template');
+    Route::post('/import', [\App\Http\Controllers\PartnerCompanyController::class, 'import'])->name('import');
+    Route::get('/export', [\App\Http\Controllers\PartnerCompanyController::class, 'export'])->name('export');
+    Route::put('/{company}', [\App\Http\Controllers\PartnerCompanyController::class, 'update'])->name('update');
+    Route::delete('/{company}', [\App\Http\Controllers\PartnerCompanyController::class, 'destroy'])->name('destroy');
+    Route::post('/{company}/sms', [\App\Http\Controllers\PartnerCompanyController::class, 'sms'])->name('sms');
+});
+
+/* ================= مراجعین نمایشگاه ================= */
+
+Route::prefix('expo')->name('expo.')->middleware('perm:commerce.view')->group(function () {
+    Route::get('/', [\App\Http\Controllers\ExpoVisitorController::class, 'index'])->name('index');
+    Route::post('/', [\App\Http\Controllers\ExpoVisitorController::class, 'store'])->name('store');
+    Route::get('/template', [\App\Http\Controllers\ExpoVisitorController::class, 'template'])->name('template');
+    Route::post('/import', [\App\Http\Controllers\ExpoVisitorController::class, 'import'])->name('import');
+    Route::get('/export', [\App\Http\Controllers\ExpoVisitorController::class, 'export'])->name('export');
+    Route::put('/{visitor}', [\App\Http\Controllers\ExpoVisitorController::class, 'update'])->name('update');
+    Route::delete('/{visitor}', [\App\Http\Controllers\ExpoVisitorController::class, 'destroy'])->name('destroy');
+    Route::post('/{visitor}/resend-sms', [\App\Http\Controllers\ExpoVisitorController::class, 'resendSms'])->name('resend-sms');
+    Route::post('/{visitor}/joined', [\App\Http\Controllers\ExpoVisitorController::class, 'markJoined'])->name('joined');
+    Route::post('/{visitor}/sms', [\App\Http\Controllers\ExpoVisitorController::class, 'sms'])->name('sms');
+});
+
+/* ================= خرید و تامین (تامین‌کنندگان) ================= */
+
+Route::prefix('suppliers')->name('suppliers.')->middleware('perm:commerce.view')->group(function () {
+    Route::get('/', [\App\Http\Controllers\SupplierController::class, 'index'])->name('index');
+    Route::post('/', [\App\Http\Controllers\SupplierController::class, 'store'])->name('store');
+    Route::get('/who-sells', [\App\Http\Controllers\SupplierController::class, 'whoSells'])->name('who-sells');
+    Route::get('/template', [\App\Http\Controllers\SupplierController::class, 'template'])->name('template');
+    Route::post('/import', [\App\Http\Controllers\SupplierController::class, 'import'])->name('import');
+    Route::get('/export', [\App\Http\Controllers\SupplierController::class, 'export'])->name('export');
+    Route::get('/{supplier}', [\App\Http\Controllers\SupplierController::class, 'show'])->name('show');
+    Route::put('/{supplier}', [\App\Http\Controllers\SupplierController::class, 'update'])->name('update');
+    Route::delete('/{supplier}', [\App\Http\Controllers\SupplierController::class, 'destroy'])->name('destroy');
+    Route::post('/{supplier}/sms', [\App\Http\Controllers\SupplierController::class, 'sms'])->name('sms');
+    Route::post('/{supplier}/items', [\App\Http\Controllers\SupplierController::class, 'storeItem'])->name('items.store');
+});
+Route::put('/supplier-items/{item}', [\App\Http\Controllers\SupplierController::class, 'updateItem'])->name('suppliers.items.update');
+Route::delete('/supplier-items/{item}', [\App\Http\Controllers\SupplierController::class, 'destroyItem'])->name('suppliers.items.destroy');
+
+/* ================= استخدام (فرم‌ساز + بانک رزومه) ================= */
+
+Route::prefix('recruitment')->name('recruitment.')->middleware('perm:personnel.manage')->group(function () {
+    Route::get('/positions', [\App\Http\Controllers\RecruitmentController::class, 'positions'])->name('positions');
+    Route::post('/positions', [\App\Http\Controllers\RecruitmentController::class, 'storePosition'])->name('positions.store');
+    Route::get('/positions/{position}/edit', [\App\Http\Controllers\RecruitmentController::class, 'editPosition'])->name('positions.edit');
+    Route::put('/positions/{position}', [\App\Http\Controllers\RecruitmentController::class, 'updatePosition'])->name('positions.update');
+    Route::delete('/positions/{position}', [\App\Http\Controllers\RecruitmentController::class, 'destroyPosition'])->name('positions.destroy');
+    Route::get('/positions/{position}/apply', [\App\Http\Controllers\RecruitmentController::class, 'applyForm'])->name('apply');
+    Route::post('/positions/{position}/apply', [\App\Http\Controllers\RecruitmentController::class, 'storeApplication'])->name('apply.store');
+    Route::get('/applications', [\App\Http\Controllers\RecruitmentController::class, 'applications'])->name('applications');
+    Route::get('/applications/{application}', [\App\Http\Controllers\RecruitmentController::class, 'showApplication'])->name('applications.show');
+    Route::put('/applications/{application}', [\App\Http\Controllers\RecruitmentController::class, 'updateApplication'])->name('applications.update');
+    Route::delete('/applications/{application}', [\App\Http\Controllers\RecruitmentController::class, 'destroyApplication'])->name('applications.destroy');
+    Route::post('/invite', [\App\Http\Controllers\RecruitmentController::class, 'invite'])->name('invite');
+    Route::get('/applications/{application}/file/{key}', [\App\Http\Controllers\RecruitmentController::class, 'downloadFile'])->name('applications.file');
+});
+
+/* ================= مشتریان و صورتجلسات حمل ================= */
+
+Route::prefix('customers')->name('customers.')->middleware('perm:commerce.view')->group(function () {
+    Route::get('/', [\App\Http\Controllers\CustomerController::class, 'index'])->name('index');
+    Route::post('/', [\App\Http\Controllers\CustomerController::class, 'store'])->name('store');
+    Route::get('/template', [\App\Http\Controllers\CustomerController::class, 'template'])->name('template');
+    Route::post('/import', [\App\Http\Controllers\CustomerController::class, 'import'])->name('import');
+    Route::get('/export', [\App\Http\Controllers\CustomerController::class, 'export'])->name('export');
+    Route::put('/{customer}', [\App\Http\Controllers\CustomerController::class, 'update'])->name('update');
+    Route::delete('/{customer}', [\App\Http\Controllers\CustomerController::class, 'destroy'])->name('destroy');
+    Route::post('/{customer}/sms', [\App\Http\Controllers\CustomerController::class, 'sms'])->name('sms');
+});
+
+Route::prefix('shipments')->name('shipments.')->middleware('perm:commerce.view')->group(function () {
+    Route::get('/', [\App\Http\Controllers\ShipmentController::class, 'index'])->name('index');
+    Route::post('/', [\App\Http\Controllers\ShipmentController::class, 'store'])->name('store');
+    Route::get('/{shipment}', [\App\Http\Controllers\ShipmentController::class, 'show'])->name('show');
+    Route::put('/{shipment}', [\App\Http\Controllers\ShipmentController::class, 'update'])->name('update');
+    Route::delete('/{shipment}', [\App\Http\Controllers\ShipmentController::class, 'destroy'])->name('destroy');
+    Route::get('/{shipment}/print', [\App\Http\Controllers\ShipmentController::class, 'printView'])->name('print');
+});
+
+/* ================= داشبورد وضعیت ربات‌ها ================= */
+
+Route::prefix('bot-status')->name('bot-status.')->middleware('perm:notifications.manage')->group(function () {
+    Route::get('/', [\App\Http\Controllers\BotStatusController::class, 'index'])->name('index');
+    Route::post('/set', [\App\Http\Controllers\BotStatusController::class, 'set'])->name('set');
+    Route::delete('/{botStatus}', [\App\Http\Controllers\BotStatusController::class, 'destroy'])->name('destroy');
+});
+
+/* ================= فاز ۳ — دستگاه‌ها و تعمیرات ================= */
+
+Route::prefix('machines')->name('machines.')->middleware('perm:machines.view')->group(function () {
+    Route::get('/', [MachineController::class, 'index'])->name('index');
+    Route::post('/', [MachineController::class, 'store'])->name('store');
+    Route::get('/{machine}', [MachineController::class, 'show'])->name('show');
+    Route::put('/{machine}', [MachineController::class, 'update'])->name('update');
+    Route::delete('/{machine}', [MachineController::class, 'destroy'])->name('destroy');
+    Route::post('/{machine}/copy', [MachineController::class, 'copy'])->name('copy');
+    Route::post('/{machine}/groups', [MachineController::class, 'storeGroup'])->name('groups.store');
+    Route::put('/groups/{group}', [MachineController::class, 'updateGroup'])->name('groups.update');
+    Route::delete('/groups/{group}', [MachineController::class, 'destroyGroup'])->name('groups.destroy');
+    Route::post('/groups/{group}/attributes', [MachineController::class, 'storeAttribute'])->name('attributes.store');
+    Route::put('/attributes/{attribute}', [MachineController::class, 'updateAttribute'])->name('attributes.update');
+    Route::delete('/attributes/{attribute}', [MachineController::class, 'destroyAttribute'])->name('attributes.destroy');
+    Route::post('/{machine}/repairs', [MachineController::class, 'storeRepair'])->name('repairs.store');
+    Route::put('/repairs/{repair}', [MachineController::class, 'updateRepair'])->name('repairs.update');
+    Route::delete('/repairs/{repair}', [MachineController::class, 'destroyRepair'])->name('repairs.destroy');
+});
+
+/* ================= فاز ۴ — انبار ================= */
+
+Route::prefix('warehouse')->name('warehouse.')->middleware('perm:warehouse.view')->group(function () {
+    Route::get('/', [WarehouseController::class, 'index'])->name('index');
+    Route::post('/', [WarehouseController::class, 'store'])->name('store');
+    Route::get('/transactions', [WarehouseController::class, 'transactions'])->name('transactions');
+    Route::delete('/transactions/{transaction}', [WarehouseController::class, 'destroyTransaction'])->name('transactions.destroy');
+    Route::get('/{item}', [WarehouseController::class, 'show'])->name('show');
+    Route::put('/{item}', [WarehouseController::class, 'update'])->name('update');
+    Route::delete('/{item}', [WarehouseController::class, 'destroy'])->name('destroy');
+    Route::post('/{item}/transactions', [WarehouseController::class, 'storeTransaction'])->name('transactions.store');
+});
+
+/* ================= فاز ۵ — اطلاع‌رسانی و امضای دیجیتال ================= */
+
+Route::prefix('notifications')->name('notifications.')->middleware('perm:notifications.send')->group(function () {
+    Route::get('/compose', [NotificationController::class, 'compose'])->name('compose');
+    Route::post('/send', [NotificationController::class, 'send'])->name('send');
+    Route::get('/log', [NotificationController::class, 'log'])->name('log');
+    Route::get('/templates', [NotificationController::class, 'templates'])->name('templates');
+    Route::post('/templates', [NotificationController::class, 'storeTemplate'])->name('templates.store');
+    Route::delete('/templates/{template}', [NotificationController::class, 'destroyTemplate'])->name('templates.destroy');
+    Route::get('/settings', [NotificationController::class, 'settings'])->name('settings');
+    Route::post('/settings', [NotificationController::class, 'saveSettings'])->name('settings.save');
+    Route::get('/bots', [NotificationController::class, 'bots'])->name('bots');
+    Route::post('/bots/invite', [NotificationController::class, 'inviteBots'])->name('bots.invite');
+    Route::put('/bots/{registration}', [NotificationController::class, 'updateBotStatus'])->name('bots.update');
+});
+
+Route::prefix('contracts')->name('contracts.')->middleware('perm:contracts.view')->group(function () {
+    Route::get('/', [ContractController::class, 'index'])->name('index');
+    Route::post('/', [ContractController::class, 'store'])->name('store');
+    Route::put('/{contract}', [ContractController::class, 'update'])->name('update');
+    Route::delete('/{contract}', [ContractController::class, 'destroy'])->name('destroy');
+    /* امضای آنلاین قرارداد/فیش لغو شد — ثبت امضای نسخه فیزیکی با چک‌مارک */
+    Route::post('/{contract}/physical-sign', [\App\Http\Controllers\PhysicalSignController::class, 'toggleContract'])->name('physical-sign');
+    /* داور مرضی‌الطرفین + ضامنین قرارداد */
+    Route::post('/{contract}/arbitrator', [ContractController::class, 'saveArbitrator'])->name('arbitrator');
+    Route::post('/{contract}/guarantors', [ContractController::class, 'addGuarantor'])->name('guarantors.add');
+    Route::delete('/guarantors/{guarantor}', [ContractController::class, 'removeGuarantor'])->name('guarantors.remove');
+});
+
+// صفحه عمومی امضا (بدون لاگین — لینک پیامکی)
+Route::get('/sign/{token}', [ContractController::class, 'showSignPage'])->name('sign.show');
+Route::post('/sign/{token}/otp', [ContractController::class, 'requestOtp'])->name('sign.otp');
+Route::post('/sign/{token}/verify', [ContractController::class, 'verifyOtp'])->name('sign.verify');
+Route::post('/sign/{token}/reject', [ContractController::class, 'rejectSign'])->name('sign.reject');
+
+/* ================= فاز ۶ — گفتگو (چت گروهی و خصوصی) ================= */
+
+Route::prefix('chat')->name('chat.')->group(function () {
+    Route::get('/', [ChatController::class, 'index'])->name('index');
+    Route::post('/group', [ChatController::class, 'storeGroup'])->name('group.store');
+    Route::post('/private', [ChatController::class, 'startPrivate'])->name('private.start');
+    Route::get('/{room}', [ChatController::class, 'show'])->name('show');
+    Route::post('/{room}/send', [ChatController::class, 'send'])->name('send');
+    Route::put('/messages/{message}', [ChatController::class, 'edit'])->name('message.edit');
+    Route::delete('/messages/{message}', [ChatController::class, 'delete'])->name('message.delete');
+    Route::post('/{room}/members', [ChatController::class, 'addMember'])->name('members.add');
+    Route::delete('/{room}/members/{personnelId}', [ChatController::class, 'removeMember'])->name('members.remove');
+    Route::delete('/{room}', [ChatController::class, 'destroyRoom'])->name('destroy');
+});
+
+/* ================= فاز ۶ — مدیریت تسک‌ها ================= */
+
+Route::prefix('tasks')->name('tasks.')->group(function () {
+    Route::get('/', [TaskController::class, 'index'])->name('index');
+    Route::post('/', [TaskController::class, 'store'])->name('store');
+    Route::get('/{task}', [TaskController::class, 'show'])->name('show');
+    Route::put('/{task}', [TaskController::class, 'update'])->name('update');
+    Route::delete('/{task}', [TaskController::class, 'destroy'])->name('destroy');
+    Route::post('/{task}/updates', [TaskController::class, 'addUpdate'])->name('updates.store');
+    Route::post('/{task}/remind', [TaskController::class, 'remind'])->name('remind');
+});
+
+/* ================= فاز ۷ — حضور مبتنی بر موقعیت (GPS/UTM) ================= */
+
+Route::prefix('gps')->name('gps.')->group(function () {
+    Route::get('/sites', [GpsAttendanceController::class, 'sites'])->name('sites');
+    Route::post('/sites', [GpsAttendanceController::class, 'storeSite'])->name('sites.store');
+    Route::put('/sites/{site}', [GpsAttendanceController::class, 'updateSite'])->name('sites.update');
+    Route::delete('/sites/{site}', [GpsAttendanceController::class, 'destroySite'])->name('sites.destroy');
+    Route::post('/sites/{site}/polygon', [GpsAttendanceController::class, 'savePolygon'])->name('sites.polygon');
+    Route::post('/utm-convert', [GpsAttendanceController::class, 'utmConvert'])->name('utm-convert');
+    Route::get('/checkin', [GpsAttendanceController::class, 'checkinPage'])->name('checkin');
+    Route::post('/checkin', [GpsAttendanceController::class, 'checkin'])->name('checkin.store');
+    Route::get('/log', [GpsAttendanceController::class, 'log'])->name('log');
+});
+
+/* ================= فاز ۸ — درخواست‌ها و گردش کار تایید ================= */
+
+Route::prefix('requests')->name('requests.')->group(function () {
+    // مساعده (جدا)
+    Route::get('/advances', [MoneyRequestController::class, 'advances'])->name('advances');
+    // وام (جدا)
+    Route::get('/loans', [MoneyRequestController::class, 'loans'])->name('loans');
+    Route::post('/money', [MoneyRequestController::class, 'store'])->name('money.store');
+    Route::post('/money/{moneyRequest}/act', [MoneyRequestController::class, 'act'])->name('money.act');
+    Route::delete('/money/{moneyRequest}', [MoneyRequestController::class, 'destroy'])->name('money.destroy');
+    // مرخصی با گردش کار (جدا)
+    Route::get('/leaves', [MoneyRequestController::class, 'leaves'])->name('leaves');
+    Route::post('/leaves', [MoneyRequestController::class, 'storeLeave'])->name('leaves.store');
+    Route::post('/leaves/{leave}/act', [MoneyRequestController::class, 'actLeave'])->name('leaves.act');
+    // تنظیم زنجیره‌های تایید (مدیر CRM)
+    Route::get('/flows', [MoneyRequestController::class, 'flows'])->name('flows');
+    Route::post('/flows', [MoneyRequestController::class, 'saveFlow'])->name('flows.save');
+});
+
+/* ================= پنل حسابداری — صف واریز ================= */
+
+Route::prefix('finance')->name('finance.')->middleware('perm:finance.view')->group(function () {
+    Route::get('/queue', [FinanceController::class, 'queue'])->name('queue');
+    Route::post('/pay/{moneyRequest}', [FinanceController::class, 'pay'])->name('pay');
+});
+
+/* ================= مالی صیادان + مانیتور پیامک + آمار مقایسه‌ای ================= */
+
+Route::prefix('fisherfinance')->name('fisherfinance.')->group(function () {
+    Route::get('/payments', [FishermanFinanceController::class, 'payments'])->name('payments');
+    Route::post('/payments', [FishermanFinanceController::class, 'storePayment'])->name('payments.store');
+    Route::delete('/payments/{payment}', [FishermanFinanceController::class, 'destroyPayment'])->name('payments.destroy');
+    Route::get('/sms-monitor', [FishermanFinanceController::class, 'smsMonitor'])->name('sms');
+    Route::post('/sms-sources', [FishermanFinanceController::class, 'storeSource'])->name('sms.sources.store');
+    Route::put('/sms-sources/{source}', [FishermanFinanceController::class, 'updateSource'])->name('sms.sources.update');
+    Route::delete('/sms-sources/{source}', [FishermanFinanceController::class, 'destroySource'])->name('sms.sources.destroy');
+    Route::post('/sms-paste', [FishermanFinanceController::class, 'pasteSms'])->name('sms.paste');
+    Route::post('/sms/{sms}/confirm', [FishermanFinanceController::class, 'confirmSms'])->name('sms.confirm');
+    Route::post('/sms/{sms}/ignore', [FishermanFinanceController::class, 'ignoreSms'])->name('sms.ignore');
+    Route::get('/compare', [FishermanFinanceController::class, 'compare'])->name('compare');
+});
+
+// وب‌هوک عمومی دریافت پیامک از اپ گوشی (بدون CSRF — با توکن اختصاصی)
+Route::post('/api/sms-webhook/{token}', [FishermanFinanceController::class, 'webhook'])
+    ->name('sms.webhook')->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class]);
+
+/* ═══ بخش «من» — دسترسی هر پرسنل فقط به اسناد خودش ═══ */
+Route::middleware('auth')->prefix('my')->name('my.')->group(function () {
+    // قرارداد(های) من — فقط مشاهده و چاپ قرارداد خود شخص
+    Route::get('/contracts', function () {
+        $pid = auth()->user()->personnel_id;
+        abort_unless($pid, 403, 'حساب شما به پرونده پرسنلی متصل نیست.');
+        return view('my.contracts', [
+            'contracts' => \App\Models\Contract::where('personnel_id', $pid)->orderByDesc('id')->get(),
+        ]);
+    })->name('contracts');
+    Route::get('/contracts/{contract}/print', function (\App\Models\Contract $contract) {
+        abort_unless($contract->personnel_id === auth()->user()->personnel_id
+            || auth()->user()->hasPermission('contracts.view'), 403);
+        return view('contracts.print', ['contract' => $contract->load('guarantors')]);
+    })->name('contracts.print');
+    // فیش‌های حقوقی من
+    Route::get('/payslips', function () {
+        $pid = auth()->user()->personnel_id;
+        abort_unless($pid, 403, 'حساب شما به پرونده پرسنلی متصل نیست.');
+        return view('my.payslips', [
+            'slips' => \App\Models\Payslip::where('personnel_id', $pid)->orderByDesc('year')->orderByDesc('month')->get(),
+        ]);
+    })->name('payslips');
+    Route::get('/payslips/{payslip}/print', function (\App\Models\Payslip $payslip) {
+        abort_unless($payslip->personnel_id === auth()->user()->personnel_id
+            || auth()->user()->hasPermission('payroll.view'), 403);
+        return app(\App\Http\Controllers\PayrollController::class)->printSlip($payslip);
+    })->name('payslips.print');
+});
+
+/* ربات ثبت هزینه تنخواه (تلگرام/بله/روبیکا) — فقط تنخواه‌داران ثبت‌شده */
+Route::post('/api/petty-bot/{channel}/{token}', [\App\Http\Controllers\PettyCashBotController::class, 'webhook'])
+    ->name('petty.bot.webhook')->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class]);
+
+/* تاریخچه تغییرات رکوردها (Audit Trail) */
+Route::get('/audit/{type}/{id}', function (string $type, int $id) {
+    $map = [
+        'expense' => \App\Models\PettyCashExpense::class,
+        'attendance' => \App\Models\AttendanceRecord::class,
+        'shift-override' => \App\Models\ShiftOverride::class,
+        'shift-assignment' => \App\Models\ShiftAssignment::class,
+        'debt' => \App\Models\PersonnelDebt::class,
+        'payslip' => \App\Models\Payslip::class,
+    ];
+    abort_unless(isset($map[$type]), 404);
+    $model = $map[$type]::findOrFail($id);
+    return view('audit.history', [
+        'model' => $model, 'type' => $type,
+        'logs' => \App\Services\AuditLogger::historyFor($model),
+    ]);
+})->middleware('auth')->name('audit.history');
+
+/* ================= احراز هویت OTP ================= */
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login/otp', [AuthController::class, 'sendOtp'])->name('login.otp');
+    Route::post('/login/password', [AuthController::class, 'loginPassword'])->name('login.password');
+    Route::get('/login/verify', [AuthController::class, 'showVerify'])->name('login.verify');
+    Route::post('/login/verify', [AuthController::class, 'verifyOtp'])->name('login.verify.post');
+});
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
+
+Route::middleware(['auth', 'perm:users.manage'])->group(function () {
+    Route::get('/users', [AuthController::class, 'users'])->name('users.index');
+    Route::put('/users/{user}', [AuthController::class, 'updateUser'])->name('users.update');
+    /* مدیریت نقش‌ها و سطوح دسترسی با چک‌مارک */
+    Route::get('/roles', [\App\Http\Controllers\RoleController::class, 'index'])->name('roles.index');
+    Route::post('/roles', [\App\Http\Controllers\RoleController::class, 'store'])->name('roles.store');
+    Route::put('/roles/{role}', [\App\Http\Controllers\RoleController::class, 'update'])->name('roles.update');
+    Route::delete('/roles/{role}', [\App\Http\Controllers\RoleController::class, 'destroy'])->name('roles.destroy');
+});
+
+/* ================= مغایرت‌گیری مالی صیادان ================= */
+
+Route::prefix('fisherfinance')->name('fisherfinance.')->group(function () {
+    Route::get('/statement', [ReconcileController::class, 'statement'])->name('statement');
+    Route::put('/rate/{fisherman}', [ReconcileController::class, 'updateRate'])->name('rate.update');
+    Route::get('/monthly', [ReconcileController::class, 'monthly'])->name('monthly');
+    Route::post('/monthly/send', [ReconcileController::class, 'sendMonthly'])->name('monthly.send');
+    Route::post('/scan-duplicates', [ReconcileController::class, 'scanDuplicates'])->name('scan-duplicates');
+});
+
+/* ================= نامه‌نگاری اداری ================= */
+
+Route::prefix('letters')->name('letters.')->middleware('perm:letters.view')->group(function () {
+    Route::get('/', [LetterController::class, 'index'])->name('index');
+    Route::post('/', [LetterController::class, 'store'])->name('store');
+    Route::get('/letterheads', [LetterController::class, 'letterheads'])->name('letterheads');
+    Route::post('/letterheads', [LetterController::class, 'storeLetterhead'])->name('letterheads.store');
+    Route::put('/letterheads/{letterhead}', [LetterController::class, 'updateLetterhead'])->name('letterheads.update');
+    Route::delete('/letterheads/{letterhead}', [LetterController::class, 'destroyLetterhead'])->name('letterheads.destroy');
+    Route::get('/letterheads/{letterhead}/calibrate', [LetterController::class, 'calibrate'])->name('letterheads.calibrate');
+    Route::get('/signatures', [LetterController::class, 'signatures'])->name('signatures');
+    Route::post('/signatures', [LetterController::class, 'storeSignature'])->name('signatures.store');
+    Route::delete('/signatures/{signature}', [LetterController::class, 'destroySignature'])->name('signatures.destroy');
+    Route::get('/{letter}', [LetterController::class, 'show'])->name('show');
+    Route::put('/{letter}', [LetterController::class, 'update'])->name('update');
+    Route::delete('/{letter}', [LetterController::class, 'destroy'])->name('destroy');
+    Route::post('/{letter}/submit', [LetterController::class, 'submitForApproval'])->name('submit');
+    Route::post('/{letter}/approve', [LetterController::class, 'approve'])->name('approve');
+    Route::get('/{letter}/print', [LetterController::class, 'printView'])->name('print');
+});
+
+// مشاهده عمومی نامه با اسکن بارکد QR — بدون نیاز به ورود به سامانه
+Route::get('/l/{token}', [LetterController::class, 'publicView'])->name('letters.public');
+
+/* ================= نامه‌نگاری سازمانی داخلی (کارتابل) ================= */
+
+Route::prefix('correspondence')->name('correspondence.')->middleware('perm:correspondence.own')->group(function () {
+    Route::get('/', [\App\Http\Controllers\InternalLetterController::class, 'index'])->name('index');
+    Route::post('/', [\App\Http\Controllers\InternalLetterController::class, 'store'])->name('store');
+    Route::get('/{letter}', [\App\Http\Controllers\InternalLetterController::class, 'show'])->name('show');
+    Route::post('/{letter}/reply', [\App\Http\Controllers\InternalLetterController::class, 'reply'])->name('reply');
+    Route::post('/{letter}/refer', [\App\Http\Controllers\InternalLetterController::class, 'refer'])->name('refer');
+    Route::post('/{letter}/close', [\App\Http\Controllers\InternalLetterController::class, 'close'])->name('close');
+    Route::post('/{letter}/archive', [\App\Http\Controllers\InternalLetterController::class, 'archive'])->name('archive');
+    Route::get('/{letter}/print', [\App\Http\Controllers\InternalLetterController::class, 'printView'])->name('print');
+});
+
+/* ================= فاکتور فروش (معمولی + رسمی) ================= */
+
+Route::prefix('invoices')->name('invoices.')->middleware('perm:invoices.view')->group(function () {
+    Route::get('/', [\App\Http\Controllers\InvoiceController::class, 'index'])->name('index');
+    Route::post('/', [\App\Http\Controllers\InvoiceController::class, 'store'])->middleware('perm:invoices.manage')->name('store');
+    Route::post('/bulk-moadian', [\App\Http\Controllers\InvoiceController::class, 'bulkSendToMoadian'])->middleware('perm:moadian.manage')->name('bulk-moadian');
+    Route::get('/{invoice}', [\App\Http\Controllers\InvoiceController::class, 'show'])->name('show');
+    Route::put('/{invoice}', [\App\Http\Controllers\InvoiceController::class, 'update'])->middleware('perm:invoices.manage')->name('update');
+    Route::delete('/{invoice}', [\App\Http\Controllers\InvoiceController::class, 'destroy'])->middleware('perm:invoices.manage')->name('destroy');
+    Route::post('/{invoice}/status', [\App\Http\Controllers\InvoiceController::class, 'setStatus'])->middleware('perm:invoices.manage')->name('status');
+    Route::post('/{invoice}/moadian', [\App\Http\Controllers\InvoiceController::class, 'sendToMoadian'])->middleware('perm:moadian.manage')->name('moadian');
+    Route::post('/{invoice}/moadian-cancel', [\App\Http\Controllers\InvoiceController::class, 'cancelInMoadian'])->middleware('perm:moadian.manage')->name('moadian-cancel');
+    Route::get('/{invoice}/print', [\App\Http\Controllers\InvoiceController::class, 'printView'])->name('print');
+});
+
+// نمای عمومی فاکتور با لینک/QR — بدون نیاز به ورود
+Route::get('/f/{token}', [\App\Http\Controllers\InvoiceController::class, 'publicView'])->name('invoices.public');
+
+/* ================= سامانه مودیان — صورتحساب الکترونیکی ================= */
+
+Route::prefix('moadian')->name('moadian.')->middleware('perm:moadian.view')->group(function () {
+    Route::get('/', [\App\Http\Controllers\MoadianController::class, 'index'])->name('index');
+    Route::post('/', [\App\Http\Controllers\MoadianController::class, 'store'])->middleware('perm:moadian.manage')->name('store');
+    Route::get('/settings', [\App\Http\Controllers\MoadianController::class, 'settings'])->middleware('perm:moadian.manage')->name('settings');
+    Route::post('/settings', [\App\Http\Controllers\MoadianController::class, 'saveSettings'])->middleware('perm:moadian.manage')->name('settings.save');
+    Route::post('/test-connection', [\App\Http\Controllers\MoadianController::class, 'testConnection'])->middleware('perm:moadian.manage')->name('test');
+    Route::get('/{invoice}', [\App\Http\Controllers\MoadianController::class, 'show'])->name('show');
+    Route::put('/{invoice}', [\App\Http\Controllers\MoadianController::class, 'update'])->middleware('perm:moadian.manage')->name('update');
+    Route::delete('/{invoice}', [\App\Http\Controllers\MoadianController::class, 'destroy'])->middleware('perm:moadian.manage')->name('destroy');
+    Route::post('/{invoice}/send', [\App\Http\Controllers\MoadianController::class, 'send'])->middleware('perm:moadian.manage')->name('send');
+    Route::post('/{invoice}/inquiry', [\App\Http\Controllers\MoadianController::class, 'inquiry'])->name('inquiry');
+    Route::post('/{invoice}/referral', [\App\Http\Controllers\MoadianController::class, 'createReferral'])->middleware('perm:moadian.manage')->name('referral');
+    Route::get('/{invoice}/print', [\App\Http\Controllers\MoadianController::class, 'printView'])->name('print');
+});
+
+// نسخه آنلاین صورتجلسه حمل با اسکن QR — بدون نیاز به ورود
+Route::get('/s/{token}', [\App\Http\Controllers\ShipmentController::class, 'publicView'])->name('shipments.public');
+
+// فرم عمومی درخواست همکاری (استخدام) — بدون نیاز به ورود
+Route::get('/jobs/{position}', [\App\Http\Controllers\RecruitmentController::class, 'publicForm'])->name('jobs.public');
+Route::post('/jobs/{position}', [\App\Http\Controllers\RecruitmentController::class, 'publicStore'])->name('jobs.public.store');
+
+
+/* ================= پروفایل و تغییر رمز ================= */
+
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [\App\Http\Controllers\AuthController::class, 'showProfile'])->name('profile');
+    Route::post('/profile/password', [\App\Http\Controllers\AuthController::class, 'updatePassword'])->name('profile.password');
+});
+
+/* ================= بک‌آپ ================= */
+
+Route::prefix('backups')->name('backups.')->middleware(['auth', 'perm:system.manage'])->group(function () {
+    Route::get('/', [\App\Http\Controllers\BackupController::class, 'index'])->name('index');
+    Route::post('/', [\App\Http\Controllers\BackupController::class, 'create'])->name('create');
+    Route::post('/settings', [\App\Http\Controllers\BackupController::class, 'saveSettings'])->name('settings');
+    Route::post('/{backup}/send', [\App\Http\Controllers\BackupController::class, 'send'])->name('send');
+    Route::post('/{backup}/confirm-download', [\App\Http\Controllers\BackupController::class, 'confirmDownload'])->name('confirm');
+    Route::delete('/{backup}', [\App\Http\Controllers\BackupController::class, 'destroy'])->name('destroy');
+});
+// دانلود بک‌آپ با توکن امن (لینک داخل ربات — بدون لاگین)
+Route::get('/backup-download/{token}', [\App\Http\Controllers\BackupController::class, 'download'])->name('backups.download');
+
+/* ================= تنظیمات و شخصی‌سازی ================= */
+
+// سرو امن فایل‌های پیوست (گواهی پزشکی و...) — فقط با لاگین
+Route::get('/storage-file/{encoded}', function (string $encoded) {
+    $rel = base64_decode($encoded, true);
+    // ضد Path Traversal: فقط پوشه‌های مجاز
+    if (!$rel || str_contains($rel, '..') || !preg_match('#^(leave-attachments|debt-agreements)/#', $rel)) abort(404);
+    $path = storage_path('app/' . $rel);
+    if (!is_file($path)) abort(404);
+    return response()->file($path);
+})->middleware('auth')->name('storage.file');
+
+// سرو فایل‌های برندینگ بدون نیاز به symlink (برای هاست‌هایی که storage:link بسته است)
+Route::get('/storage/branding/{file}', function (string $file) {
+    abort_if(str_contains($file, '..') || str_contains($file, '/'), 404);
+    $path = storage_path('app/public/branding/' . $file);
+    abort_unless(file_exists($path), 404);
+    return response()->file($path, ['Cache-Control' => 'public, max-age=86400']);
+})->where('file', '[A-Za-z0-9._-]+')->name('branding.file');
+
+Route::prefix('settings')->name('settings.')->middleware(['auth', 'perm:system.manage'])->group(function () {
+    Route::get('/', [\App\Http\Controllers\SettingsController::class, 'index'])->name('index');
+    Route::post('/identity', [\App\Http\Controllers\SettingsController::class, 'saveIdentity'])->name('identity');
+    Route::post('/logos', [\App\Http\Controllers\SettingsController::class, 'saveLogos'])->name('logos');
+    Route::post('/logo-reset', [\App\Http\Controllers\SettingsController::class, 'resetLogo'])->name('logo.reset');
+    Route::post('/colors', [\App\Http\Controllers\SettingsController::class, 'saveColors'])->name('colors');
+    Route::post('/colors-reset', [\App\Http\Controllers\SettingsController::class, 'resetColors'])->name('colors.reset');
+    Route::post('/system', [\App\Http\Controllers\SettingsController::class, 'saveSystem'])->name('system');
+    /* سیاست‌نامه حریم خصوصی + تعهدنامه محرمانگی (چاپی) */
+    Route::get('/privacy-policy', fn () => view('settings.privacy-policy'))->name('privacy');
+    /* تغییرات نسخه (Changelog) — نمایش تاریخچه کامل نسخه‌ها */
+    Route::get('/changelog', fn () => view('settings.changelog'))->name('changelog');
+});
+
+/* ================= بروزرسانی آنلاین سامانه (لینک ZIP) ================= */
+
+Route::prefix('updates')->name('updates.')->middleware(['auth', 'perm:system.manage'])->group(function () {
+    Route::get('/', [\App\Http\Controllers\UpdateController::class, 'index'])->name('index');
+    Route::post('/download', [\App\Http\Controllers\UpdateController::class, 'download'])->name('download');
+    Route::post('/{update}/apply', [\App\Http\Controllers\UpdateController::class, 'apply'])->name('apply');
+    Route::get('/{update}/log', [\App\Http\Controllers\UpdateController::class, 'log'])->name('log');
+    Route::delete('/{update}', [\App\Http\Controllers\UpdateController::class, 'destroy'])->name('destroy');
+});
+
+/* ================= تنخواه‌گردان ================= */
+
+Route::prefix('pettycash')->name('pettycash.')->middleware('auth')->group(function () {
+    Route::get('/', [\App\Http\Controllers\PettyCashController::class, 'index'])->name('index');
+    Route::post('/funds', [\App\Http\Controllers\PettyCashController::class, 'storeFund'])->name('funds.store');
+    Route::get('/{fund}', [\App\Http\Controllers\PettyCashController::class, 'show'])->name('show');
+    Route::post('/{fund}/charge', [\App\Http\Controllers\PettyCashController::class, 'charge'])->name('charge');
+    Route::post('/{fund}/expenses', [\App\Http\Controllers\PettyCashController::class, 'storeExpense'])->name('expenses.store');
+    Route::post('/expenses/{expense}/review', [\App\Http\Controllers\PettyCashController::class, 'reviewExpense'])->name('expenses.review');
+    Route::put('/expenses/{expense}', [\App\Http\Controllers\PettyCashController::class, 'updateExpense'])->name('expenses.update');
+    Route::delete('/expenses/{expense}', [\App\Http\Controllers\PettyCashController::class, 'destroyExpense'])->name('expenses.destroy');
+});
+
+/* ================= جدول شیفت‌بندی ماهانه (Roster) ================= */
+
+Route::prefix('roster')->name('roster.')->middleware(['auth', 'perm:attendance.view'])->group(function () {
+    Route::post('/team-colors', [\App\Http\Controllers\RosterController::class, 'saveTeamColors'])->name('team-colors');
+    Route::post('/override', [\App\Http\Controllers\RosterController::class, 'overrideShift'])->name('override');
+    Route::get('/', [\App\Http\Controllers\RosterController::class, 'index'])->name('index');
+    Route::post('/assign', [\App\Http\Controllers\RosterController::class, 'assign'])->name('assign');
+    Route::post('/attendance', [\App\Http\Controllers\RosterController::class, 'attendance'])->name('attendance');
+});
+
+/* ================= ماموریت‌های کاری ================= */
+
+Route::prefix('missions')->name('missions.')->middleware(['auth', 'perm:missions.view'])->group(function () {
+    Route::get('/', [\App\Http\Controllers\MissionController::class, 'index'])->name('index');
+    Route::post('/', [\App\Http\Controllers\MissionController::class, 'store'])->name('store');
+    Route::get('/{mission}', [\App\Http\Controllers\MissionController::class, 'show'])->name('show');
+    Route::delete('/{mission}', [\App\Http\Controllers\MissionController::class, 'destroy'])->name('destroy');
+    Route::post('/{mission}/respond', [\App\Http\Controllers\MissionController::class, 'respond'])->name('respond');
+    Route::post('/{mission}/start', [\App\Http\Controllers\MissionController::class, 'start'])->name('start');
+    Route::post('/{mission}/logs', [\App\Http\Controllers\MissionController::class, 'addLog'])->name('logs.store');
+    Route::post('/{mission}/expenses', [\App\Http\Controllers\MissionController::class, 'addExpense'])->name('expenses.store');
+    Route::post('/expenses/{expense}/review', [\App\Http\Controllers\MissionController::class, 'reviewExpense'])->name('expenses.review');
+    Route::post('/{mission}/extend', [\App\Http\Controllers\MissionController::class, 'requestExtension'])->name('extend');
+    Route::post('/extensions/{extension}/decide', [\App\Http\Controllers\MissionController::class, 'decideExtension'])->name('extensions.decide');
+    Route::post('/{mission}/report', [\App\Http\Controllers\MissionController::class, 'submitReport'])->name('report');
+    Route::post('/{mission}/close', [\App\Http\Controllers\MissionController::class, 'close'])->name('close');
+});
+
+/* ================= قالب‌ها و ویرایشگر قرارداد ================= */
+
+Route::prefix('contracts')->name('contracts.')->middleware('perm:contracts.view')->group(function () {
+    Route::get('/templates', [\App\Http\Controllers\ContractController::class, 'templates'])->name('templates');
+    Route::post('/templates', [\App\Http\Controllers\ContractController::class, 'storeTemplate'])->name('templates.store');
+    Route::delete('/templates/{template}', [\App\Http\Controllers\ContractController::class, 'destroyTemplate'])->name('templates.destroy');
+    Route::post('/templates/preview', [\App\Http\Controllers\ContractController::class, 'previewTemplate'])->name('templates.preview');
+    Route::get('/{contract}/edit', [\App\Http\Controllers\ContractController::class, 'show'])->name('show');
+    Route::get('/{contract}/print', [\App\Http\Controllers\ContractController::class, 'printView'])->name('print');
+});
+
+/* ================= یادداشت‌ها و ToDoList ================= */
+
+Route::prefix('notes')->name('notes.')->middleware('auth')->group(function () {
+    Route::get('/', [\App\Http\Controllers\NoteController::class, 'index'])->name('index');
+    Route::post('/', [\App\Http\Controllers\NoteController::class, 'storeNote'])->name('store');
+    Route::put('/{note}', [\App\Http\Controllers\NoteController::class, 'updateNote'])->name('update');
+    Route::post('/{note}/pin', [\App\Http\Controllers\NoteController::class, 'togglePin'])->name('pin');
+    Route::post('/{note}/archive', [\App\Http\Controllers\NoteController::class, 'archiveNote'])->name('archive');
+    Route::delete('/{note}', [\App\Http\Controllers\NoteController::class, 'destroyNote'])->name('destroy');
+    Route::post('/todos', [\App\Http\Controllers\NoteController::class, 'storeTodo'])->name('todos.store');
+    Route::post('/todos/{todo}/toggle', [\App\Http\Controllers\NoteController::class, 'toggleTodo'])->name('todos.toggle');
+    Route::delete('/todos/{todo}', [\App\Http\Controllers\NoteController::class, 'destroyTodo'])->name('todos.destroy');
+    Route::post('/items/{item}/toggle', [\App\Http\Controllers\NoteController::class, 'toggleItem'])->name('items.toggle');
+});
+
+/* ================= پیامک خوش‌آمد پرسنل + تنظیمات چت ================= */
+
+Route::post('/personnel/{person}/welcome', [\App\Http\Controllers\PersonnelController::class, 'sendWelcome'])
+    ->name('personnel.welcome')->middleware('auth');
+Route::get('/chat-settings', [\App\Http\Controllers\ChatController::class, 'settings'])->name('chat.settings')->middleware('auth');
+Route::post('/chat-settings', [\App\Http\Controllers\ChatController::class, 'saveSettings'])->name('chat.settings.save')->middleware('auth');
+
+/* ================= اشتغال، طب کار، سربازی، عیدی ================= */
+
+Route::middleware('auth')->group(function () {
+    Route::post('/personnel/{person}/terminate', [\App\Http\Controllers\EmploymentController::class, 'terminate'])->name('personnel.terminate');
+    Route::get('/personnel/{person}/resignation', fn (\App\Models\Personnel $person) => view('personnel.resignation', ['person' => $person->load('jobTitle', 'department')]))->name('personnel.resignation');
+    Route::post('/personnel/{person}/rehire', [\App\Http\Controllers\EmploymentController::class, 'rehire'])->name('personnel.rehire');
+    Route::post('/personnel/{person}/medical', [\App\Http\Controllers\EmploymentController::class, 'updateMedical'])->name('personnel.medical');
+    Route::post('/personnel/{person}/military', [\App\Http\Controllers\EmploymentController::class, 'updateMilitary'])->name('personnel.military');
+    Route::get('/eydi', [\App\Http\Controllers\EmploymentController::class, 'eydi'])->name('eydi.index');
+    Route::get('/eydi/export', [\App\Http\Controllers\EmploymentController::class, 'eydiExport'])->name('eydi.export');
+});
+
+/* ================= فیش تسویه حساب پایان قرارداد ================= */
+
+Route::prefix('settlements')->name('settlements.')->middleware(['auth', 'perm:payroll.view'])->group(function () {
+    Route::get('/', [\App\Http\Controllers\SettlementController::class, 'index'])->name('index');
+    Route::post('/', [\App\Http\Controllers\SettlementController::class, 'store'])->name('store');
+    Route::get('/{settlement}', [\App\Http\Controllers\SettlementController::class, 'show'])->name('show');
+    Route::put('/{settlement}', [\App\Http\Controllers\SettlementController::class, 'update'])->name('update');
+    Route::delete('/{settlement}', [\App\Http\Controllers\SettlementController::class, 'destroy'])->name('destroy');
+    Route::get('/{settlement}/print', [\App\Http\Controllers\SettlementController::class, 'printView'])->name('print');
+    Route::get('/{settlement}/work-certificate', [\App\Http\Controllers\SettlementController::class, 'workCertificate'])->name('work-certificate');
+    Route::get('/{settlement}/unemployment-letter', [\App\Http\Controllers\SettlementController::class, 'unemploymentLetter'])->name('unemployment-letter');
+    /* امضای آنلاین تسویه لغو شد — ثبت امضای نسخه فیزیکی با چک‌مارک */
+    Route::post('/{settlement}/physical-sign', [\App\Http\Controllers\PhysicalSignController::class, 'toggleSettlement'])->name('physical-sign');
+});
+
+/* ================= سنوات (سوابق بیمه تامین اجتماعی) ================= */
+
+Route::prefix('seniority')->name('seniority.')->middleware(['auth', 'perm:payroll.view'])->group(function () {
+    Route::get('/', [\App\Http\Controllers\SeniorityController::class, 'index'])->name('index');
+    Route::post('/workshop', [\App\Http\Controllers\SeniorityController::class, 'saveWorkshop'])->name('workshop');
+    Route::post('/rematch', [\App\Http\Controllers\SeniorityController::class, 'rematchAll'])->name('rematch');
+    Route::post('/bulk-upload', [\App\Http\Controllers\SeniorityController::class, 'bulkUpload'])->name('bulk');
+    Route::get('/export', [\App\Http\Controllers\SeniorityController::class, 'export'])->name('export');
+    Route::get('/{person}', [\App\Http\Controllers\SeniorityController::class, 'show'])->name('show');
+    Route::post('/{person}/upload', [\App\Http\Controllers\SeniorityController::class, 'upload'])->name('upload');
+    Route::post('/{person}/row', [\App\Http\Controllers\SeniorityController::class, 'storeRow'])->name('row.store');
+    Route::post('/{person}/adjust', [\App\Http\Controllers\SeniorityController::class, 'saveAdjust'])->name('adjust');
+    Route::put('/row/{history}', [\App\Http\Controllers\SeniorityController::class, 'updateRow'])->name('row.update');
+    Route::delete('/row/{history}', [\App\Http\Controllers\SeniorityController::class, 'destroyRow'])->name('row.destroy');
+    Route::post('/row/{history}/toggle', [\App\Http\Controllers\SeniorityController::class, 'toggleCounted'])->name('toggle');
+});

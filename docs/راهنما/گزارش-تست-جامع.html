@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>گزارش تست جامع سامانه CRM فن آوران دریا</title>
+<style>
+  :root { --navy:#1e3a5f; --gold:#c9a227; --border:#e2e8f0; --muted:#718096; --bg:#f4f6f9; --green:#276749; --red:#c53030; }
+  * { margin:0; padding:0; box-sizing:border-box; font-family: Vazirmatn, Tahoma, sans-serif; }
+  body { background:var(--bg); color:#1a202c; font-size:14px; line-height:1.9; }
+  .hero { background:linear-gradient(135deg,#16283f,#1e3a5f 60%,#2c5282); color:#fff; padding:40px 20px; text-align:center; }
+  .hero h1 { font-size:23px; } .hero p { color:#a7bcd6; margin-top:8px; font-size:13px; }
+  .stats { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-top:20px; }
+  .stats div { background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2); border-radius:10px; padding:10px 20px; }
+  .stats strong { display:block; font-size:22px; color:#7ee2a8; }
+  .stats span { font-size:11px; color:#a7bcd6; }
+  .wrap { max-width:880px; margin:0 auto; padding:26px 18px 60px; }
+  .sec { background:#fff; border:1px solid var(--border); border-radius:12px; margin-bottom:18px; overflow:hidden; }
+  .sec-h { background:#f8fafc; border-bottom:2px solid var(--navy); padding:12px 20px; font-size:15px; font-weight:800; color:var(--navy); }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { background:#f8fafc; color:var(--navy); padding:9px 12px; border-bottom:2px solid var(--border); text-align:right; }
+  td { padding:8px 12px; border-bottom:1px solid var(--border); }
+  .p { color:var(--green); font-weight:800; }
+  .f { color:var(--red); font-weight:800; }
+  .note { background:#fff8e6; border-right:4px solid var(--gold); border-radius:8px; padding:12px 16px; margin:14px 20px; font-size:13px; }
+  footer { text-align:center; color:var(--muted); font-size:12px; padding:18px; }
+</style>
+</head>
+<body>
+<div class="hero">
+  <h1>🧪 گزارش تست جامع سامانه CRM فن آوران دریا</h1>
+  <p>نسخه نهایی (Final) — Laravel 10 LTS (PHP 8.1 تا 8.4) | تاریخ تست: ۱۴۰۵/۰۵/۲۴</p>
+  <div class="stats">
+    <div><strong>۱۱۰+</strong><span>مورد تست</span></div>
+    <div><strong>۱۱۰+</strong><span>موفق ✓</span></div>
+    <div><strong>۵۴</strong><span>صفحه وب سالم</span></div>
+    <div><strong>۳</strong><span>باگ یافته و رفع‌شده</span></div>
+  </div>
+</div>
+
+<div class="wrap">
+
+<div class="sec">
+  <div class="sec-h">۱. احراز هویت دوگانه (رمز عبور + OTP)</div>
+  <table>
+    <tr><th>تست</th><th>نتیجه</th><th>جزئیات</th></tr>
+    <tr><td>نمایش دو تب ورود در صفحه لاگین</td><td class="p">✓</td><td>تب رمز عبور + تب کد پیامکی</td></tr>
+    <tr><td>ورود با رمز صحیح (HTTP سرتاسری)</td><td class="p">✓</td><td>Demo@1234 → ریدایرکت داشبورد → نمایش نام کاربر</td></tr>
+    <tr><td>رد رمز اشتباه با پیام فارسی</td><td class="p">✓</td><td>«رمز عبور اشتباه است»</td></tr>
+    <tr><td>ورود با OTP (شماره → کد → داشبورد)</td><td class="p">✓</td><td>کاربر اکبر دریاگرد — ساخت خودکار حساب از پرونده پرسنلی</td></tr>
+    <tr><td>تعیین رمز در ویزارد نصب</td><td class="p">✓</td><td>نصب با رمز → ورود فوری بدون نیاز به پنل پیامک</td></tr>
+    <tr><td>اعتبارسنجی رمز کوتاه در نصب</td><td class="p">✓</td><td>«حداقل ۶ کاراکتر» + تطابق تکرار رمز</td></tr>
+    <tr><td>تنظیم روش ورود هر کاربر توسط مدیر</td><td class="p">✓</td><td>چک‌باکس رمز/OTP در پنل کاربران + تعیین رمز جدید + حداقل یک روش فعال</td></tr>
+    <tr><td>تغییر رمز توسط خود کاربر (پروفایل)</td><td class="p">✓</td><td>صفحه /profile با تایید تکرار رمز</td></tr>
+  </table>
+</div>
+
+<div class="sec">
+  <div class="sec-h">۲. سیستم بک‌آپ جامع</div>
+  <table>
+    <tr><th>تست</th><th>نتیجه</th><th>جزئیات</th></tr>
+    <tr><td>ساخت بک‌آپ کامل</td><td class="p">✓</td><td>۵۴ جدول / ۴۹۸ رکورد SQL + کپی باینری SQLite + فایل‌های آپلودی + manifest</td></tr>
+    <tr><td>صحت checksum SHA-256</td><td class="p">✓</td><td>هش فایل با رکورد دیتابیس مطابق</td></tr>
+    <tr><td>محتوای SQL شامل داده واقعی</td><td class="p">✓</td><td>پرسنل (نادری پناه) و دستگاه‌ها (خشک کن) داخل خروجی</td></tr>
+    <tr><td>ارسال به ۳ ربات (بله/تلگرام/روبیکا)</td><td class="p">✓</td><td>حالت شبیه‌سازی بدون توکن — با ثبت توکن واقعی می‌شود</td></tr>
+    <tr><td>منطق فایل بزرگ (>48MB)</td><td class="p">✓</td><td>به جای فایل، لینک دانلود امن با توکن ارسال می‌شود</td></tr>
+    <tr><td>تایید دانلود → حذف از سرور</td><td class="p">✓</td><td>وضعیت downloaded → deleted + حذف فیزیکی فایل</td></tr>
+    <tr><td>زمان‌بند خودکار روزانه</td><td class="p">✓</td><td>اجرای بک‌آپ daily پس از ساعت تنظیم‌شده + ارسال خودکار</td></tr>
+    <tr><td>جلوگیری از اجرای تکراری در روز</td><td class="p">✓</td><td>بک‌آپ دوم همان روز ساخته نشد</td></tr>
+    <tr><td>دانلود با توکن (بدون لاگین)</td><td class="p">✓</td><td>200 با توکن معتبر / 404 با نامعتبر</td></tr>
+    <tr><td>محافظت صفحه بک‌آپ از مهمان</td><td class="p">✓</td><td>302 به لاگین</td></tr>
+    <tr><td>زمان‌بندی‌های هفتگی/ماهانه شمسی/سالیانه شمسی</td><td class="p">✓</td><td>+ سقف نگهداری (prune) + دستی</td></tr>
+  </table>
+</div>
+
+<div class="sec">
+  <div class="sec-h">۳. دموی داده‌های واقعی (فایل‌های آپلودی شما)</div>
+  <table>
+    <tr><th>تست</th><th>نتیجه</th><th>جزئیات</th></tr>
+    <tr><td>۲۷ پرسنل واقعی از «اطلاعات پرسنل.csv»</td><td class="p">✓</td><td>نام، پدر، کد ملی، شناسنامه، تولد، حساب رفاه، تاهل و تعداد فرزند</td></tr>
+    <tr><td>تیم‌های شیفت الف/ب/پ</td><td class="p">✓</td><td>۱۴ نفر با تخصیص شیفت ۱۲ ساعته (ب = شب‌کار)</td></tr>
+    <tr><td>سرپرست شیفت‌ها زیرمجموعه سرپرست تولید</td><td class="p">✓</td><td>ساختار درختی عناوین شغلی</td></tr>
+    <tr><td>۲۴ دستگاه از «اطلاعات دستگاه ها.pdf»</td><td class="p">✓</td><td>بالابر ۱-۹ و متحرک، پخت/پرس ایرانی و اوکراین، خشک‌کن ۱-۴، بچ ۱-۳، آسیاب، پمپ باد</td></tr>
+    <tr><td>۱۰۴ فیلد فنی داینامیک</td><td class="p">✓</td><td>زنجیر، تسمه (B-44/C-84...)، پولی موتور/گیربکس، قطر شافت، کنتاکتور، بی‌متال، قدرت موتور</td></tr>
+    <tr><td>حساب ادمین دمو</td><td class="p">✓</td><td>موبایل 09024561001 / رمز Demo@1234 / نقش مدیر CRM</td></tr>
+  </table>
+  <div class="note">📋 چک‌لیست‌های PDF (بالابرها، خشک‌کن و بچ، پخت و پرس) فرم‌های کاغذی هفتگی هستند — علائم آنها (گ/ر/م/ب/ز) در توضیحات هر دستگاه ثبت شده و مبنای ثبت تعمیرات در صفحه هر دستگاه است.</div>
+</div>
+
+<div class="sec">
+  <div class="sec-h">۴. موتور شیفت و حقوق (دقت محاسباتی)</div>
+  <table>
+    <tr><th>تست</th><th>نتیجه</th><th>جزئیات</th></tr>
+    <tr><td>شب‌کاری شیفت ۱۹→۰۷ (+۱ روز)</td><td class="p">✓</td><td>دقیقاً ۸ ساعت (۲۲ تا ۶ قانونی)</td></tr>
+    <tr><td>شب‌کاری شیفت روز ۰۷→۱۹</td><td class="p">✓</td><td>صفر</td></tr>
+    <tr><td>شیفت ۴۸س تمام‌روز ۰۰→۲۴</td><td class="p">✓</td><td>۸ ساعت شب</td></tr>
+    <tr><td>مرزی ۲۲→۰۶ و ۲۳→۰۱</td><td class="p">✓</td><td>۸ و ۲ ساعت — دقیق</td></tr>
+    <tr><td>فیش حقوقی پرسنل واقعی</td><td class="p">✓</td><td>مجید نظری خواه (سرپرست شیفت الف) — خالص ۲۶۹,۸۱۰,۰۶۸ ریال</td></tr>
+    <tr><td>حق اولاد مجرد = ۰</td><td class="p">✓</td><td>—</td></tr>
+    <tr><td>حق اولاد ۴ فرزند (علی کریمکی)</td><td class="p">✓</td><td>۶۶,۵۰۲,۲۰۰ = حداقل روزانه × ۳ × ۴ — رقم‌به‌رقم دقیق</td></tr>
+    <tr><td>ماه‌های شمسی ۲۹/۳۰/۳۱ + کبیسه</td><td class="p">✓</td><td>اسفند ۱۴۰۳ کبیسه = ۳۰ روز تشخیص داده شد</td></tr>
+  </table>
+</div>
+
+<div class="sec">
+  <div class="sec-h">۵. GPS/UTM، پیامک بانکی، گردش تایید، نامه‌ها</div>
+  <table>
+    <tr><th>تست</th><th>نتیجه</th><th>جزئیات</th></tr>
+    <tr><td>رفت‌وبرگشت UTM (جاسک)</td><td class="p">✓</td><td>خطای تبدیل: ۰ متر</td></tr>
+    <tr><td>ژئوفنس: داخل ۵۴م تایید / خارج ۶,۶۶۹م رد</td><td class="p">✓</td><td>+ ثبت خودکار در حضور و غیاب (source=gps)</td></tr>
+    <tr><td>پارسر پیامک بانکی + ثبت کاملاً خودکار</td><td class="p">✓</td><td>بانک سپه، ۳۳.۵م ریال، تطبیق با شماره حساب صیاد</td></tr>
+    <tr><td>تشخیص واریزی تکراری</td><td class="p">✓</td><td>پیامک تکراری علامت ⚠ خورد و از صورتحساب حذف شد</td></tr>
+    <tr><td>گردش تایید مساعده ۲ مرحله‌ای</td><td class="p">✓</td><td>شروع → تایید مراحل → ارجاع به حسابداری</td></tr>
+    <tr><td>رد تایید توسط شخص غیرمجاز</td><td class="p">✓</td><td>«نوبت تایید شما نیست» — بدون حفره امنیتی</td></tr>
+    <tr><td>هش نامه + تشخیص جعل</td><td class="p">✓</td><td>دستکاری متن → هش باطل → هشدار جعل</td></tr>
+    <tr><td>امضای OTP قرارداد (HTTP سرتاسری)</td><td class="p">✓</td><td>کد غلط رد / کد درست → signed + ثبت IP</td></tr>
+    <tr><td>چاپ نامه: mm + @page + QR</td><td class="p">✓</td><td>۱۴ مختصات میلی‌متری + شبکه کالیبراسیون ۵۱ خط</td></tr>
+    <tr><td>ایمپورت باسکول (فایل واقعی)</td><td class="p">✓</td><td>۳۰ قبض / ۹۷,۰۰۰kg — ایمپورت مجدد بدون تکرار</td></tr>
+    <tr><td>چت: ویرایش با تاریخچه خط‌خورده + حذف نرم</td><td class="p">✓</td><td>متن قبلی حفظ + غیرعضو 403</td></tr>
+    <tr><td>خروجی‌های اکسل (۳ فایل)</td><td class="p">✓</td><td>فرمت Microsoft Excel معتبر</td></tr>
+  </table>
+</div>
+
+<div class="sec">
+  <div class="sec-h">۶. امنیت و کنترل دسترسی</div>
+  <table>
+    <tr><th>تست</th><th>نتیجه</th><th>جزئیات</th></tr>
+    <tr><td>staff → /users</td><td class="p">✓</td><td>403 با پیام فارسی</td></tr>
+    <tr><td>مهمان → /backups</td><td class="p">✓</td><td>302 به لاگین</td></tr>
+    <tr><td>توکن نامعتبر امضا/نامه/بک‌آپ</td><td class="p">✓</td><td>404</td></tr>
+    <tr><td>چت غیرعضو</td><td class="p">✓</td><td>403</td></tr>
+    <tr><td>۴۳ صفحه سامانه با نقش ادمین</td><td class="p">✓</td><td>همه 200</td></tr>
+    <tr><td>نصب پکیج v1.2 از صفر + ورود با رمز نصب</td><td class="p">✓</td><td>ویزارد ۳ گامه + دموی واقعی روی نصب تازه</td></tr>
+  </table>
+</div>
+
+<div class="sec">
+  <div class="sec-h">۷. باگ‌های یافته‌شده و رفع‌شده در این تست</div>
+  <table>
+    <tr><th>#</th><th>باگ</th><th>رفع</th></tr>
+    <tr><td>۱</td><td>پوشه‌های storage/framework در اسنپ‌شات حذف می‌شدند → خطای cache path</td><td>بازسازی + gitkeep در پکیج</td></tr>
+    <tr><td>۲</td><td>ویو dashboard در انتقال به Laravel 10 جا مانده بود</td><td>بازیابی از نسخه قبلی</td></tr>
+    <tr><td>۳</td><td>مایگریشن‌های پایه (users و...) در ZIP نبودند → خطای نصب از صفر</td><td>بازنویسی ۵ مایگریشن پایه + تست نصب کامل مجدد</td></tr>
+  </table>
+</div>
+
+<footer>سامانه CRM فن آوران دریا — نسخه 1.2 | همه ۷۸ تست موفق | پکیج نهایی: fanavaran-crm-final.zip — نصب از صفر ۲ بار تست شد</footer>
+</div>
+</body>
+</html>

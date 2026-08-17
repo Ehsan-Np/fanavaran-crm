@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+/**
+ * ═══ حفاظ سراسری احراز هویت (حفاظت داده‌های پرسنلی/مالی) ═══
+ *
+ * همه مسیرهای سامانه به‌جز صفحات عمومیِ مشخص، نیازمند ورود هستند.
+ * پیش از این، برخی گروه‌های مسیر (پرسنل، حقوق، حضورغیاب و...) فاقد middleware
+ * بودند و بدون لاگین قابل دسترسی بودند — با توجه به داده‌های حساس
+ * (کد ملی، حقوق، پرونده پزشکی) این حفاظ به‌صورت سراسری بسته شد.
+ *
+ * مسیرهای عمومی مجاز (whitelist):
+ *  - ورود/خروج و OTP
+ *  - صفحه امضای پیامکی /sign/{token} (خودش با توکن و OTP محافظت می‌شود)
+ *  - استعلام عمومی نامه/صورتجلسه با توکن /l/{token} و /s/{token}
+ *  - فرم عمومی استخدام /jobs/{id}
+ *  - فایل‌های برندینگ /storage/branding
+ */
+class RequireLoginExceptPublic
+{
+    /** الگوهای مسیر عمومی (بدون نیاز به ورود) */
+    private const PUBLIC_PATTERNS = [
+        'login', 'login/*', 'logout',
+        'sign/*',
+        'l/*', 's/*',
+        'f/*',                 // نمای عمومی فاکتور با توکن (ارسال لینک به مشتری)
+        'jobs/*',
+        'storage/branding/*',
+        'api/sms-webhook/*',   // وبهوک پیامک بانکی (توکن‌محور)
+        'api/petty-bot/*',     // وبهوک ربات تنخواه (توکن‌محور + احراز chat_id)
+        'up', // health check
+    ];
+
+    public function handle(Request $request, Closure $next)
+    {
+        foreach (self::PUBLIC_PATTERNS as $pattern) {
+            if ($request->is($pattern)) {
+                return $next($request);
+            }
+        }
+
+        if (!Auth::check()) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'ابتدا وارد سامانه شوید.'], 401);
+            }
+            return redirect()->guest(route('login'));
+        }
+
+        return $next($request);
+    }
+}
