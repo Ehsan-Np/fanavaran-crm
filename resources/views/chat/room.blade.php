@@ -48,14 +48,14 @@
             @if($msg->attachment_path)
               <div style="margin-top:8px">
                 @if($msg->attachment_type === 'image')
-                  <a href="{{ asset('storage/' . $msg->attachment_path) }}" target="_blank"><img src="{{ asset('storage/' . $msg->attachment_path) }}" style="max-width:220px;border-radius:8px;display:block"></a>
+                  <a href="{{ \App\Services\Media::url($msg->attachment_path) }}" target="_blank"><img src="{{ \App\Services\Media::url($msg->attachment_path) }}" style="max-width:220px;border-radius:8px;display:block"></a>
                 @elseif($msg->attachment_type === 'video')
-                  <video src="{{ asset('storage/' . $msg->attachment_path) }}" controls style="max-width:250px;border-radius:8px"></video>
+                  <video src="{{ \App\Services\Media::url($msg->attachment_path) }}" controls style="max-width:250px;border-radius:8px"></video>
                 @elseif($msg->attachment_type === 'audio')
-                  <audio src="{{ asset('storage/' . $msg->attachment_path) }}" controls style="max-width:230px;height:36px"></audio>
+                  <audio src="{{ \App\Services\Media::url($msg->attachment_path) }}" controls style="max-width:230px;height:36px"></audio>
                   <div style="font-size:10px;opacity:.7">🎵 {{ $msg->attachment_name }}</div>
                 @else
-                  <a href="{{ asset('storage/' . $msg->attachment_path) }}" target="_blank" style="color:{{ $mine ? '#ffd97a' : 'var(--navy)' }}">📎 {{ $msg->attachment_name }}</a>
+                  <a href="{{ \App\Services\Media::url($msg->attachment_path) }}" target="_blank" style="color:{{ $mine ? '#ffd97a' : 'var(--navy)' }}">📎 {{ $msg->attachment_name }}</a>
                 @endif
                 @if($msg->attachment_size_kb)<div style="font-size:9.5px;opacity:.55">{{ $msg->attachment_size_kb >= 1024 ? round($msg->attachment_size_kb/1024,1).' MB' : $msg->attachment_size_kb.' KB' }}</div>@endif
               </div>

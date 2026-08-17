@@ -14,7 +14,9 @@
           <div class="frm" style="grid-template-columns:1fr 1fr 1fr">
             <div><label>شماره نامه</label><input value="{{ $letter->letter_no }}" disabled style="background:#f8fafc"></div>
             <div><label>تاریخ</label><input value="{{ $letter->jdate }}" disabled style="background:#f8fafc"></div>
-            <div><label>پیوست</label><input name="attachment_note" value="{{ $letter->attachment_note }}" @disabled($letter->status==='approved')></div>
+            <div><label>پیوست</label><input name="attachment_note" value="{{ $letter->attachment_note }}" @disabled($letter->status==='approved')>
+              @if($letter->attachment_path)<a class="btn btn-sm btn-outline" href="{{ \App\Services\Media::url($letter->attachment_path) }}" target="_blank" style="margin-top:4px">📎 مشاهده فایل پیوست</a>@endif
+            </div>
           </div>
           <div><label>گیرنده *</label><input name="recipient" value="{{ $letter->recipient }}" required @disabled($letter->status==='approved')></div>
           <div><label>موضوع *</label><input name="subject" value="{{ $letter->subject }}" required @disabled($letter->status==='approved')></div>

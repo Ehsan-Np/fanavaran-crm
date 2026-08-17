@@ -232,5 +232,20 @@
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">شیفت ۱۲/۲۴ — تحلیل ویژه</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✅ پیاده شد (۵.۱)</td><td style="border:1px solid #cbd5e1;padding:6px 9px">دو رویه انتخابی در تنظیمات حقوق: «قرائت دقیق م۵۷» (پیش‌فرض) یا «۸+۴ توافقی» (م۸ — هرگز کمتر از حق قانونی؛ با تذکر م۶۱ برای نوبت شب و الزام درج در قرارداد)</td></tr>
   </table>
 </div>
+
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">✅ وضعیت رفع بخش ۴ (فضای مجازی و حفاظت داده) — نسخه ۵.۲</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">ایراد</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">وضعیت</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">پیاده‌سازی</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">(الف) دسترسی نقش‌محور سراسری فایل‌ها</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✅ رفع شد (۵.۲)</td><td style="border:1px solid #cbd5e1;padding:6px 9px">مسیر امن /media با احراز هویت + نقشه «پوشه ← مجوز» (پزشکی/نظام‌وظیفه/بیومتریک/مدارک فرزندان فقط با مجوز پرسنلی) + .htaccess منع مستقیم روی ۸ پوشه + تست ضد Path Traversal</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">(ب) داده بیومتریک (امضا/اثرانگشت)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✅ رفع شد (۵.۲)</td><td style="border:1px solid #cbd5e1;padding:6px 9px">انتقال به storage/app/biometric (خارج از وب‌روت عمومی) + مهاجرت خودکار + دسترسی فقط personnel.view/payroll.view</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">(ج) لاگ خروج داده</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✅ رفع شده بود</td><td style="border:1px solid #cbd5e1;padding:6px 9px">میدل‌ور LogDataExports — همه دانلودهای فایل (اکسل/PDF) با نام کاربر/IP/فایل لاگ می‌شوند</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">تعهدنامه محرمانگی کاربران دارای دسترسی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✅ رفع شده بود (۵.۰)</td><td style="border:1px solid #cbd5e1;padding:6px 9px">سیاست‌نامه ۷فصلی با بند تعهدات + الزام امضای پیامکی OTP پیش از اولین ورود</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">امنیت احراز هویت</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✅ رفع شد (۵.۱)</td><td style="border:1px solid #cbd5e1;padding:6px 9px">رمز ≥۸ + throttle + قفل ۳۰دقیقه‌ای + ثبت آخرین ورود + لاگ ناموفق‌ها</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">اعلام «حذف نرم» چت به کاربران</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✅ رفع شد (۵.۲)</td><td style="border:1px solid #cbd5e1;padding:6px 9px">بند شفاف در سیاست‌نامه حریم خصوصی (که همه کاربران دسترسی بالا امضا می‌کنند)</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">خط خدماتی پیامک</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✅ رفع شد (۵.۲)</td><td style="border:1px solid #cbd5e1;padding:6px 9px">راهنمای الزام رگولاتوری در تنظیمات درگاه‌های ارسال</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">اسکن اسناد سرنوشت‌ساز (م۱۰)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✅ رفع شد (۵.۲)</td><td style="border:1px solid #cbd5e1;padding:6px 9px">آپلود اسکن نسخه فیزیکی امضاشده قرارداد/تسویه + نگهداری امن + لینک مشاهده با مجوز</td></tr>
+  </table>
+</div>
 </body>
 </html>

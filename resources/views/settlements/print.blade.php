@@ -131,10 +131,10 @@
       @if($sig)
         <div style="display:flex;gap:2mm;align-items:center;justify-content:center;margin-top:1mm">
           @if($sig->stamped_signature && $s->personnel->signature_image)
-            <img src="{{ url('storage/' . $s->personnel->signature_image) }}" style="max-height:13mm;max-width:26mm;object-fit:contain">
+            <img src="{{ \App\Services\Media::url($s->personnel->signature_image) }}" style="max-height:13mm;max-width:26mm;object-fit:contain">
           @endif
           @if($sig->stamped_fingerprint && $s->personnel->fingerprint_image)
-            <img src="{{ url('storage/' . $s->personnel->fingerprint_image) }}" style="max-height:13mm;max-width:15mm;object-fit:contain">
+            <img src="{{ \App\Services\Media::url($s->personnel->fingerprint_image) }}" style="max-height:13mm;max-width:15mm;object-fit:contain">
           @endif
         </div>
         <div style="font-size:7.5px;color:#166534;text-align:center">✓ امضای دیجیتال با کد پیامکی — {{ \Morilog\Jalali\Jalalian::fromCarbon($sig->signed_at)->format('Y/m/d H:i') }}</div>

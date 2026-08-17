@@ -8,11 +8,13 @@
       <a class="btn btn-sm btn-primary" href="{{ route('settlements.print', $s) }}" target="_blank">🖨 چاپ فیش تسویه</a>
       <a class="btn btn-sm btn-outline" href="{{ route('settlements.work-certificate', $s) }}" target="_blank">📜 گواهی کار (ماده ۱۸۷)</a>
       <a class="btn btn-sm btn-outline" href="{{ route('settlements.unemployment-letter', $s) }}" target="_blank">🏛 اعلام خاتمه — بیمه بیکاری</a>
-      <form method="POST" action="{{ route('settlements.physical-sign', $s) }}" style="display:inline" onsubmit="return confirm('{{ $s->physical_signed ? 'برداشتن علامت امضای فیزیکی؟ (تسویه به پیش‌نویس برمی‌گردد)' : 'تایید می‌کنید پرسنل نسخه چاپی تسویه را امضا کرده است؟ تسویه نهایی و بدهی‌های کسرشده بسته می‌شوند.' }}')">
+      <form method="POST" action="{{ route('settlements.physical-sign', $s) }}" enctype="multipart/form-data" style="display:inline" onsubmit="return confirm('{{ $s->physical_signed ? 'برداشتن علامت امضای فیزیکی؟ (تسویه به پیش‌نویس برمی‌گردد)' : 'تایید می‌کنید پرسنل نسخه چاپی تسویه را امضا کرده است؟ تسویه نهایی و بدهی‌های کسرشده بسته می‌شوند.' }}')">
         @csrf
         <input type="hidden" name="signed" value="{{ $s->physical_signed ? 0 : 1 }}">
+        @unless($s->physical_signed)<input type="file" name="signed_scan" accept=".pdf,.jpg,.jpeg,.png" style="width:150px;font-size:10px" title="اسکن نسخه امضاشده (اختیاری ولی توصیه‌شده — م۱۰ ق.ت.الکترونیکی)">@endunless
         <button class="btn btn-sm {{ $s->physical_signed ? 'btn-outline' : 'btn-gold' }}">{{ $s->physical_signed ? '✓ امضا شده ' . $s->physical_signed_at . ' — برداشتن' : '☑ نسخه فیزیکی امضا شد' }}</button>
       </form>
+      @if($s->signed_scan_path)<a class="btn btn-sm btn-outline" href="{{ \App\Services\Media::url($s->signed_scan_path) }}" target="_blank">📎 اسکن امضاشده</a>@endif
       <a class="btn btn-sm btn-outline" href="{{ route('settlements.index') }}">← فهرست</a>
     </span>
   </div>

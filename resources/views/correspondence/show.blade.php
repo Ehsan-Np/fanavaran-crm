@@ -28,7 +28,7 @@
         </div>
         <div style="white-space:pre-wrap;line-height:2.2">{{ $letter->body }}</div>
         @if($letter->attachment_path)
-          <div style="margin-top:12px"><a class="btn btn-sm btn-outline" href="{{ asset('storage/' . $letter->attachment_path) }}" target="_blank">📎 مشاهده پیوست</a></div>
+          <div style="margin-top:12px"><a class="btn btn-sm btn-outline" href="{{ \App\Services\Media::url($letter->attachment_path) }}" target="_blank">📎 مشاهده پیوست</a></div>
         @endif
       </div>
     </div>
@@ -44,7 +44,7 @@
       <div class="card-b">
         <div style="white-space:pre-wrap;line-height:2.2">{{ $rep->body }}</div>
         @if($rep->attachment_path)
-          <div style="margin-top:10px"><a class="btn btn-sm btn-outline" href="{{ asset('storage/' . $rep->attachment_path) }}" target="_blank">📎 پیوست</a></div>
+          <div style="margin-top:10px"><a class="btn btn-sm btn-outline" href="{{ \App\Services\Media::url($rep->attachment_path) }}" target="_blank">📎 پیوست</a></div>
         @endif
       </div>
     </div>

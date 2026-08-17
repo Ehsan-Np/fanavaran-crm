@@ -20,26 +20,38 @@ class PhysicalSignController extends Controller
     public function toggleContract(Request $r, Contract $contract)
     {
         $on = $r->boolean('signed');
-        $contract->update([
+        $data = [
             'physical_signed' => $on,
             'physical_signed_at' => $on ? Jalalian::now()->format('Y/m/d') : null,
             'physical_signed_by' => $on ? ($r->user()->name ?? '') : null,
             'status' => $on ? 'signed' : 'draft',
-        ]);
+        ];
+        // بند ۲-۵ گزارش انطباق: پیوست اسکن نسخه فیزیکی امضاشده (اثبات اصالت — م۱۰ ق.ت.الکترونیکی)
+        if ($r->hasFile('signed_scan')) {
+            $r->validate(['signed_scan' => 'file|max:10240|mimes:pdf,jpg,jpeg,png']);
+            $data['signed_scan_path'] = $r->file('signed_scan')->store('correspondence', 'public');
+        }
+        $contract->update($data);
         return back()->with('ok', $on
-            ? "ثبت شد: نسخه فیزیکی قرارداد «{$contract->title}» توسط پرسنل امضا شده است. ✓"
+            ? "ثبت شد: نسخه فیزیکی قرارداد «{$contract->title}» توسط پرسنل امضا شده است. ✓" . ($r->hasFile('signed_scan') ? ' اسکن نسخه امضاشده پیوست گردید.' : '')
             : 'علامت امضای فیزیکی قرارداد برداشته شد.');
     }
 
     public function toggleSettlement(Request $r, Settlement $settlement)
     {
         $on = $r->boolean('signed');
-        $settlement->update([
+        $data = [
             'physical_signed' => $on,
             'physical_signed_at' => $on ? Jalalian::now()->format('Y/m/d') : null,
             'physical_signed_by' => $on ? ($r->user()->name ?? '') : null,
             'status' => $on ? 'final' : 'draft',
-        ]);
+        ];
+        // بند ۲-۵ گزارش انطباق: پیوست اسکن تسویه امضاشده (اثبات اصالت)
+        if ($r->hasFile('signed_scan')) {
+            $r->validate(['signed_scan' => 'file|max:10240|mimes:pdf,jpg,jpeg,png']);
+            $data['signed_scan_path'] = $r->file('signed_scan')->store('correspondence', 'public');
+        }
+        $settlement->update($data);
 
         // یکپارچگی مالی: با تایید امضای فیزیکی تسویه، بدهی‌های کسرشده در آن بسته می‌شوند
         // (همان منطقی که قبلاً هنگام «ارسال برای امضای آنلاین» اجرا می‌شد)

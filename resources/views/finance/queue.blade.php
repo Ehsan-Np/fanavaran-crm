@@ -69,7 +69,7 @@
         <td>{{ $req->paid_jdate }}</td>
         <td>{{ $req->payer->full_name ?? '—' }}</td>
         <td>{{ $req->payment_reference ?? '—' }}</td>
-        <td>@if($req->receipt_path)<a class="btn btn-sm btn-outline" href="{{ asset('storage/'.$req->receipt_path) }}" target="_blank">مشاهده رسید</a>@else —@endif</td>
+        <td>@if($req->receipt_path)<a class="btn btn-sm btn-outline" href="{{ \App\Services\Media::url($req->receipt_path) }}" target="_blank">مشاهده رسید</a>@else —@endif</td>
       </tr>
       @empty
       <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:26px">واریزی ثبت نشده</td></tr>

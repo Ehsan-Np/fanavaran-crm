@@ -74,7 +74,7 @@
                 @foreach($req->approvals as $ap)
                   <div>{{ $ap->step_order }}. {{ $ap->step_title }}: <span style="color:{{ $ap->action=='approved'?'var(--green)':'var(--red)' }}">{{ $ap->action=='approved'?'تایید':'رد' }}</span> — {{ $ap->approver->full_name ?? '' }}</div>
                 @endforeach
-                @if($req->status === 'paid')<div style="color:var(--green)">💰 واریز: {{ $req->paid_jdate }} — {{ number_format((float)$req->paid_amount) }} ریال @if($req->receipt_path)| <a href="{{ asset('storage/'.$req->receipt_path) }}" target="_blank">رسید</a>@endif</div>@endif
+                @if($req->status === 'paid')<div style="color:var(--green)">💰 واریز: {{ $req->paid_jdate }} — {{ number_format((float)$req->paid_amount) }} ریال @if($req->receipt_path)| <a href="{{ \App\Services\Media::url($req->receipt_path) }}" target="_blank">رسید</a>@endif</div>@endif
               </div>
             @else — @endif
           </td>

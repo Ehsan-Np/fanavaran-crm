@@ -67,7 +67,7 @@
         @foreach($fund->charges->take(5) as $c)
           <div style="font-size:12px;padding:5px 0;border-bottom:1px dashed var(--border)">
             {{ $c->jdate }} — <strong>{{ number_format((float)$c->amount) }}</strong> ریال — {{ $c->chargedBy->full_name ?? '' }}
-            @if($c->receipt_path)| <a href="{{ asset('storage/'.$c->receipt_path) }}" target="_blank">رسید</a>@endif
+            @if($c->receipt_path)| <a href="{{ \App\Services\Media::url($c->receipt_path) }}" target="_blank">رسید</a>@endif
           </div>
         @endforeach
       </div>
@@ -89,7 +89,7 @@
           </td>
           <td>{{ $e->category ?? '—' }}</td>
           <td class="money"><strong>{{ number_format((float)$e->amount) }}</strong><br><small style="color:#0f766e;font-size:10px">{{ \App\Services\Money::toman($e->amount) }} ت</small></td>
-          <td>@if($e->receipt_path)<a class="btn btn-sm btn-outline" href="{{ asset('storage/'.$e->receipt_path) }}" target="_blank">📎</a>@else —@endif</td>
+          <td>@if($e->receipt_path)<a class="btn btn-sm btn-outline" href="{{ \App\Services\Media::url($e->receipt_path) }}" target="_blank">📎</a>@else —@endif</td>
           <td>
             <span class="badge {{ $e->review_status=='approved'?'b-green':($e->review_status=='rejected'?'b-red':'b-gold') }}">{{ \App\Models\PettyCashExpense::statusLabel($e->review_status) }}</span>
             @if($e->reviewed_by)<br><span style="font-size:10.5px;color:var(--muted)">{{ $e->reviewer->full_name ?? '' }} — {{ $e->reviewed_at ? \Morilog\Jalali\Jalalian::fromDateTime($e->reviewed_at)->format('m/d H:i') : '' }}</span>@endif

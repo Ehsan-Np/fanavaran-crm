@@ -177,7 +177,7 @@
           <td>{{ $child->gender === 'female' ? 'دختر' : 'پسر' }}{{ $child->birth_date ? ' — ' . (int) $child->birth_date->diffInYears(now()) . ' سال' : '' }}</td>
           <td>
             {!! $child->is_student ? '<span class="badge b-green">🎓 محصل</span>' : '<span class="badge b-gray">غیرمحصل</span>' !!}
-            @if($child->student_cert_file)<div><a href="{{ asset('storage/' . $child->student_cert_file) }}" target="_blank" style="font-size:11px">📎 فایل گواهی</a></div>@endif
+            @if($child->student_cert_file)<div><a href="{{ \App\Services\Media::url($child->student_cert_file) }}" target="_blank" style="font-size:11px">📎 فایل گواهی</a></div>@endif
             @if($child->student_cert_expire_j)
               <div style="font-size:10.5px;{{ $child->student_cert_expire_j < \Morilog\Jalali\Jalalian::now()->format('Y/m/d') ? 'color:var(--red);font-weight:700' : 'color:var(--muted)' }}">
                 اعتبار تا {{ $child->student_cert_expire_j }}{{ $child->student_cert_expire_j < \Morilog\Jalali\Jalalian::now()->format('Y/m/d') ? ' — ⚠ منقضی!' : '' }}

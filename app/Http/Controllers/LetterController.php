@@ -120,6 +120,7 @@ class LetterController extends Controller
             'recipient' => 'required|string|max:250',
             'body' => 'required|string',
             'letterhead_id' => 'required|exists:letterheads,id',
+            'attachment_file' => 'nullable|file|max:10240|mimes:pdf,jpg,jpeg,png,xlsx,docx,zip',
         ]);
         $now = Jalalian::now();
         $letter = Letter::create([
@@ -128,6 +129,7 @@ class LetterController extends Controller
             'recipient' => $r->recipient,
             'body' => $r->body,
             'attachment_note' => $r->attachment_note ?: 'ندارد',
+            'attachment_path' => $r->hasFile('attachment_file') ? $r->file('attachment_file')->store('correspondence', 'public') : null,
             'letterhead_id' => $r->letterhead_id,
             'signature_id' => $r->signature_id ?: null,
             'created_by_personnel' => $r->created_by_personnel ?: null,

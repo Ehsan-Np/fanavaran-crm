@@ -37,7 +37,7 @@
           <div style="text-align:center">
             <div style="width:130px;height:70px;border:1px dashed var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;background:#fafcff;overflow:hidden">
               @if($person->signature_image)
-                <img src="{{ url('storage/' . $person->signature_image) }}" style="max-width:126px;max-height:66px;object-fit:contain">
+                <img src="{{ \App\Services\Media::url($person->signature_image) }}" style="max-width:126px;max-height:66px;object-fit:contain">
               @else <span style="font-size:11px;color:var(--muted)">امضا آپلود نشده</span> @endif
             </div>
             <label style="margin-top:6px">تصویر امضا</label>
@@ -46,7 +46,7 @@
           <div style="text-align:center">
             <div style="width:90px;height:70px;border:1px dashed var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;background:#fafcff;overflow:hidden">
               @if($person->fingerprint_image)
-                <img src="{{ url('storage/' . $person->fingerprint_image) }}" style="max-width:86px;max-height:66px;object-fit:contain">
+                <img src="{{ \App\Services\Media::url($person->fingerprint_image) }}" style="max-width:86px;max-height:66px;object-fit:contain">
               @else <span style="font-size:11px;color:var(--muted)">اثر انگشت</span> @endif
             </div>
             <label style="margin-top:6px">تصویر اثر انگشت</label>
@@ -188,7 +188,7 @@
         <div style="font-size:12.5px;margin-bottom:8px">
           انقضا: <strong>{{ $person->medical_expire_date ? \Morilog\Jalali\Jalalian::fromDateTime($person->medical_expire_date)->format('Y/m/d') : '—' }}</strong>
           @if($person->medical_expire_date && \Carbon\Carbon::parse($person->medical_expire_date)->isPast())<span class="badge b-red">منقضی!</span>@endif
-          @if($person->medical_file)<br><a class="btn btn-sm btn-outline" href="{{ asset('storage/' . $person->medical_file) }}" target="_blank" style="margin-top:4px">📎 مشاهده مدرک</a>@endif
+          @if($person->medical_file)<br><a class="btn btn-sm btn-outline" href="{{ \App\Services\Media::url($person->medical_file) }}" target="_blank" style="margin-top:4px">📎 مشاهده مدرک</a>@endif
         </div>
       @endif
       <form method="POST" action="{{ route('personnel.medical', $person) }}" enctype="multipart/form-data">
@@ -219,7 +219,7 @@
     </div>
     <div class="card-b">
       @if($person->military_file)
-        <a class="btn btn-sm btn-outline" href="{{ asset('storage/' . $person->military_file) }}" target="_blank" style="margin-bottom:8px">📎 مشاهده کارت</a>
+        <a class="btn btn-sm btn-outline" href="{{ \App\Services\Media::url($person->military_file) }}" target="_blank" style="margin-bottom:8px">📎 مشاهده کارت</a>
       @endif
       <form method="POST" action="{{ route('personnel.military', $person) }}" enctype="multipart/form-data">
         @csrf

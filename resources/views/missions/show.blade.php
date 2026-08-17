@@ -49,7 +49,7 @@
               @if($e->fuel_liters)سوخت: {{ $e->fuel_liters+0 }} لیتر@endif
               {{ !$e->odometer_km && !$e->fuel_liters ? '—' : '' }}
             </td>
-            <td>@if($e->receipt_path)<a class="btn btn-sm btn-outline" href="{{ asset('storage/'.$e->receipt_path) }}" target="_blank">📎</a>@else —@endif</td>
+            <td>@if($e->receipt_path)<a class="btn btn-sm btn-outline" href="{{ \App\Services\Media::url($e->receipt_path) }}" target="_blank">📎</a>@else —@endif</td>
             <td style="min-width:190px">
               @if($e->review_status === 'pending')
               <form method="POST" action="{{ route('missions.expenses.review', $e) }}" style="display:grid;gap:3px">
@@ -87,7 +87,7 @@
             <span>{{ \Morilog\Jalali\Jalalian::fromDateTime($log->created_at)->format('Y/m/d H:i') }}</span>
           </div>
           <div style="font-size:13px;margin-top:3px;white-space:pre-wrap">{{ $log->body }}</div>
-          @if($log->attachment_path)<a href="{{ asset('storage/'.$log->attachment_path) }}" target="_blank" style="font-size:11.5px">📎 ضمیمه</a>@endif
+          @if($log->attachment_path)<a href="{{ \App\Services\Media::url($log->attachment_path) }}" target="_blank" style="font-size:11.5px">📎 ضمیمه</a>@endif
         </div>
         @empty
         <div style="text-align:center;color:var(--muted);padding:16px">گزارشی ثبت نشده</div>

@@ -87,6 +87,25 @@ class BackupService
             }
             $log[] = $fileCount . ' فایل آپلودی';
 
+            // ---------- 3ب) پوشه‌های محافظت‌شده خارج از دیسک عمومی ----------
+            // (بیومتریک، پیوست مرخصی، توافق‌نامه‌های م۴۵، رزومه‌ها — v5.2)
+            $protectedCount = 0;
+            foreach (['biometric', 'leave-attachments', 'debt-agreements', 'resumes'] as $folder) {
+                $pDir = storage_path('app/' . $folder);
+                if (!is_dir($pDir)) continue;
+                $it = new \RecursiveIteratorIterator(
+                    new \RecursiveDirectoryIterator($pDir, \FilesystemIterator::SKIP_DOTS)
+                );
+                foreach ($it as $file) {
+                    if ($file->isFile() && $file->getFilename() !== '.htaccess') {
+                        $rel = 'protected/' . $folder . '/' . ltrim(str_replace($pDir, '', $file->getPathname()), '/\\');
+                        $zip->addFile($file->getPathname(), $rel);
+                        $protectedCount++;
+                    }
+                }
+            }
+            if ($protectedCount) $log[] = $protectedCount . ' فایل محافظت‌شده (بیومتریک/توافق‌نامه/رزومه)';
+
             // ---------- 4) manifest ----------
             $manifest = [
                 'created_at' => now()->toIso8601String(),

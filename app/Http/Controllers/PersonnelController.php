@@ -62,7 +62,9 @@ class PersonnelController extends Controller
 
         $data = [];
         foreach (['signature_image', 'fingerprint_image'] as $f) {
-            if ($r->hasFile($f)) $data[$f] = $r->file($f)->store('signatures', 'public');
+            // داده بیومتریک (امضا/اثرانگشت) خارج از دیسک عمومی نگهداری می‌شود —
+            // دسترسی فقط از مسیر امن /media با مجوز personnel.view/payroll.view
+            if ($r->hasFile($f)) $data[$f] = $r->file($f)->store('biometric', 'local');
         }
         if (!$data) return back()->with('err', 'فایلی انتخاب نشده بود.');
         $person->update($data);

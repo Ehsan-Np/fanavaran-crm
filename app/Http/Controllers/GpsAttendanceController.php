@@ -115,8 +115,8 @@ class GpsAttendanceController extends Controller
             \App\Models\AppSetting::set('gps_purge_last_run', now()->toDateString());
             try {
                 $purged = GpsCheckin::where('date', '<', now()->subMonths($retMonths)->toDateString())
-                    ->whereNotNull('lat')
-                    ->update(['lat' => null, 'lng' => null, 'accuracy' => null, 'device_id' => null]);
+                    ->whereNotNull('latitude')
+                    ->update(['latitude' => null, 'longitude' => null, 'accuracy_m' => null, 'device_id' => null]);
                 if ($purged) \Log::info("GPS retention: مختصات {$purged} رکورد قدیمی‌تر از {$retMonths} ماه بی‌نام‌سازی شد.");
             } catch (\Throwable $e) {
                 \Log::warning('gps purge failed: ' . $e->getMessage());

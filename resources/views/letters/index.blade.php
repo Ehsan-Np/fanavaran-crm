@@ -9,7 +9,7 @@
       @unless($letterheads->count())
         <div class="alert alert-err">ابتدا از بخش <a href="{{ route('letters.letterheads') }}">سربرگ‌ها</a> یک سربرگ ثبت کنید.</div>
       @endunless
-      <form method="POST" action="{{ route('letters.store') }}">
+      <form method="POST" action="{{ route('letters.store') }}" enctype="multipart/form-data">
         @csrf
         <div style="display:grid;gap:10px">
           <div><label>شماره نامه (خالی = خودکار {{ $nextNo }})</label><input name="letter_no" placeholder="{{ $nextNo }}"></div>
@@ -22,8 +22,9 @@
                 @foreach($letterheads as $lh)<option value="{{ $lh->id }}">{{ $lh->name }} ({{ $lh->paper_size }})</option>@endforeach
               </select>
             </div>
-            <div style="flex:1"><label>پیوست</label><input name="attachment_note" placeholder="ندارد" value="ندارد"></div>
+            <div style="flex:1"><label>شرح پیوست</label><input name="attachment_note" placeholder="ندارد" value="ندارد"></div>
           </div>
+          <div><label>فایل پیوست (اختیاری — PDF/عکس/اکسل تا ۱۰MB)</label><input type="file" name="attachment_file" accept=".pdf,.jpg,.jpeg,.png,.xlsx,.docx,.zip"></div>
           <div style="display:flex;gap:8px">
             <div style="flex:1"><label>امضاکننده</label>
               <select name="signature_id"><option value="">— بدون امضا —</option>

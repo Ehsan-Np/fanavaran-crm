@@ -609,6 +609,20 @@ Route::get('/backup-download/{token}', [\App\Http\Controllers\BackupController::
 /* ================= تنظیمات و شخصی‌سازی ================= */
 
 // سرو امن فایل‌های پیوست (گواهی پزشکی و...) — فقط با لاگین
+/* ═══ سرو امن فایل‌های آپلودی (رفع ایراد بخش ۴ گزارش انطباق) ═══
+ * پرونده پزشکی/نظام‌وظیفه/بیومتریک/رسیدها دیگر با لینک مستقیم عمومی سرو
+ * نمی‌شوند؛ این مسیر با احراز هویت + کنترل مجوز پوشه (Media::FOLDER_PERMS)
+ * فایل را برمی‌گرداند و پوشه‌های فوق‌حساس .htaccess منع مستقیم دارند. */
+Route::get('/media/{encoded}', function (string $encoded) {
+    $rel = \App\Services\Media::decode($encoded);
+    abort_if(!$rel, 404);
+    abort_unless(\App\Services\Media::authorized($rel, request()->user()), 403,
+        'دسترسی به این فایل نیازمند مجوز است (حفاظت داده‌های شخصی — ماده ۱۷ ق.جرایم رایانه‌ای).');
+    $path = \App\Services\Media::absolutePath($rel);
+    abort_unless(is_file($path), 404);
+    return response()->file($path);
+})->middleware('auth')->name('media.file');
+
 Route::get('/storage-file/{encoded}', function (string $encoded) {
     $rel = base64_decode($encoded, true);
     // ضد Path Traversal: فقط پوشه‌های مجاز

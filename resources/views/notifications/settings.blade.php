@@ -17,7 +17,8 @@
       <div class="card-h">📱 پیامک — کاوه‌نگار</div>
       <div class="card-b" style="display:grid;gap:12px">
         <div><label>کلید API</label><input name="kavenegar_api_key" value="{{ $settings['kavenegar_api_key'] }}" style="direction:ltr" placeholder="از پنل kavenegar.com دریافت کنید"></div>
-        <div><label>شماره خط ارسال</label><input name="kavenegar_sender" value="{{ $settings['kavenegar_sender'] }}" style="direction:ltr" placeholder="10004346..."></div>
+        <div><label>شماره خط ارسال</label><input name="kavenegar_sender" value="{{ $settings['kavenegar_sender'] }}" style="direction:ltr" placeholder="10004346...">
+          <small style="color:var(--muted);font-size:11px">⚖ الزام رگولاتوری: پیامک‌های اداری/حقوقی سامانه باید از <strong>خط خدماتی</strong> ارسال شوند (نه خط تبلیغاتی) تا به مشترکین دارای «مسدودی تبلیغات» هم برسد — از پنل کاوه‌نگار خط خدماتی دریافت و اینجا ثبت کنید.</small></div>
       </div>
     </div>
 
