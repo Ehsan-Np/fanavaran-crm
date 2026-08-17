@@ -18,7 +18,8 @@ tar -C "$SRC" -cf - \
   --exclude='storage/app/public' --exclude='storage/app/backups' --exclude='storage/app/updates' \
   --exclude='storage/app/*.xlsx' --exclude='storage/app/resumes' --exclude='storage/app/debt-agreements' \
   --exclude='storage/app/leave-attachments' --exclude='public/storage' --exclude='node_modules' \
-  --exclude='tests' --exclude='build-release.sh' . | tar -C /tmp/pkg-build -xf -
+  --exclude='tests' --exclude='build-release.sh' \
+  --exclude='release-package' --exclude='docs' --exclude='.git' . | tar -C /tmp/pkg-build -xf -
 
 cd /tmp/pkg-build
 for d in storage/logs storage/framework/cache/data storage/framework/sessions storage/framework/views \

@@ -78,6 +78,7 @@
           <tr><td>پاداش افزایش تولید</td><td>—</td><td class="money">{{ number_format($slip->production_bonus) }}</td></tr>
           <tr><td>پاداش</td><td>—</td><td class="money">{{ number_format($slip->reward) }}</td></tr>
           <tr><td>حق جذب</td><td>—</td><td class="money">{{ number_format($slip->attraction_allowance) }}</td></tr>
+          <tr><td>کمک‌هزینه غذا {!! \App\Services\LegalGuide::icon('wage.food') !!}</td><td>پرداختی کارخانه</td><td class="money">{{ number_format($slip->food_allowance ?? 0) }}</td></tr>
           <tr style="background:#e6f4ea"><td><strong>جمع حقوق و مزایا</strong></td><td>—</td><td class="money"><strong>{{ number_format($slip->total_earnings) }}</strong></td></tr>
         </table>
       </div>
@@ -96,9 +97,14 @@
           <tr><td>متفرقه</td><td class="money">{{ number_format($slip->misc_deduction) }}</td></tr>
           <tr style="background:#fde8e8"><td><strong>جمع کسورات</strong></td><td class="money"><strong>{{ number_format($slip->total_deductions) }}</strong></td></tr>
         </table>
-        <div style="margin-top:16px;padding:16px;background:var(--navy);color:#fff;border-radius:8px;display:flex;justify-content:space-between;align-items:center">
-          <strong>خالص پرداختی:</strong>
-          <span class="money" style="font-size:20px;font-weight:800">{{ number_format($slip->net_pay) }} ریال</span>
+        <div style="margin-top:16px;padding:16px;background:var(--navy);color:#fff;border-radius:8px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>خالص پرداختی:</strong>
+            <span class="money" style="font-size:20px;font-weight:800">{{ number_format($slip->net_pay) }} ریال</span>
+          </div>
+          <div style="text-align:left;font-size:13px;color:#a7f3d0;margin-top:6px">
+            {{ \App\Services\Money::toman($slip->net_pay) }} تومان — حقوق خالص شما {{ \App\Services\Money::tomanWords($slip->net_pay) }} می‌باشد
+          </div>
         </div>
         <div style="margin-top:10px;font-size:12px;color:var(--muted)">
           مبلغ مذکور به حساب شماره <strong>{{ $slip->personnel->bank_account ?? '—' }}</strong> بنام <strong>{{ $slip->personnel->full_name }}</strong> واریز می‌گردد.
@@ -119,7 +125,8 @@
         <div><label>حق جذب (ریال)</label><input type="number" name="attraction_allowance" value="{{ (int)$slip->attraction_allowance }}"></div>
         <div><label>قسط وام (خودکار از دفتر بدهی)</label><input type="number" value="{{ (int)$slip->loan_installment }}" readonly style="background:#f1f5f9" title="از بخش «بدهی‌های باز پرسنل» پایین صفحه مدیریت می‌شود"></div>
         <div><label>مساعده (خودکار از دفتر بدهی)</label><input type="number" value="{{ (int)$slip->advance }}" readonly style="background:#f1f5f9" title="از بخش «بدهی‌های باز پرسنل» پایین صفحه مدیریت می‌شود"></div>
-        <div><label>هزینه غذا (ریال)</label><input type="number" name="food_cost" value="{{ (int)$slip->food_cost }}"></div>
+        <div><label>کمک‌هزینه غذا — مزایا (ریال) {!! \App\Services\LegalGuide::icon('wage.food') !!}</label><input type="number" name="food_allowance" value="{{ (int)($slip->food_allowance ?? 0) }}"></div>
+        <div><label>کسر هزینه غذای مصرفی (ریال)</label><input type="number" name="food_cost" value="{{ (int)$slip->food_cost }}"></div>
         <div><label>اجاره پانسیون (ریال)</label><input type="number" name="dorm_rent" value="{{ (int)$slip->dorm_rent }}"></div>
         <div><label>بیمه تکمیلی (ریال)</label><input type="number" name="supplementary_insurance" value="{{ (int)$slip->supplementary_insurance }}"></div>
         <div><label>کسورات متفرقه (ریال)</label><input type="number" name="misc_deduction" value="{{ (int)$slip->misc_deduction }}"></div>

@@ -19,15 +19,15 @@
   <div class="stat"><div class="num" style="color:{{ $stats['failed'] > 0 ? 'var(--red)' : 'var(--green)' }}">{{ $stats['failed'] }}</div><div class="lbl">خطادار (نیازمند ارسال مجدد)</div></div>
 </div>
 
-<div class="grid g2" style="grid-template-columns: 460px 1fr">
+<div>{{-- فرم صدور تمام‌عرض (یک بلوک) + فهرست جدا در پایین --}}
   {{-- ═══ صدور صورتحساب جدید ═══ --}}
   @if(auth()->user()->hasPermission('moadian.manage'))
-  <div class="card" style="align-self:flex-start">
-    <div class="card-h">🧾 صدور صورتحساب الکترونیکی جدید</div>
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-h">🧾 صدور صورتحساب الکترونیکی جدید {!! \App\Services\LegalGuide::icon('invoice.taxid') !!}</div>
     <div class="card-b">
       <form method="POST" action="{{ route('moadian.store') }}" id="invForm">
         @csrf
-        <div style="display:grid;gap:10px">
+        <div style="display:grid;gap:10px;max-width:1100px">
           <div style="display:flex;gap:8px">
             <div style="flex:1"><label>نوع *</label>
               <select name="inty"><option value="1">نوع ۱ — با خریدار مشخص</option><option value="2">نوع ۲ — بدون خریدار (مصرف‌کننده نهایی)</option></select>
@@ -61,10 +61,19 @@
           </div>
 
           <div style="border-top:1px dashed #ccc;padding-top:10px">
-            <label style="font-weight:700">ردیف‌های کالا/خدمت *</label>
+            <label style="font-weight:700">ردیف‌های کالا/خدمت * {!! \App\Services\LegalGuide::icon('invoice.sstid') !!}</label>
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap">
+              <form method="POST" action="{{ route('stuffids.refresh') }}" style="display:inline">@csrf
+                <button class="btn btn-sm btn-outline" onclick="return confirm('بانک شناسه‌های کالا/خدمت از سامانه stuffid.tax.gov.ir بروزرسانی شود؟')">🔄 بروزرسانی شناسه‌ها از stuffid.tax.gov.ir</button>
+              </form>
+              <form method="POST" action="{{ route('stuffids.import') }}" enctype="multipart/form-data" style="display:inline-flex;gap:4px;align-items:center">@csrf
+                <input type="file" name="file" accept=".xlsx,.xls,.csv" style="width:170px;font-size:10px" required>
+                <button class="btn btn-sm btn-outline">📥 درون‌ریزی اکسل رسمی</button>
+              </form>
+              <span style="font-size:11px;color:var(--muted)">در هر ردیف با 🔍 شناسه را جستجو و انتخاب کنید. نرخ پیش‌فرض ارزش افزوده: {{ $settings['default_vat'] }}٪</span>
+            </div>
             <div id="itemRows"></div>
             <button type="button" class="btn btn-sm btn-outline" onclick="addRow()">＋ افزودن ردیف</button>
-            <div style="font-size:11px;color:var(--muted);margin-top:6px">شناسه ۱۳ رقمی کالا/خدمت را از stuffid.tax.gov.ir دریافت کنید. نرخ پیش‌فرض ارزش افزوده: {{ $settings['default_vat'] }}٪</div>
           </div>
 
           <div><label>یادداشت داخلی</label><input name="notes"></div>
@@ -110,7 +119,8 @@
           </td>
           <td>{{ $inv->buyer_name ?: 'مصرف‌کننده نهایی' }}</td>
           <td>{{ $inv->jdate }}</td>
-          <td class="money">{{ number_format((float) $inv->tbill) }}</td>
+          <td class="money">{{ number_format((float) $inv->tbill) }} ریال<br>
+            <small style="color:#0f766e;font-size:10.5px">{{ \App\Services\Money::toman($inv->tbill) }} تومان</small></td>
           <td style="font-size:10px;direction:ltr">{{ $inv->taxid ?: '—' }}</td>
           <td>
             @php $map = ['draft'=>'b-gray','sent'=>'b-gold','confirmed'=>'b-green','failed'=>'b-red']; @endphp
@@ -136,21 +146,59 @@ function addRow(data = {}) {
   div.style = 'border:1px solid #e2e8f0;border-radius:6px;padding:8px;margin:6px 0;display:grid;gap:6px';
   let unitOpts = '';
   for (const [code, name] of Object.entries(UNITS)) unitOpts += `<option value="${code}">${name}</option>`;
+  const i = rowIdx;
   div.innerHTML = `
     <div style="display:flex;gap:6px">
-      <input name="items[${rowIdx}][sstid]" placeholder="شناسه ۱۳ رقمی" required pattern="\\d{13}" maxlength="13" style="flex:1;direction:ltr">
-      <input name="items[${rowIdx}][sstt]" placeholder="شرح کالا/خدمت" required style="flex:2">
+      <input name="items[${i}][sstid]" id="msstid_${i}" placeholder="شناسه ۱۳ رقمی" required pattern="\\d{13}" maxlength="13" style="flex:1;direction:ltr">
+      <input name="items[${i}][sstt]" id="msstt_${i}" placeholder="شرح کالا/خدمت" required style="flex:2">
+      <button type="button" class="btn btn-sm btn-outline" title="جستجوی شناسه از بانک stuffid" onclick="openStuffSearch(${i})">🔍</button>
       <button type="button" class="btn btn-sm btn-outline" onclick="this.closest('div').parentNode.remove()">✕</button>
     </div>
     <div style="display:flex;gap:6px">
-      <select name="items[${rowIdx}][mu]" style="flex:1">${unitOpts}</select>
-      <input name="items[${rowIdx}][am]" type="number" step="0.0001" min="0.0001" placeholder="مقدار" required style="flex:1">
-      <input name="items[${rowIdx}][fee]" type="number" step="1" min="0" placeholder="فی (ریال)" required style="flex:1">
-      <input name="items[${rowIdx}][dis]" type="number" step="1" min="0" placeholder="تخفیف" value="0" style="flex:1">
-      <input name="items[${rowIdx}][vra]" type="number" step="0.01" min="0" max="100" value="${DEFVAT}" title="نرخ ارزش افزوده ٪" style="width:70px">
-    </div>`;
+      <select name="items[${i}][mu]" style="flex:1">${unitOpts}</select>
+      <input name="items[${i}][am]" type="number" step="0.0001" min="0.0001" placeholder="مقدار" required style="flex:1">
+      <input name="items[${i}][fee]" type="number" step="1" min="0" placeholder="فی (ریال)" required style="flex:1" oninput="showToman(this)">
+      <input name="items[${i}][dis]" type="number" step="1" min="0" placeholder="تخفیف" value="0" style="flex:1">
+      <input name="items[${i}][vra]" type="number" step="0.01" min="0" max="100" value="${DEFVAT}" title="نرخ ارزش افزوده ٪" style="width:70px">
+    </div>
+    <div class="tomanHint" style="font-size:10.5px;color:#0f766e"></div>`;
   wrap.appendChild(div);
   rowIdx++;
+}
+
+function showToman(inp) {
+  const hint = inp.closest('div').parentNode.querySelector('.tomanHint');
+  const v = parseFloat(inp.value || 0);
+  hint.textContent = v > 0 ? 'فی: ' + (v / 10).toLocaleString('fa-IR') + ' تومان' : '';
+}
+
+/* جستجوی زنده شناسه کالا از بانک محلی */
+let stuffTarget = null;
+function openStuffSearch(i) {
+  stuffTarget = i;
+  document.getElementById('stuffModal').style.display = 'flex';
+  document.getElementById('stuffQ').value = document.getElementById('msstt_' + i).value || '';
+  doStuffSearch();
+  setTimeout(() => document.getElementById('stuffQ').focus(), 50);
+}
+async function doStuffSearch() {
+  const q = document.getElementById('stuffQ').value.trim();
+  const res = await fetch('{{ route('stuffids.search') }}?q=' + encodeURIComponent(q));
+  const data = await res.json();
+  const box = document.getElementById('stuffResults');
+  if (!data.total) {
+    box.innerHTML = '<div style="padding:14px;color:#b45309">بانک شناسه‌ها خالی است — ابتدا «🔄 بروزرسانی شناسه‌ها» را بزنید.</div>';
+    return;
+  }
+  box.innerHTML = data.rows.length
+    ? data.rows.map(r => `<div style="padding:8px 10px;border-bottom:1px solid #e2e8f0;cursor:pointer;display:flex;justify-content:space-between;gap:8px" onclick="pickStuff('${r.code}', this.dataset.t)" data-t="${r.title.replace(/"/g, '&quot;')}"><span>${r.title}</span><code style="direction:ltr">${r.code}</code></div>`).join('')
+    : '<div style="padding:14px;color:#64748b">موردی یافت نشد.</div>';
+}
+function pickStuff(code, title) {
+  document.getElementById('msstid_' + stuffTarget).value = code;
+  const t = document.getElementById('msstt_' + stuffTarget);
+  if (!t.value) t.value = title;
+  document.getElementById('stuffModal').style.display = 'none';
 }
 function fillBuyer(sel) {
   const o = sel.selectedOptions[0];
@@ -161,5 +209,19 @@ function fillBuyer(sel) {
 }
 addRow();
 </script>
+
+{{-- مودال جستجوی شناسه کالا/خدمت --}}
+<div id="stuffModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:999;align-items:center;justify-content:center" onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:#fff;border-radius:12px;width:min(620px,94vw);max-height:80vh;display:flex;flex-direction:column;overflow:hidden">
+    <div style="background:var(--navy);color:#fff;padding:12px 16px;font-weight:800;display:flex;justify-content:space-between">
+      🔍 جستجوی شناسه کالا/خدمت (بانک stuffid.tax.gov.ir)
+      <span style="cursor:pointer" onclick="document.getElementById('stuffModal').style.display='none'">✕</span>
+    </div>
+    <div style="padding:12px 16px">
+      <input id="stuffQ" placeholder="نام کالا یا بخشی از شناسه..." style="width:100%" oninput="doStuffSearch()">
+    </div>
+    <div id="stuffResults" style="overflow-y:auto;flex:1;font-size:13px"></div>
+  </div>
+</div>
 
 @endsection

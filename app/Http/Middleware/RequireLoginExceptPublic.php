@@ -29,6 +29,7 @@ class RequireLoginExceptPublic
         'sign/*',
         'l/*', 's/*',
         'f/*',                 // نمای عمومی فاکتور با توکن (ارسال لینک به مشتری)
+        'c/*',                 // اصالت‌سنجی عمومی گواهی اشتغال با QR
         'jobs/*',
         'storage/branding/*',
         'api/sms-webhook/*',   // وبهوک پیامک بانکی (توکن‌محور)

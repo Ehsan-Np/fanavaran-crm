@@ -19,7 +19,9 @@
   table { width:100%; border-collapse:collapse; }
   td, th { border:1px solid #94a3b8; padding:1mm 1.8mm; text-align:right; font-size:9px; }
   th { background:#eef4fb; color:#1e3a5f; white-space:nowrap; }
-  .num { direction:ltr; text-align:left; font-variant-numeric:tabular-nums; }
+  /* اعداد: راست‌چین با ارقام جدول‌بندی‌شده — direction:rtl تا ترکیب «عدد + واژه فارسی»
+     (مثل «۰ ساعت» یا «۵ روز») به‌درستی راست‌چین بماند و جابجا نشود */
+  .num { direction:rtl; text-align:left; font-variant-numeric:tabular-nums; unicode-bidi:plaintext; }
   .sec-title { background:#1e3a5f; color:#fff; font-weight:800; font-size:10px; padding:1.6mm 2.5mm; margin-top:2.5mm; }
   .att-grid td, .att-grid th { padding:.8mm .5mm; text-align:center; font-size:7.6px; }
   .sign-row { display:flex; gap:5mm; margin-top:auto; padding-top:3mm; }
@@ -54,7 +56,8 @@
       <label>پاداش تولید<input name="production_bonus" type="number" value="{{ (int)$slip->production_bonus }}" style="width:100%;padding:5px;border:1px solid #cbd5e1;border-radius:5px"></label>
       <label>پاداش<input name="reward" type="number" value="{{ (int)$slip->reward }}" style="width:100%;padding:5px;border:1px solid #cbd5e1;border-radius:5px"></label>
       <label>حق جذب<input name="attraction_allowance" type="number" value="{{ (int)$slip->attraction_allowance }}" style="width:100%;padding:5px;border:1px solid #cbd5e1;border-radius:5px"></label>
-      <label>هزینه غذا<input name="food_cost" type="number" value="{{ (int)$slip->food_cost }}" style="width:100%;padding:5px;border:1px solid #cbd5e1;border-radius:5px"></label>
+      <label>کمک‌هزینه غذا (مزایا)<input name="food_allowance" type="number" value="{{ (int)($slip->food_allowance ?? 0) }}" style="width:100%;padding:5px;border:1px solid #cbd5e1;border-radius:5px"></label>
+      <label>کسر هزینه غذا<input name="food_cost" type="number" value="{{ (int)$slip->food_cost }}" style="width:100%;padding:5px;border:1px solid #cbd5e1;border-radius:5px"></label>
       <label>اجاره خوابگاه<input name="dorm_rent" type="number" value="{{ (int)$slip->dorm_rent }}" style="width:100%;padding:5px;border:1px solid #cbd5e1;border-radius:5px"></label>
       <label>بیمه تکمیلی<input name="supplementary_insurance" type="number" value="{{ (int)$slip->supplementary_insurance }}" style="width:100%;padding:5px;border:1px solid #cbd5e1;border-radius:5px"></label>
       <label>کسورات متفرقه<input name="misc_deduction" type="number" value="{{ (int)$slip->misc_deduction }}" style="width:100%;padding:5px;border:1px solid #cbd5e1;border-radius:5px"></label>
@@ -147,6 +150,7 @@
           ['پاداش افزایش تولید', '—', $slip->production_bonus],
           ['پاداش', '—', $slip->reward],
           ['حق جذب (توافقی)', '—', $slip->attraction_allowance],
+          ['کمک‌هزینه غذا (پرداختی کارخانه)', 'عرف کارگاه', $slip->food_allowance ?? 0],
           ['عیدی (علی‌الحساب در فیش)', '—', $slip->eydi_amount],
           ['حق سنوات (علی‌الحساب در فیش)', '—', $slip->severance_amount],
         ] as [$label, $basis, $val])
@@ -198,10 +202,12 @@
         <tr style="background:#fde8e8"><th colspan="2">جمع کسورات</th><th class="num">{{ number_format($slip->total_deductions) }}</th></tr>
         <tr style="background:#1e3a5f;color:#fff"><th colspan="2" style="background:#1e3a5f;color:#fff">خالص پرداختی</th><th class="num" style="background:#1e3a5f;color:#fff;font-size:11px">{{ number_format($slip->net_pay) }}</th></tr>
       </table>
-      {{-- مبلغ به حروف + حساب واریز --}}
-      <div style="font-size:8.5px;color:#334155;margin-top:1mm;border:1px dashed #94a3b8;border-radius:3px;padding:1.5mm 2mm">
-        <strong>خالص پرداختی به حروف:</strong> {{ \App\Services\NumberToWords::toWords((int)$slip->net_pay) }} ریال
-        — واریز به حساب <strong>{{ $slip->personnel->bank_account ?? '—' }}</strong>{{ $slip->personnel->bank_name ? ' ' . $slip->personnel->bank_name : '' }} بنام <strong>{{ $slip->personnel->full_name }}</strong>
+      {{-- مبلغ به حروف (ریال + تومان) + حساب واریز --}}
+      <div style="font-size:8.5px;color:#334155;margin-top:1mm;border:1px dashed #94a3b8;border-radius:3px;padding:1.5mm 2mm;line-height:2">
+        <strong>خالص پرداختی:</strong> {{ number_format((int)$slip->net_pay) }} ریال ({{ \App\Services\Money::toman($slip->net_pay) }} تومان)<br>
+        <strong>به حروف:</strong> حقوق خالص شما {{ \App\Services\Money::tomanWords($slip->net_pay) }} می‌باشد
+        ({{ \App\Services\NumberToWords::toWords((int)$slip->net_pay) }} ریال)<br>
+        واریز به حساب <strong>{{ $slip->personnel->bank_account ?? '—' }}</strong>{{ $slip->personnel->bank_name ? ' ' . $slip->personnel->bank_name : '' }} بنام <strong>{{ $slip->personnel->full_name }}</strong>
       </div>
     </div>
   </div>
@@ -336,35 +342,31 @@
     </tr>
   </table>
 
-  {{-- کارت مرخصی سال + جمع سال تا این ماه --}}
-  <div style="display:flex;gap:3mm;margin-top:2mm">
-    <div style="flex:1">
+  {{-- کارت مرخصی سال + جمع سال تا این ماه —
+       ساختار عمودی (شرح|مبلغ) تا اعداد بزرگ ۱۲رقمی از عرض A4 بیرون نزنند --}}
+  <div style="display:flex;gap:3mm;margin-top:2mm;max-width:100%;overflow:hidden">
+    <div style="flex:1;min-width:0">
       <div class="sec-title" style="margin-top:0">کارت مرخصی استحقاقی سال {{ $slip->year }} (مواد ۶۴ و ۶۶ ق.کار)</div>
-      <table>
-        <tr>
-          <th>استحقاق سالانه</th><th>ذخیره سال قبل</th><th>مصرف این ماه (با مزد)</th><th>مصرف کل سال</th><th>مازاد بدون حقوق</th><th>مانده</th>
-        </tr>
-        <tr>
-          <td class="num">{{ $leaveCard->entitled_days }} روز</td>
-          <td class="num">{{ $leaveCard->carried_days }} روز</td>
-          <td class="num">{{ $slip->paid_leave_days ?: '۰' }} روز</td>
-          <td class="num">{{ $leaveCard->used_days }} روز</td>
-          <td class="num">{{ $slip->excess_leave_days ?: '۰' }} روز</td>
-          <td class="num" style="font-weight:800">{{ $leaveCard->remaining }} روز</td>
-        </tr>
+      <table style="table-layout:fixed">
+        <tr><th style="width:58%">استحقاق سالانه</th><td class="num">{{ $leaveCard->entitled_days }} روز</td></tr>
+        <tr><th>ذخیره سال قبل</th><td class="num">{{ $leaveCard->carried_days }} روز</td></tr>
+        <tr><th>مصرف این ماه (با مزد)</th><td class="num">{{ $slip->paid_leave_days ?: '۰' }} روز</td></tr>
+        <tr><th>مصرف کل سال</th><td class="num">{{ $leaveCard->used_days }} روز</td></tr>
+        <tr><th>مازاد بدون حقوق</th><td class="num">{{ $slip->excess_leave_days ?: '۰' }} روز</td></tr>
+        <tr style="background:#e6f4ea"><th>مانده</th><td class="num" style="font-weight:800">{{ $leaveCard->remaining }} روز</td></tr>
       </table>
     </div>
-    <div style="flex:1">
+    <div style="flex:1.25;min-width:0">
       <div class="sec-title" style="margin-top:0">جمع سال {{ $slip->year }} تا پایان {{ \App\Models\Payslip::monthName($slip->month) }} ({{ $ytd->c }} فیش)</div>
-      <table>
-        <tr><th>جمع مزایا</th><th>جمع کسورات</th><th>جمع بیمه کارگر</th><th>جمع مالیات</th><th>جمع خالص دریافتی</th></tr>
-        <tr>
-          <td class="num">{{ number_format((int)$ytd->e) }}</td>
-          <td class="num">{{ number_format((int)$ytd->d) }}</td>
-          <td class="num">{{ number_format((int)$ytd->i) }}</td>
-          <td class="num">{{ number_format((int)$ytd->t) }}</td>
-          <td class="num" style="font-weight:800">{{ number_format((int)$ytd->n) }}</td>
-        </tr>
+      <table style="table-layout:fixed">
+        <tr><th style="width:44%">جمع مزایا</th><td class="num">{{ number_format((int)$ytd->e) }} ریال</td></tr>
+        <tr><th>جمع کسورات</th><td class="num">{{ number_format((int)$ytd->d) }} ریال</td></tr>
+        <tr><th>جمع بیمه کارگر</th><td class="num">{{ number_format((int)$ytd->i) }} ریال</td></tr>
+        <tr><th>جمع مالیات</th><td class="num">{{ number_format((int)$ytd->t) }} ریال</td></tr>
+        <tr style="background:#e6f4ea"><th>جمع خالص دریافتی</th>
+          <td class="num" style="font-weight:800">{{ number_format((int)$ytd->n) }} ریال<br>
+            <span style="font-weight:400;color:#0f766e;font-size:7.6px">{{ \App\Services\Money::toman($ytd->n) }} تومان — {{ \App\Services\Money::tomanWords($ytd->n) }}</span>
+          </td></tr>
       </table>
     </div>
   </div>

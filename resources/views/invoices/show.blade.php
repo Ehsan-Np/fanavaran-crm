@@ -117,7 +117,7 @@
         <span>هزینه حمل: <strong>{{ number_format((float)$inv->shipping_cost) }}</strong></span>
         <span>پیش‌پرداخت: <strong>{{ number_format((float)$inv->prepaid) }}</strong></span>
         <span>مانده: <strong style="color:var(--red)">{{ number_format($inv->balanceDue()) }}</strong> ریال</span>
-        <span style="margin-right:auto">به حروف: <strong>{{ \App\Services\NumberToWords::toWords((int)$inv->grand_total) }} ریال</strong></span>
+        <span style="margin-right:auto">مبلغ نهایی: <strong>{{ \App\Services\Money::toman($inv->grand_total) }} تومان</strong> — به حروف: <strong>{{ \App\Services\Money::tomanWords($inv->grand_total) }}</strong> ({{ \App\Services\NumberToWords::toWords((int)$inv->grand_total) }} ریال)</span>
       </div>
     </div>
 

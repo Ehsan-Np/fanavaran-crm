@@ -260,6 +260,7 @@
       <a href="{{ route('notes.index') }}" class="{{ request()->routeIs('notes.*') ? 'active' : '' }}">📝 کارهای روزانه و یادداشت‌ها</a>
       <a href="{{ route('my.contracts') }}" class="{{ request()->routeIs('my.contracts*') ? 'active' : '' }}">📄 قراردادهای من</a>
       <a href="{{ route('my.payslips') }}" class="{{ request()->routeIs('my.payslips*') ? 'active' : '' }}">💵 فیش‌های حقوقی من</a>
+      <a href="{{ route('certificates.index') }}" class="{{ request()->routeIs('certificates.*') ? 'active' : '' }}">📜 گواهی اشتغال به کار</a>
 
       @php
         /* هر آیتم: [route, pattern, label, permission]

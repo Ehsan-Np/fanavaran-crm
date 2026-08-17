@@ -27,6 +27,36 @@
   </div>
 </div>
 
+{{-- قواعد قانونی قابل انتخاب --}}
+<div class="card">
+  <div class="card-h">⚙ قواعد قانونی حق اولاد این کارگاه</div>
+  <div class="card-b">
+    <form method="POST" action="{{ route('payroll.child-allowance.toggle-720') }}">
+      @csrf
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400">
+          <input type="checkbox" name="require_720" value="1" style="width:18px;height:18px" @checked($require720)>
+          اعمال شرط حداقل <strong>۷۲۰ روز سابقه پرداخت حق بیمه</strong> برای برقراری حق اولاد (ماده ۸۶ بند ۱)
+          <span style="font-size:11.5px;color:var(--muted)">— مبنا: سوابق بیمه درون‌ریزی‌شده؛ پرسنل بدون سوابق درون‌ریزی‌شده با هشدار مشمول می‌ماند</span>
+        </label>
+        <div>
+          <label style="font-weight:700;margin-bottom:6px;display:block">قاعده فرزندان دختر بالای ۱۸ سال (غیرمحصل):</label>
+          <label style="display:flex;gap:6px;align-items:flex-start;margin:0 0 6px;font-weight:400">
+            <input type="radio" name="daughter_rule" value="until_marriage" style="width:16px;height:16px;margin-top:3px" @checked($daughterRule === 'until_marriage')>
+            <span><strong>تا زمان ازدواج مشمول بماند</strong> (پیش‌فرض — رویه متداول کارگاه‌ها برای فرزندان اناث؛ کنترل ۶ماهه شناسنامه از همین صفحه انجام می‌شود و با ثبت ازدواج، قطع می‌گردد)</span>
+          </label>
+          <label style="display:flex;gap:6px;align-items:flex-start;margin:0;font-weight:400">
+            <input type="radio" name="daughter_rule" value="strict" style="width:16px;height:16px;margin-top:3px" @checked($daughterRule === 'strict')>
+            <span><strong>قرائت سخت‌گیرانه ماده ۸۶</strong> (دختر نیز مانند پسر از ۱۸ سالگی قطع می‌شود مگر منحصراً مشغول به تحصیل یا ازکارافتاده باشد)</span>
+          </label>
+        </div>
+        <div><button class="btn btn-gold">ذخیره قواعد</button> <span style="font-size:11.5px;color:var(--muted)">پس از تغییر، فیش‌های ماه جاری را «محاسبه مجدد» کنید.</span></div>
+      </div>
+    </form>
+  </div>
+</div>
+
+
 {{-- یادآوری ۶ماهه دختران --}}
 <div class="card">
   <div class="card-h">📨 کنترل ۶ماهه فرزندان دختر — ارائه شناسنامه ({{ $dueReminders->count() }} مورد در موعد)</div>
@@ -128,32 +158,63 @@
   </div>
 </div>
 
-{{-- قواعد قانونی قابل انتخاب --}}
+{{-- ═══ مدیریت گواهی تحصیلی + استرداد اضافه‌پرداخت ═══ --}}
 <div class="card">
-  <div class="card-h">⚙ قواعد قانونی حق اولاد این کارگاه</div>
+  <div class="card-h">🎓 گواهی تحصیلی فرزندان + استرداد اضافه‌پرداخت {!! \App\Services\LegalGuide::icon('wage.child') !!}</div>
   <div class="card-b">
-    <form method="POST" action="{{ route('payroll.child-allowance.toggle-720') }}">
-      @csrf
-      <div style="display:flex;flex-direction:column;gap:14px">
-        <label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400">
-          <input type="checkbox" name="require_720" value="1" style="width:18px;height:18px" @checked($require720)>
-          اعمال شرط حداقل <strong>۷۲۰ روز سابقه پرداخت حق بیمه</strong> برای برقراری حق اولاد (ماده ۸۶ بند ۱)
-          <span style="font-size:11.5px;color:var(--muted)">— مبنا: سوابق بیمه درون‌ریزی‌شده؛ پرسنل بدون سوابق درون‌ریزی‌شده با هشدار مشمول می‌ماند</span>
-        </label>
-        <div>
-          <label style="font-weight:700;margin-bottom:6px;display:block">قاعده فرزندان دختر بالای ۱۸ سال (غیرمحصل):</label>
-          <label style="display:flex;gap:6px;align-items:flex-start;margin:0 0 6px;font-weight:400">
-            <input type="radio" name="daughter_rule" value="until_marriage" style="width:16px;height:16px;margin-top:3px" @checked($daughterRule === 'until_marriage')>
-            <span><strong>تا زمان ازدواج مشمول بماند</strong> (پیش‌فرض — رویه متداول کارگاه‌ها برای فرزندان اناث؛ کنترل ۶ماهه شناسنامه از همین صفحه انجام می‌شود و با ثبت ازدواج، قطع می‌گردد)</span>
-          </label>
-          <label style="display:flex;gap:6px;align-items:flex-start;margin:0;font-weight:400">
-            <input type="radio" name="daughter_rule" value="strict" style="width:16px;height:16px;margin-top:3px" @checked($daughterRule === 'strict')>
-            <span><strong>قرائت سخت‌گیرانه ماده ۸۶</strong> (دختر نیز مانند پسر از ۱۸ سالگی قطع می‌شود مگر منحصراً مشغول به تحصیل یا ازکارافتاده باشد)</span>
-          </label>
-        </div>
-        <div><button class="btn btn-gold">ذخیره قواعد</button> <span style="font-size:11.5px;color:var(--muted)">پس از تغییر، فیش‌های ماه جاری را «محاسبه مجدد» کنید.</span></div>
-      </div>
-    </form>
+    <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px;font-size:12px;line-height:2;margin-bottom:12px">
+      ⚖ <strong>فرزند پسر بالای ۱۸ سال</strong> فقط با گواهی «اشتغال منحصر به تحصیل» مشمول حق اولاد می‌ماند (ماده ۸۶ بند ۲ ق.ت.ا) — گواهی هر سال تحصیلی را اینجا ثبت کنید (تاریخ اعتبار + فایل).<br>
+      💰 اگر رویداد قطع (ازدواج دختر / پایان تحصیل پسر / ۱۸سالگی) با تاخیر ثبت شده و ماه‌هایی <strong>اضافه پرداخت</strong> شده باشد، مبلغ مازاد را ثبت کنید تا به‌عنوان بدهی پرسنل با رعایت سقف ¼ مزد (ماده ۴۴ ق.کار) از فیش‌های بعدی کسر شود.
+    </div>
+    <table>
+      <tr><th>پرسنل</th><th>فرزند</th><th>جنسیت / سن</th><th>وضعیت تحصیل</th><th>ثبت گواهی تحصیلی</th><th>استرداد اضافه‌پرداخت</th></tr>
+      @foreach($rows as $row)
+        @php $p = $row['personnel']; @endphp
+        @foreach($p->children as $child)
+        <tr>
+          <td>{{ $p->full_name }}</td>
+          <td><strong>{{ $child->full_name }}</strong></td>
+          <td>{{ $child->gender === 'female' ? 'دختر' : 'پسر' }}{{ $child->birth_date ? ' — ' . (int) $child->birth_date->diffInYears(now()) . ' سال' : '' }}</td>
+          <td>
+            {!! $child->is_student ? '<span class="badge b-green">🎓 محصل</span>' : '<span class="badge b-gray">غیرمحصل</span>' !!}
+            @if($child->student_cert_file)<div><a href="{{ asset('storage/' . $child->student_cert_file) }}" target="_blank" style="font-size:11px">📎 فایل گواهی</a></div>@endif
+            @if($child->student_cert_expire_j)
+              <div style="font-size:10.5px;{{ $child->student_cert_expire_j < \Morilog\Jalali\Jalalian::now()->format('Y/m/d') ? 'color:var(--red);font-weight:700' : 'color:var(--muted)' }}">
+                اعتبار تا {{ $child->student_cert_expire_j }}{{ $child->student_cert_expire_j < \Morilog\Jalali\Jalalian::now()->format('Y/m/d') ? ' — ⚠ منقضی!' : '' }}
+              </div>
+            @endif
+          </td>
+          <td>
+            <form method="POST" action="{{ route('payroll.child-allowance.student-cert', $child) }}" enctype="multipart/form-data" style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">
+              @csrf
+              <select name="is_student" style="padding:4px;width:92px">
+                <option value="1" @selected($child->is_student)>محصل</option>
+                <option value="0" @selected(!$child->is_student)>غیرمحصل</option>
+              </select>
+              <input name="student_cert_expire_j" value="{{ $child->student_cert_expire_j }}" placeholder="اعتبار: 1406/06/31" style="width:125px;padding:4px;direction:ltr;text-align:center">
+              <input type="file" name="student_cert_file" accept=".pdf,.jpg,.jpeg,.png" style="width:140px;font-size:10px">
+              <button class="btn btn-sm btn-primary">ثبت</button>
+            </form>
+          </td>
+          <td>
+            <button type="button" class="btn btn-sm btn-outline" style="color:var(--red)" onclick="var f=document.getElementById('rec{{ $child->id }}');f.style.display=f.style.display==='none'?'':'none'">💰 ثبت استرداد</button>
+            <form id="rec{{ $child->id }}" method="POST" action="{{ route('payroll.child-allowance.recover', $child) }}" style="display:none;margin-top:6px;background:#fef2f2;border:1px solid #fca5a5;border-radius:6px;padding:8px"
+                  onsubmit="return confirm('بدهی استرداد اضافه‌پرداخت ثبت شود؟ با رعایت سقف ¼ مزد از فیش‌های بعدی کسر می‌شود.')">
+              @csrf
+              <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;font-size:11px">
+                <input name="months" type="number" min="1" max="24" placeholder="چند ماه؟" required style="width:78px;padding:4px">
+                <input name="monthly_amount" type="number" min="1" placeholder="حق اولاد ماهانه (ریال)" required style="width:150px;padding:4px">
+                <input name="installment" type="number" min="0" placeholder="قسط کسر ماهانه (خالی=یکجا)" style="width:170px;padding:4px">
+                <input name="note" placeholder="توضیح" style="width:110px;padding:4px">
+                <button class="btn btn-sm btn-outline" style="color:var(--red)">ثبت بدهی</button>
+              </div>
+            </form>
+          </td>
+        </tr>
+        @endforeach
+      @endforeach
+    </table>
   </div>
 </div>
+
 @endsection

@@ -253,6 +253,11 @@ class PayrollEngine
         $loan            = (float)($manual['loan_installment'] ?? 0);
         $advance         = (float)($manual['advance'] ?? 0);
         $foodCost        = (float)($manual['food_cost'] ?? 0);
+        // کمک‌هزینه غذا (مزایا) — مبلغی که کارفرما بابت تهیه غذا به پرسنل «پرداخت» می‌کند
+        // (متمایز از food_cost که «کسر» بابت غذای مصرفی از کارگر است) — عرف کارگاه/ماده ۴۰ ق.ت.ا
+        // در محاسبه مجدد گروهی، مقدار قبلاً ثبت‌شده فیش حفظ می‌شود.
+        $existingSlip = Payslip::where('personnel_id', $p->id)->where('year', $jYear)->where('month', $jMonth)->first();
+        $foodAllowance   = (float)($manual['food_allowance'] ?? $existingSlip?->food_allowance ?? 0);
         $dormRent        = (float)($manual['dorm_rent'] ?? 0);
         $suppIns         = (float)($manual['supplementary_insurance'] ?? 0);
         $miscDed         = (float)($manual['misc_deduction'] ?? 0);
@@ -277,7 +282,7 @@ class PayrollEngine
         // ---------- جمع درآمد ----------
         $totalEarnings = $monthlyWage + $marriageAllowance + $childAllowance + $housing + $grocery
             + $otAmount + $fridayAmount + $nightAmount + $holidayAmount + $shiftAmount
-            + $unusedLeaveAmount + $productionBonus + $reward + $attraction;
+            + $unusedLeaveAmount + $productionBonus + $reward + $attraction + $foodAllowance;
 
         // ---------- مالیات ----------
         // مشمول مالیات: کل درآمد منهای معافیت‌ها (حق اولاد تا سقف، عیدی تا سقف و...)
@@ -321,6 +326,7 @@ class PayrollEngine
                 'unused_leave_days' => $unusedLeaveDays, 'unused_leave_amount' => $unusedLeaveAmount,
                 'production_bonus' => $productionBonus, 'reward' => $reward,
                 'attraction_allowance' => $attraction,
+                'food_allowance' => $foodAllowance,
                 'insurance_deduction' => $insurance,
                 'tax_deduction' => $tax,
                 'absence_deduction' => $absenceDeduction,

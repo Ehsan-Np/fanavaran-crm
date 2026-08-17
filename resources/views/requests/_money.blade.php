@@ -14,7 +14,7 @@
 
 <div class="grid g2" style="grid-template-columns: 380px 1fr">
   <div class="card" style="align-self:flex-start">
-    <div class="card-h">ثبت درخواست {{ $typeLabel }} جدید</div>
+    <div class="card-h">ثبت درخواست {{ $typeLabel }} جدید {!! \App\Services\LegalGuide::icon('loan.request') !!}</div>
     <div class="card-b">
       <form method="POST" action="{{ route('requests.money.store') }}">
         @csrf

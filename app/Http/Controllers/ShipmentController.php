@@ -83,6 +83,7 @@ class ShipmentController extends Controller
             'shipment' => $shipment->load('customer'),
             'copies' => $copies,
             'qr' => $this->qrDataUri($shipment),
+            'cfg' => self::shipmentSettings(), // تنظیمات اختصاصی با fallback خودکار
         ]);
     }
 
@@ -95,6 +96,63 @@ class ShipmentController extends Controller
             'shipment' => $shipment->load('customer'),
             'valid' => $valid,
         ]);
+    }
+
+    /* ================= تنظیمات اختصاصی صورتجلسه حمل =================
+     * سیاست: اطلاعات سربرگ صورتجلسه (نام شرکت، آدرس مبدا، تلفن‌ها، ایمیل و...)
+     * جدا از تنظیمات سراسری سامانه قابل شخصی‌سازی است؛ اگر فیلدی خالی بماند،
+     * به‌صورت خودکار از تنظیمات پیش‌فرض پروژه (Branding/AppSetting) خوانده می‌شود. */
+
+    /** کلیدهای قابل شخصی‌سازی + مقدار پیش‌فرض (fallback) از تنظیمات پروژه */
+    public static function shipmentDefaults(): array
+    {
+        $b = fn (string $k) => \App\Services\Branding::get($k);
+        return [
+            'shipment_company_name'   => trim($b('company_name') . ' ' . $b('company_type')),
+            'shipment_origin_address' => 'استان هرمزگان، شهرستان بندرجاسک، کیلومتر ۱۵ جاده جاسک به چابهار، کارخانه پودر و روغن ماهی فن آوران دریا',
+            'shipment_factory_phone'  => (string) \App\Models\AppSetting::get('company_phone', ''),
+            'shipment_factory_fax'    => '',
+            'shipment_office_phone'   => '',
+            'shipment_ceo_phone'      => '',
+            'shipment_email'          => '',
+            'shipment_website'        => (string) \App\Models\AppSetting::get('company_website', ''),
+            'shipment_terms'          => "۱. حمل‌کننده (راننده) متعهد گردیده است کالای تحویل‌گرفته را عیناً نزد خود امانت تلقی نموده و در صورت بروز هرگونه خسارت یا دیرکرد در تحویل، موارد را به فرستنده یا گیرنده اطلاع دهد.\n۲. حمل‌کننده (راننده) متعهد گردیده است کالای مورد نظر را از مواردی نظیر مرطوب‌شدن و یا پارگی، به‌وسیله چادر یا پوشش نایلونی محافظت نماید و در غیر این صورت کلیه خسارت وارده به عهده بیمه‌گذار یا شخص حمل‌کننده می‌باشد.\n۳. گیرنده موظف است زمان تحویل کالا را کتباً به فرستنده اعلام نماید.\n۴. گیرنده موظف است وزن و مقدار درج‌شده در قسمت کالای فوق را بررسی و تحویل گیرد؛ در صورت هرگونه مغایرت یا خسارت، به عهده حمل‌کننده (راننده) می‌باشد.",
+        ];
+    }
+
+    /** خواندن تنظیم اختصاصی؛ اگر خالی بود ⇦ پیش‌فرض پروژه */
+    public static function shipmentSetting(string $key): string
+    {
+        $custom = trim((string) \App\Models\AppSetting::get($key, ''));
+        return $custom !== '' ? $custom : (self::shipmentDefaults()[$key] ?? '');
+    }
+
+    /** همه تنظیمات نهایی (برای چاپ) */
+    public static function shipmentSettings(): array
+    {
+        $out = [];
+        foreach (array_keys(self::shipmentDefaults()) as $k) $out[$k] = self::shipmentSetting($k);
+        return $out;
+    }
+
+    /** صفحه تنظیمات اختصاصی صورتجلسه حمل */
+    public function settings()
+    {
+        $keys = array_keys(self::shipmentDefaults());
+        $saved = [];
+        foreach ($keys as $k) $saved[$k] = (string) \App\Models\AppSetting::get($k, '');
+        return view('shipments.settings', [
+            'saved' => $saved,
+            'defaults' => self::shipmentDefaults(),
+        ]);
+    }
+
+    public function saveSettings(Request $r)
+    {
+        foreach (array_keys(self::shipmentDefaults()) as $k) {
+            \App\Models\AppSetting::set($k, trim((string) $r->input($k, '')));
+        }
+        return back()->with('ok', 'تنظیمات اختصاصی صورتجلسه حمل ذخیره شد — فیلدهای خالی به‌صورت خودکار از تنظیمات پروژه خوانده می‌شوند.');
     }
 
     /* ---------------- helpers ---------------- */
@@ -117,6 +175,15 @@ class ShipmentController extends Controller
             'destination' => 'nullable|string|max:200',
             'receiver_name' => 'nullable|string|max:150',
             'description' => 'nullable|string',
+            /* فیلدهای فرم کامل صورتجلسه (نمونه فرادانه) */
+            'load_time' => 'nullable|string|max:8',
+            'vehicle_type' => 'nullable|string|max:60',
+            'waybill_no' => 'nullable|string|max:40',
+            'freight_cost' => 'nullable|numeric|min:0',
+            'weighbridge_no' => 'nullable|string|max:30',
+            'order_by' => 'nullable|string|max:120',
+            'order_phone' => 'nullable|string|max:20',
+            'goods_value' => 'nullable|numeric|min:0',
         ]);
 
         // تاریخ شمسی → میلادی
@@ -136,7 +203,8 @@ class ShipmentController extends Controller
             }
         }
         $data['driver_phone'] = ContactExcelService::normalizePhone($data['driver_phone'] ?? '') ?: null;
-        $data['origin'] = ($data['origin'] ?? null) ?: 'کارخانه فن آوران دریا — بندرجاسک';
+        // مبدا پیش‌فرض: از تنظیمات اختصاصی صورتجلسه حمل (با fallback به تنظیمات سراسری)
+        $data['origin'] = ($data['origin'] ?? null) ?: self::shipmentSetting('shipment_origin_address');
 
         // محاسبه خودکار مبلغ کل
         if (empty($data['total_price']) && !empty($data['unit_price']) && !empty($data['weight_kg'])) {

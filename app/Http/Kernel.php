@@ -38,6 +38,7 @@ class Kernel extends HttpKernel
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             \App\Http\Middleware\EnsureInstalled::class,
             \App\Http\Middleware\RequireLoginExceptPublic::class, // حفاظ سراسری احراز هویت
+            \App\Http\Middleware\RequirePrivacyAcceptance::class, // امضای سیاست‌نامه حریم خصوصی (دسترسی بالا)
             \App\Http\Middleware\LogDataExports::class,           // لاگ خروج داده (دانلودها)
         ],
 

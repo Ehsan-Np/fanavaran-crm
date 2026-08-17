@@ -359,6 +359,7 @@ class PayrollController extends Controller
             'attraction_allowance' => (float)$r->input('attraction_allowance', $payslip->attraction_allowance),
             // وام و مساعده از «دفتر بدهی» مشتق می‌شوند — ورودی دستی حذف شد تا کسر دوباره/جاافتادن رخ ندهد
             'food_cost' => (float)$r->input('food_cost', 0),
+            'food_allowance' => (float)$r->input('food_allowance', $payslip->food_allowance ?? 0),
             'dorm_rent' => (float)$r->input('dorm_rent', 0),
             'supplementary_insurance' => (float)$r->input('supplementary_insurance', 0),
             'misc_deduction' => (float)$r->input('misc_deduction', 0),

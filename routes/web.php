@@ -106,6 +106,8 @@ Route::prefix('payroll')->name('payroll.')->middleware('perm:payroll.view')->gro
     Route::post('/child-allowance/{child}/married', [\App\Http\Controllers\ChildAllowanceController::class, 'markMarried'])->name('child-allowance.married');
     Route::post('/child-allowance/{child}/checked', [\App\Http\Controllers\ChildAllowanceController::class, 'markChecked'])->name('child-allowance.checked');
     Route::post('/child-allowance/toggle-720', [\App\Http\Controllers\ChildAllowanceController::class, 'toggle720'])->name('child-allowance.toggle-720');
+    Route::post('/child-allowance/{child}/student-cert', [\App\Http\Controllers\ChildAllowanceController::class, 'saveStudentCert'])->name('child-allowance.student-cert');
+    Route::post('/child-allowance/{child}/recover', [\App\Http\Controllers\ChildAllowanceController::class, 'recoverOverpaid'])->name('child-allowance.recover');
     Route::get('/{payslip}', [PayrollController::class, 'show'])->name('show');
     Route::put('/{payslip}', [PayrollController::class, 'update'])->name('update');
 });
@@ -220,6 +222,8 @@ Route::prefix('customers')->name('customers.')->middleware('perm:commerce.view')
 
 Route::prefix('shipments')->name('shipments.')->middleware('perm:commerce.view')->group(function () {
     Route::get('/', [\App\Http\Controllers\ShipmentController::class, 'index'])->name('index');
+    Route::get('/settings', [\App\Http\Controllers\ShipmentController::class, 'settings'])->name('settings');
+    Route::post('/settings', [\App\Http\Controllers\ShipmentController::class, 'saveSettings'])->name('settings.save');
     Route::post('/', [\App\Http\Controllers\ShipmentController::class, 'store'])->name('store');
     Route::get('/{shipment}', [\App\Http\Controllers\ShipmentController::class, 'show'])->name('show');
     Route::put('/{shipment}', [\App\Http\Controllers\ShipmentController::class, 'update'])->name('update');
@@ -527,6 +531,35 @@ Route::prefix('invoices')->name('invoices.')->middleware('perm:invoices.view')->
 
 // نمای عمومی فاکتور با لینک/QR — بدون نیاز به ورود
 Route::get('/f/{token}', [\App\Http\Controllers\InvoiceController::class, 'publicView'])->name('invoices.public');
+
+/* ================= پذیرش سیاست‌نامه حریم خصوصی (امضای پیامکی) ================= */
+
+Route::middleware('auth')->group(function () {
+    Route::get('/privacy-acceptance', [\App\Http\Controllers\PrivacyAcceptanceController::class, 'show'])->name('privacy.acceptance');
+    Route::post('/privacy-acceptance/otp', [\App\Http\Controllers\PrivacyAcceptanceController::class, 'sendOtp'])->name('privacy.acceptance.otp');
+    Route::post('/privacy-acceptance/verify', [\App\Http\Controllers\PrivacyAcceptanceController::class, 'verify'])->name('privacy.acceptance.verify');
+});
+
+/* ================= گواهی اشتغال به کار (ماده ۱۸۷ ق.کار) ================= */
+
+Route::prefix('certificates')->name('certificates.')->middleware('auth')->group(function () {
+    Route::get('/', [\App\Http\Controllers\EmploymentCertificateController::class, 'index'])->name('index');
+    Route::post('/', [\App\Http\Controllers\EmploymentCertificateController::class, 'store'])->name('store');
+    Route::post('/{certificate}/approve', [\App\Http\Controllers\EmploymentCertificateController::class, 'approve'])->name('approve');
+    Route::post('/{certificate}/reject', [\App\Http\Controllers\EmploymentCertificateController::class, 'reject'])->name('reject');
+    Route::get('/{certificate}/print', [\App\Http\Controllers\EmploymentCertificateController::class, 'printView'])->name('print');
+});
+
+// اصالت‌سنجی عمومی گواهی اشتغال با QR — بدون ورود
+Route::get('/c/{token}', [\App\Http\Controllers\EmploymentCertificateController::class, 'publicView'])->name('certificates.public');
+
+/* ================= بانک شناسه کالا/خدمت (stuffid.tax.gov.ir) ================= */
+
+Route::prefix('stuff-ids')->name('stuffids.')->middleware('perm:invoices.view')->group(function () {
+    Route::get('/search', [\App\Http\Controllers\StuffIdController::class, 'search'])->name('search');
+    Route::post('/refresh', [\App\Http\Controllers\StuffIdController::class, 'refresh'])->middleware('perm:moadian.manage')->name('refresh');
+    Route::post('/import', [\App\Http\Controllers\StuffIdController::class, 'import'])->middleware('perm:moadian.manage')->name('import');
+});
 
 /* ================= سامانه مودیان — صورتحساب الکترونیکی ================= */
 

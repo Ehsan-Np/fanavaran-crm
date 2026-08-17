@@ -3,7 +3,7 @@
 @section('content')
 
 <div class="grid g4" style="margin-bottom:20px">
-  <div class="stat gold"><div class="num" style="font-size:17px">{{ number_format((float)$fund->balance) }}</div><div class="lbl">مانده فعلی (ریال)</div></div>
+  <div class="stat gold"><div class="num" style="font-size:17px">{{ number_format((float)$fund->balance) }}</div><div class="lbl">مانده فعلی (ریال) — {{ \App\Services\Money::toman($fund->balance) }} تومان ({{ \App\Services\Money::tomanWords($fund->balance) }})</div></div>
   <div class="stat"><div class="num" style="font-size:17px">{{ number_format((float)$fund->charges->sum('amount')) }}</div><div class="lbl">جمع شارژها</div></div>
   <div class="stat"><div class="num" style="font-size:17px">{{ number_format((float)$fund->expenses->where('review_status','!=','rejected')->sum('amount')) }}</div><div class="lbl">جمع هزینه‌ها</div></div>
   <div class="stat"><div class="num">{{ $fund->expenses->where('review_status','pending')->count() }}</div><div class="lbl">در انتظار بررسی</div></div>
@@ -88,7 +88,7 @@
             @if($e->vendor)<br><span style="font-size:11px;color:var(--muted)">فروشنده: {{ $e->vendor }} {{ $e->invoice_no ? '| فاکتور '.$e->invoice_no : '' }}</span>@endif
           </td>
           <td>{{ $e->category ?? '—' }}</td>
-          <td class="money"><strong>{{ number_format((float)$e->amount) }}</strong></td>
+          <td class="money"><strong>{{ number_format((float)$e->amount) }}</strong><br><small style="color:#0f766e;font-size:10px">{{ \App\Services\Money::toman($e->amount) }} ت</small></td>
           <td>@if($e->receipt_path)<a class="btn btn-sm btn-outline" href="{{ asset('storage/'.$e->receipt_path) }}" target="_blank">📎</a>@else —@endif</td>
           <td>
             <span class="badge {{ $e->review_status=='approved'?'b-green':($e->review_status=='rejected'?'b-red':'b-gold') }}">{{ \App\Models\PettyCashExpense::statusLabel($e->review_status) }}</span>

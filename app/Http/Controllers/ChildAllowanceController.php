@@ -112,4 +112,72 @@ class ChildAllowanceController extends Controller
             . ' برای اعمال، فیش‌های ماه جاری را محاسبه مجدد کنید.';
         return back()->with('ok', $msg);
     }
+
+    /* ═══════════ ثبت گواهی اشتغال به تحصیل — فرزند پسر بالای ۱۸ سال ═══════════
+     * ماده ۸۶ بند ۲ ق.ت.ا: فرزند بالای ۱۸ سال فقط در صورت «اشتغال منحصر به
+     * تحصیل» (تا پایان تحصیل) مشمول حق اولاد می‌ماند — گواهی تحصیلی معتبر
+     * هر سال تحصیلی باید اخذ، بایگانی و تاریخ اعتبار آن ثبت شود. */
+    public function saveStudentCert(Request $r, PersonnelDependent $child)
+    {
+        $data = $r->validate([
+            'is_student' => 'required|boolean',
+            'student_cert_expire_j' => 'nullable|string|max:10',
+            'student_cert_file' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:8192',
+        ], [], ['student_cert_expire_j' => 'تاریخ اعتبار گواهی', 'student_cert_file' => 'فایل گواهی تحصیلی']);
+
+        $upd = [
+            'is_student' => (bool) $data['is_student'],
+            'student_cert_expire_j' => $data['student_cert_expire_j'] ?? null,
+            'last_id_check_j' => Jalalian::now()->format('Y/m/d'),
+        ];
+        if ($r->hasFile('student_cert_file')) {
+            $upd['student_cert_file'] = $r->file('student_cert_file')->store('dependents', 'public');
+        }
+        $original = $child->getOriginal();
+        $child->update($upd);
+        \App\Services\AuditLogger::updated($child->refresh(), $original);
+
+        return back()->with('ok', $data['is_student']
+            ? "گواهی اشتغال به تحصیل «{$child->full_name}» ثبت شد — حق اولاد تا پایان اعتبار گواهی ادامه می‌یابد (ماده ۸۶ بند ۲). فیش ماه جاری را محاسبه مجدد کنید."
+            : "وضعیت تحصیل «{$child->full_name}» به «غیرمحصل» تغییر کرد — در صورت بالای ۱۸ سال بودن، حق اولاد قطع می‌شود.");
+    }
+
+    /* ═══════════ کسر اضافه‌پرداخت حق اولاد ═══════════
+     * اگر رویداد قطع (ازدواج دختر / پایان تحصیل پسر / ۱۸سالگی) با تاخیر ثبت
+     * شود و ماه‌هایی حق اولاد اضافه پرداخت شده باشد، مبلغ مازاد به‌عنوان
+     * «بدهی» در دفتر بدهی پرسنل ثبت و طبق ماده ۴۴ ق.کار (سقف ¼ مزد)
+     * از فیش‌های بعدی کسر می‌شود. */
+    public function recoverOverpaid(Request $r, PersonnelDependent $child)
+    {
+        $data = $r->validate([
+            'months' => 'required|integer|min:1|max:24',
+            'monthly_amount' => 'required|numeric|min:1',
+            'installment' => 'nullable|numeric|min:0',
+            'note' => 'nullable|string|max:300',
+        ], [], ['months' => 'تعداد ماه اضافه‌پرداخت', 'monthly_amount' => 'مبلغ ماهانه حق اولاد']);
+
+        $total = (int) round($data['months'] * $data['monthly_amount']);
+        $installment = (int) (($data['installment'] ?? 0) ?: $total); // پیش‌فرض: یکجا در فیش بعدی
+
+        $debt = \App\Models\PersonnelDebt::create([
+            'personnel_id' => $child->personnel_id,
+            'kind' => 'advance', // ماهیت: طلب کارفرما — در چرخه کسر ماهانه دفتر بدهی
+            'principal' => $total,
+            'remaining' => $total,
+            'monthly_installment' => $installment,
+            'received_date' => now()->toDateString(),
+            'received_jdate' => Jalalian::now()->format('Y/m/d'),
+            'status' => 'open',
+            'notes' => 'استرداد اضافه‌پرداخت حق اولاد «' . $child->full_name . '» — '
+                . $data['months'] . ' ماه × ' . number_format((float) $data['monthly_amount']) . ' ریال'
+                . ($data['note'] ? ' | ' . $data['note'] : '')
+                . ' | مبنا: ماده ۸۶ ق.ت.ا (پرداخت من غیر حق) + ماده ۴۴ ق.کار (سقف کسر ¼ مزد)',
+        ]);
+        \App\Services\AuditLogger::created($debt);
+
+        return back()->with('ok', 'بدهی استرداد اضافه‌پرداخت حق اولاد به مبلغ ' . number_format($total)
+            . ' ریال (' . \App\Services\Money::toman($total) . ' تومان) برای '
+            . ($child->personnel->full_name ?? '') . ' ثبت شد — با قسط ماهانه '
+            . number_format($installment) . ' ریال از فیش‌های بعدی کسر می‌شود (سقف ¼ مزد، ماده ۴۴ رعایت می‌گردد).');
+    }
 }

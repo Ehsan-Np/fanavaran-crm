@@ -38,11 +38,28 @@
             <div><label>نام راننده</label><input name="driver_name" id="drvName" value="{{ old('driver_name') }}"></div>
             <div><label>تلفن راننده</label><input name="driver_phone" id="drvPhone" value="{{ old('driver_phone') }}"></div>
           </div>
-          <div><label>شماره پلاک</label><input name="vehicle_plate" id="drvPlate" value="{{ old('vehicle_plate') }}"></div>
-          <div><label>مقصد</label><input name="destination" value="{{ old('destination') }}" placeholder="شهر / آدرس تخلیه"></div>
-          <div><label>تحویل‌گیرنده بار</label><input name="receiver_name" value="{{ old('receiver_name') }}"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div><label>شماره پلاک</label><input name="vehicle_plate" id="drvPlate" value="{{ old('vehicle_plate') }}"></div>
+            <div><label>نوع خودرو</label><input name="vehicle_type" value="{{ old('vehicle_type') }}" placeholder="تریلی لبه‌دار"></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div><label>زمان بارگیری</label><input name="load_time" value="{{ old('load_time') }}" placeholder="16:58" style="direction:ltr;text-align:center"></div>
+            <div><label>شماره قبض باسکول</label><input name="weighbridge_no" value="{{ old('weighbridge_no') }}"></div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div><label>شماره بارنامه</label><input name="waybill_no" value="{{ old('waybill_no') }}"></div>
+            <div><label>کرایه قابل پرداخت (ریال)</label><input name="freight_cost" type="number" min="0" value="{{ old('freight_cost') }}"></div>
+          </div>
+          <div><label>ارزش کالا (ریال)</label><input name="goods_value" type="number" min="0" value="{{ old('goods_value') }}"></div>
+          <div><label>مقصد</label><input name="destination" value="{{ old('destination') }}" placeholder="شهر / آدرس تخلیه — خالی = آدرس مشتری"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div><label>تحویل‌گیرنده بار</label><input name="receiver_name" value="{{ old('receiver_name') }}"></div>
+            <div><label>طی سفارش (سفارش‌دهنده)</label><input name="order_by" value="{{ old('order_by') }}" placeholder="آقای دکتر ..."></div>
+          </div>
+          <div><label>تلفن سفارش‌دهنده</label><input name="order_phone" value="{{ old('order_phone') }}" style="direction:ltr;text-align:center"></div>
           <div><label>توضیحات</label><textarea name="description" rows="2">{{ old('description') }}</textarea></div>
-          <button class="btn btn-gold">صدور صورتجلسه (۳ نسخه) ←</button>
+          <button class="btn btn-gold">صدور صورتجلسه (۳ نسخه A4) ←</button>
+          <a href="{{ route('shipments.settings') }}" class="btn btn-sm btn-outline" style="text-align:center">⚙️ تنظیمات اختصاصی سربرگ صورتجلسه</a>
         </div>
       </form>
     </div>
