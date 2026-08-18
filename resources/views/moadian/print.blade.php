@@ -2,6 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>صورتحساب الکترونیکی {{ $inv->inno }}</title>
 <style>
   @page { size: A4; margin: 15mm; }

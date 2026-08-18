@@ -1,0 +1,247 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AppSetting;
+use App\Models\BankPayrollLetter;
+use App\Models\BankPayrollLetterItem;
+use App\Models\Payslip;
+use App\Services\AuditLogger;
+use chillerlan\QRCode\QRCode;
+use chillerlan\QRCode\QROptions;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Morilog\Jalali\Jalalian;
+
+/**
+ * ═══════════════════════════════════════════════════════════════
+ *  نامه بانکی واریز حقوق (v5.6)
+ * ═══════════════════════════════════════════════════════════════
+ *  فرم رسمی «ریاست محترم بانک ...» برای برداشت از حساب شرکت و واریز
+ *  حقوق پرسنل — با ۶ ستون (ردیف/نام/نام پدر/کدملی/شماره حساب/عنوان پرداخت)،
+ *  جمع کل، امضاهای قابل فعال/غیرفعال (منابع انسانی/حسابداری/مدیرعامل+مهر)،
+ *  بارکد اختصاصی هر ماه + نسخه آنلاین عمومی و ثبت پرداخت تکی/گروهی
+ *  که وضعیت فیش حقوقی (paid) را هم همگام می‌کند.
+ */
+class BankPayrollLetterController extends Controller
+{
+    /** کلیدهای تنظیمات پیش‌فرض فرم (قابل شخصی‌سازی، در خود فرم هم قابل بازنویسی) */
+    public const SETTING_KEYS = [
+        'bankletter_bank_name'      => 'نام بانک',
+        'bankletter_bank_branch'    => 'شعبه بانک',
+        'bankletter_requester_name' => 'نام درخواست‌دهنده (صاحب امضای حساب)',
+        'bankletter_account_no'     => 'شماره حساب شرکت (برداشت)',
+    ];
+
+    public function index(Request $r)
+    {
+        $now = Jalalian::now();
+        $letters = BankPayrollLetter::with('items')->orderByDesc('year')->orderByDesc('month')->paginate(24);
+
+        $defaults = [];
+        foreach (self::SETTING_KEYS as $k => $label) $defaults[$k] = (string) AppSetting::get($k, '');
+
+        return view('bankletter.index', [
+            'letters' => $letters,
+            'defaults' => $defaults,
+            'year' => (int) $r->input('year', $now->getYear()),
+            'month' => (int) $r->input('month', max(1, $now->getMonth() - 1)),
+        ]);
+    }
+
+    /** ساخت نامه یک ماه از روی فیش‌های حقوقی همان ماه */
+    public function store(Request $r)
+    {
+        $data = $r->validate([
+            'year' => 'required|integer|min:1390|max:1450',
+            'month' => 'required|integer|min:1|max:12',
+            'pay_jdate' => 'nullable|string|max:12',
+            'bank_name' => 'required|string|max:120',
+            'bank_branch' => 'nullable|string|max:120',
+            'requester_name' => 'required|string|max:150',
+            'account_no' => 'required|string|max:40',
+            'pay_title' => 'nullable|string|max:120',
+        ], [], ['bank_name' => 'نام بانک', 'requester_name' => 'نام درخواست‌دهنده', 'account_no' => 'شماره حساب']);
+
+        $exists = BankPayrollLetter::where('year', $data['year'])->where('month', $data['month'])->first();
+        if ($exists) {
+            return redirect()->route('bankletter.show', $exists)
+                ->with('err', 'برای این ماه قبلاً نامه بانکی صادر شده است (هر ماه یک نامه و یک بارکد اختصاصی دارد).');
+        }
+
+        $slips = Payslip::with('personnel')
+            ->where('year', $data['year'])->where('month', $data['month'])
+            ->whereIn('status', ['final', 'paid'])
+            ->get()
+            ->filter(fn ($s) => $s->personnel)
+            ->sortBy(fn ($s) => (int) $s->personnel->code)
+            ->values();
+
+        if ($slips->isEmpty()) {
+            return back()->with('err', 'برای این ماه فیش حقوقی نهایی‌شده وجود ندارد — ابتدا حقوق ماه را از بخش «حقوق و دستمزد» محاسبه و نهایی کنید.');
+        }
+
+        $monthName = Payslip::monthName((int) $data['month']);
+        $letter = BankPayrollLetter::create([
+            'letter_no' => BankPayrollLetter::nextNumber(),
+            'year' => $data['year'], 'month' => $data['month'],
+            'jdate' => Jalalian::now()->format('Y/m/d'),
+            'pay_jdate' => $data['pay_jdate'] ?: Jalalian::now()->format('Y/m/d'),
+            'bank_name' => $data['bank_name'],
+            'bank_branch' => $data['bank_branch'] ?? '',
+            'requester_name' => $data['requester_name'],
+            'account_no' => $data['account_no'],
+            'pay_title' => $data['pay_title'] ?: "حقوق {$monthName} ماه {$data['year']}",
+            'token' => Str::random(48),
+            'created_by' => $r->user()?->id,
+        ]);
+
+        foreach ($slips as $s) {
+            $p = $s->personnel;
+            BankPayrollLetterItem::create([
+                'letter_id' => $letter->id,
+                'personnel_id' => $p->id,
+                'payslip_id' => $s->id,
+                'full_name' => $p->full_name,
+                'father_name' => $p->father_name,
+                'national_code' => $p->national_code,
+                'bank_account' => $p->bank_account ?: $p->iban,
+                'amount' => (int) $s->net_pay,
+                'paid' => $s->status === 'paid',
+            ]);
+        }
+
+        // تنظیمات ماندگار برای دفعات بعد
+        AppSetting::set('bankletter_bank_name', $data['bank_name']);
+        AppSetting::set('bankletter_bank_branch', $data['bank_branch'] ?? '');
+        AppSetting::set('bankletter_requester_name', $data['requester_name']);
+        AppSetting::set('bankletter_account_no', $data['account_no']);
+
+        AuditLogger::created($letter);
+        return redirect()->route('bankletter.show', $letter)
+            ->with('ok', "نامه بانکی {$letter->letter_no} با {$slips->count()} پرسنل صادر شد — بارکد اختصاصی این ماه ساخته شد.");
+    }
+
+    public function show(BankPayrollLetter $letter)
+    {
+        return view('bankletter.show', [
+            'letter' => $letter->load('items.personnel'),
+        ]);
+    }
+
+    /** ویرایش سربرگ نامه (بانک/شعبه/درخواست‌دهنده/حساب/تاریخ/امضاها) */
+    public function update(Request $r, BankPayrollLetter $letter)
+    {
+        $data = $r->validate([
+            'pay_jdate' => 'nullable|string|max:12',
+            'bank_name' => 'required|string|max:120',
+            'bank_branch' => 'nullable|string|max:120',
+            'requester_name' => 'required|string|max:150',
+            'account_no' => 'required|string|max:40',
+            'pay_title' => 'required|string|max:120',
+            'show_sign_hr' => 'nullable|boolean',
+            'show_sign_accounting' => 'nullable|boolean',
+            'show_sign_ceo' => 'nullable|boolean',
+        ]);
+        $data['show_sign_hr'] = (bool) $r->input('show_sign_hr');
+        $data['show_sign_accounting'] = (bool) $r->input('show_sign_accounting');
+        $data['show_sign_ceo'] = (bool) $r->input('show_sign_ceo');
+
+        $original = $letter->getOriginal();
+        $letter->fill($data)->save();
+        AuditLogger::updated($letter, $original);
+        return back()->with('ok', 'مشخصات نامه بانکی به‌روزرسانی شد.');
+    }
+
+    /** ثبت پرداخت تکی: «حقوق پرداخت شد» برای یک نفر + همگام‌سازی فیش */
+    public function payItem(Request $r, BankPayrollLetterItem $item)
+    {
+        $this->markPaid($item, $r->user()?->id, !$item->paid);
+        $this->refreshLetterStatus($item->letter);
+        return back()->with('ok', $item->paid
+            ? "پرداخت حقوق «{$item->full_name}» ثبت شد و وضعیت فیش حقوقی به «پرداخت‌شده» تغییر کرد."
+            : "پرداخت «{$item->full_name}» لغو شد (فیش به حالت نهایی برگشت).");
+    }
+
+    /** ثبت پرداخت گروهی: همه ردیف‌های پرداخت‌نشده یکجا */
+    public function payAll(Request $r, BankPayrollLetter $letter)
+    {
+        $n = 0;
+        foreach ($letter->items()->where('paid', false)->get() as $item) {
+            $this->markPaid($item, $r->user()?->id, true);
+            $n++;
+        }
+        $this->refreshLetterStatus($letter);
+        return back()->with('ok', $n
+            ? "پرداخت گروهی ثبت شد — {$n} نفر به «پرداخت‌شده» تغییر کرد و فیش‌های حقوقی همگام شدند."
+            : 'همه ردیف‌ها قبلاً پرداخت شده‌اند.');
+    }
+
+    /** علامت ارائه‌شده به بانک */
+    public function markSent(BankPayrollLetter $letter)
+    {
+        $letter->update(['status' => $letter->status === 'draft' ? 'sent' : $letter->status]);
+        return back()->with('ok', 'نامه به وضعیت «ارائه‌شده به بانک» تغییر کرد.');
+    }
+
+    public function destroy(BankPayrollLetter $letter)
+    {
+        AuditLogger::deleted($letter);
+        $letter->delete();
+        return redirect()->route('bankletter.index')->with('ok', 'نامه بانکی حذف شد (فیش‌های حقوقی دست‌نخورده ماندند).');
+    }
+
+    /** چاپ فرم رسمی A4 */
+    public function printView(BankPayrollLetter $letter)
+    {
+        return view('bankletter.print', [
+            'letter' => $letter->load('items'),
+            'qr' => $this->qrDataUri($letter),
+            'public' => false,
+        ]);
+    }
+
+    /** نسخه آنلاین عمومی با اسکن بارکد — بدون لاگین، عین فرم چاپی */
+    public function publicView(string $token)
+    {
+        $letter = BankPayrollLetter::where('token', $token)->firstOrFail();
+        return view('bankletter.print', [
+            'letter' => $letter->load('items'),
+            'qr' => $this->qrDataUri($letter),
+            'public' => true,
+        ]);
+    }
+
+    /* ---------------- helpers ---------------- */
+
+    private function markPaid(BankPayrollLetterItem $item, ?int $userId, bool $paid): void
+    {
+        $item->update([
+            'paid' => $paid,
+            'paid_at' => $paid ? now() : null,
+            'paid_jdt' => $paid ? Jalalian::now()->format('Y/m/d H:i') : null,
+            'paid_by' => $paid ? $userId : null,
+        ]);
+        // همگام‌سازی وضعیت فیش حقوقی (ثبت تسویه حقوق)
+        if ($item->payslip_id && ($slip = Payslip::find($item->payslip_id))) {
+            $slip->update(['status' => $paid ? 'paid' : 'final']);
+        }
+    }
+
+    private function refreshLetterStatus(BankPayrollLetter $letter): void
+    {
+        $letter->refresh()->load('items');
+        if ($letter->items->count() && $letter->items->every(fn ($i) => $i->paid)) {
+            $letter->update(['status' => 'paid']);
+        } elseif ($letter->status === 'paid') {
+            $letter->update(['status' => 'sent']);
+        }
+    }
+
+    private function qrDataUri(BankPayrollLetter $letter): string
+    {
+        $url = route('bankletter.public', $letter->token);
+        $options = new QROptions(['outputBase64' => true, 'scale' => 4, 'quietzoneSize' => 1]);
+        return (new QRCode($options))->render($url);
+    }
+}

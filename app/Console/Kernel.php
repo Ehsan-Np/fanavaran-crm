@@ -14,6 +14,11 @@ class Kernel extends ConsoleKernel
     {
         // یادآوری ۶ماهه کنترل وضعیت تاهل فرزندان دختر (حق اولاد — ماده ۸۶)
         $schedule->command('payroll:child-allowance-reminders')->dailyAt('09:00');
+
+        // بروزرسانی خودکار بانک پروکسی تلگرام/واتساپ از مخازن گیت‌هاب (v5.6)
+        // در پس‌زمینه اجرا می‌شود و مسیر کاربر را کند نمی‌کند
+        $schedule->call(fn () => \App\Services\ProxyFetchService::refresh(true))
+            ->everySixHours()->name('proxy-bank-refresh')->withoutOverlapping();
     }
 
     /**

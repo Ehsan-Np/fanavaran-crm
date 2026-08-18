@@ -100,6 +100,7 @@ Route::prefix('payroll')->name('payroll.')->middleware('perm:payroll.view')->gro
     Route::get('/legal-reports', [\App\Http\Controllers\LegalReportController::class, 'index'])->name('legal');
     Route::post('/legal-reports/year-end-leave', [PayrollController::class, 'yearEndLeavePayout'])->name('legal.year-end-leave');
     Route::get('/legal-reports/insurance-disk', [\App\Http\Controllers\LegalReportController::class, 'downloadInsuranceDisk'])->name('legal.insurance-disk');
+    Route::get('/legal-reports/insurance-print', [\App\Http\Controllers\LegalReportController::class, 'printInsuranceList'])->name('legal.insurance-print');
     Route::get('/legal-reports/tax-excel', [\App\Http\Controllers\LegalReportController::class, 'downloadTaxExcel'])->name('legal.tax-excel');
     Route::post('/legal-reports/workshop-code', [\App\Http\Controllers\LegalReportController::class, 'saveWorkshopCode'])->name('legal.workshop-code');
     /* --- کنترل قانونی حق اولاد (ماده ۸۶ تامین اجتماعی) --- */
@@ -589,6 +590,32 @@ Route::prefix('moadian')->name('moadian.')->middleware('perm:moadian.view')->gro
 
 // نسخه آنلاین صورتجلسه حمل با اسکن QR — بدون نیاز به ورود
 Route::get('/s/{token}', [\App\Http\Controllers\ShipmentController::class, 'publicView'])->name('shipments.public');
+
+/* ================= نامه بانکی واریز حقوق (v5.6) ================= */
+
+Route::prefix('bank-letters')->name('bankletter.')->middleware('perm:payroll.view')->group(function () {
+    Route::get('/', [\App\Http\Controllers\BankPayrollLetterController::class, 'index'])->name('index');
+    Route::post('/', [\App\Http\Controllers\BankPayrollLetterController::class, 'store'])->middleware('perm:payroll.manage')->name('store');
+    Route::get('/{letter}', [\App\Http\Controllers\BankPayrollLetterController::class, 'show'])->name('show');
+    Route::put('/{letter}', [\App\Http\Controllers\BankPayrollLetterController::class, 'update'])->middleware('perm:payroll.manage')->name('update');
+    Route::delete('/{letter}', [\App\Http\Controllers\BankPayrollLetterController::class, 'destroy'])->middleware('perm:payroll.manage')->name('destroy');
+    Route::get('/{letter}/print', [\App\Http\Controllers\BankPayrollLetterController::class, 'printView'])->name('print');
+    Route::post('/{letter}/sent', [\App\Http\Controllers\BankPayrollLetterController::class, 'markSent'])->middleware('perm:payroll.manage')->name('sent');
+    Route::post('/{letter}/pay-all', [\App\Http\Controllers\BankPayrollLetterController::class, 'payAll'])->middleware('perm:payroll.manage')->name('pay-all');
+    Route::post('/items/{item}/pay', [\App\Http\Controllers\BankPayrollLetterController::class, 'payItem'])->middleware('perm:payroll.manage')->name('pay-item');
+});
+
+// نسخه آنلاین عمومی نامه بانکی با اسکن بارکد اختصاصی ماه — بدون لاگین
+Route::get('/b/{token}', [\App\Http\Controllers\BankPayrollLetterController::class, 'publicView'])->name('bankletter.public');
+
+/* ================= مرکز پیام‌رسان‌ها + بانک پروکسی (v5.6) ================= */
+
+Route::prefix('messengers')->name('messengers.')->middleware('auth')->group(function () {
+    Route::get('/', [\App\Http\Controllers\MessengerHubController::class, 'index'])->name('index');
+    Route::post('/refresh-proxies', [\App\Http\Controllers\MessengerHubController::class, 'refreshProxies'])->name('refresh-proxies');
+    Route::post('/sources', [\App\Http\Controllers\MessengerHubController::class, 'saveSources'])->middleware('perm:system.manage')->name('save-sources');
+    Route::get('/proxies.json', [\App\Http\Controllers\MessengerHubController::class, 'proxiesJson'])->name('proxies-json');
+});
 
 // فرم عمومی درخواست همکاری (استخدام) — بدون نیاز به ورود
 Route::get('/jobs/{position}', [\App\Http\Controllers\RecruitmentController::class, 'publicForm'])->name('jobs.public');

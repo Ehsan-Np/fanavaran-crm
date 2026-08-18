@@ -86,6 +86,7 @@
     </table>
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
       <a class="btn btn-gold" href="{{ route('payroll.legal.insurance-disk', ['year'=>$year,'month'=>$month]) }}">⬇ دانلود فایل دیسکت لیست بیمه (DSKKAR + DSKWOR)</a>
+      <a class="btn btn-primary" href="{{ route('payroll.legal.insurance-print', ['year'=>$year,'month'=>$month]) }}" target="_blank">🖨 چاپ فرم رسمی لیست بیمه (ماده ۳۹ ق.ت.ا)</a>
       <a class="btn btn-outline" href="{{ route('payroll.legal.tax-excel', ['year'=>$year,'month'=>$month]) }}">⬇ دانلود اکسل فهرست مالیات حقوق</a>
     </div>
     @else

@@ -162,6 +162,12 @@
     .grid.g4, .g4 { grid-template-columns: repeat(2, 1fr) !important; } /* آمار: ۲ در ردیف */
     .frm { grid-template-columns: 1fr !important; }
 
+    /* (v5.6) پوشش کامل: هر گرید ستون-ثابت px (مثل 380px 1fr یا 1fr 400px)
+       در تبلت/موبایل تک‌ستونه می‌شود — بدون دست‌زدن به گریدهای auto-fill */
+    div[style*="px 1fr"], div[style*="1fr 300px"], div[style*="1fr 320px"],
+    div[style*="1fr 340px"], div[style*="1fr 360px"], div[style*="1fr 380px"],
+    div[style*="1fr 400px"], div[style*="1fr 420px"] { grid-template-columns: 1fr !important; }
+
     .card { border-radius: 10px; margin-bottom: 14px; }
     .card-h { padding: 12px 14px; font-size: 13.5px; flex-wrap: wrap; gap: 8px; }
     .card-b { padding: 13px; }
@@ -183,12 +189,21 @@
 
     th, td { padding: 10px 10px; font-size: 12.5px; }
 
+    /* (v5.6) هر جدول داخل بدنه کارت: اسکرول افقی نرم به‌جای بیرون‌زدگی از صفحه */
+    .card-b { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .card-b > table { min-width: max-content; }
+
     .stat { padding: 13px; }
     .stat .num { font-size: 21px; }
     .stat .lbl { font-size: 11px; }
 
     .alert { font-size: 13px; padding: 11px 13px; }
     .badge { font-size: 11px; }
+
+    /* (v5.6) هر عنصر با width ثابت inline (مودال/کارت/ورودی) در موبایل از صفحه بیرون نمی‌زند */
+    .card[style*="width:"], form[style*="width:"], div[style*="max-width:"] > .card { max-width: 100% !important; }
+    input[style*="width:"], select[style*="width:"] { max-width: 100%; }
+    img { max-width: 100%; height: auto; }
   }
 
   /* ═══════════════════ RESPONSIVE — موبایل کوچک ═══════════════════ */
@@ -287,6 +302,7 @@
             ['payroll.settings', 'payroll.settings', '⚙️ تنظیمات حقوق', 'payroll.manage'],
             ['payroll.child-allowance', 'payroll.child-allowance', '👶 کنترل حق اولاد (ماده ۸۶)', 'payroll.view'],
             ['payroll.legal', 'payroll.legal', '🏛 گزارش‌های قانونی (بیمه/مالیات)', 'payroll.view'],
+            ['bankletter.index', 'bankletter.*', '🏦 نامه بانکی واریز حقوق', 'payroll.view'],
             ['payroll.integrity', 'payroll.integrity', '🛡 سلامت مالی (یکپارچگی)', 'payroll.view'],
             ['eydi.index', 'eydi.*', '🎁 عیدی و حق سنوات', 'payroll.view'],
             ['seniority.index', 'seniority.*', '💼 سنوات (سوابق بیمه)', 'payroll.view'],
@@ -340,6 +356,7 @@
             ['warehouse.transactions', 'warehouse.transactions', '📑 کاردکس انبار', 'warehouse.view'],
           ]],
           ['id' => 'notif', 'icon' => '📨', 'title' => 'اطلاع‌رسانی', 'items' => [
+            ['messengers.index', 'messengers.*', '🌐 پیام‌رسان‌ها (وب + پروکسی)', null],
             ['notifications.compose', 'notifications.compose', '📨 ارسال پیام', 'notifications.send'],
             ['notifications.log', 'notifications.log', '📊 گزارش ارسال‌ها', 'notifications.send'],
             ['notifications.bots', 'notifications.bots', '🤖 عضویت ربات‌ها', 'notifications.manage'],

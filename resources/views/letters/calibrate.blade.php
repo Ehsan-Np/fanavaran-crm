@@ -2,6 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>کالیبراسیون سربرگ: {{ $lh->name }}</title>
 <style>
   @page { size: {{ $lh->paper_size === 'A5' ? '148mm 210mm' : '210mm 297mm' }}; margin: 0; }

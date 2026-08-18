@@ -66,6 +66,20 @@ class LegalReportController extends Controller
         ]);
     }
 
+    /**
+     * (v5.6) فرم چاپی رسمی لیست بیمه — «صورت دستمزد و حقوق و مزایا» ماده ۳۹ ق.ت.ا
+     * A4 افقی چندبرگی با مشخصات کارگاه در همه برگ‌ها + خلاصه حق بیمه + امضاها
+     */
+    public function printInsuranceList(Request $r)
+    {
+        $year = (int) $r->input('year', Jalalian::now()->getYear());
+        $month = (int) $r->input('month', max(1, Jalalian::now()->getMonth() - 1));
+        return view('payroll.insurance-list-print', [
+            'year' => $year, 'month' => $month,
+            'insurance' => InsuranceListService::build($year, $month),
+        ]);
+    }
+
     /** دانلود فایل‌های دیسکت لیست بیمه (DSKKAR/DSKWOR) به‌صورت ZIP */
     public function downloadInsuranceDisk(Request $r)
     {
