@@ -333,6 +333,7 @@
             ['fisherfinance.monthly', 'fisherfinance.monthly', '📊 بستانکاری ماهانه', 'fisherfinance.view'],
           ]],
           ['id' => 'biz', 'icon' => '🛒', 'title' => 'بازرگانی و فروش', 'items' => [
+            ['ntsw.index', 'ntsw.*', '🌐 سامانه جامع تجارت (NTSW)', 'commerce.view'],
             ['customers.index', 'customers.*', '🛒 مشتریان', 'commerce.view'],
             ['shipments.index', 'shipments.*', '🚚 صورتجلسات حمل', 'commerce.view'],
             ['companies.index', 'companies.*', '🏢 شرکت‌های همکار', 'commerce.view'],

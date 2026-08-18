@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ویژگی‌های کامل سامانه CRM فن آوران دریا — نسخه ۵.۷</title>
+<title>ویژگی‌های کامل سامانه CRM فن آوران دریا — نسخه ۵.۸</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; font-family:Vazirmatn,Tahoma,sans-serif; }
   body { background:#f1f5f9; color:#1e293b; line-height:2.1; padding:24px 12px; }
@@ -21,7 +21,7 @@
 <div class="wrap">
   <div class="head">
     <h1>سامانه CRM جامع شرکت فن آوران دریا</h1>
-    <p>نسخه ۵.۷ — تمام‌شمسی | فارسی RTL | نصب روی هاست اشتراکی ایرانی | بدون CDN خارجی</p>
+    <p>نسخه ۵.۸ — تمام‌شمسی | فارسی RTL | نصب روی هاست اشتراکی ایرانی | بدون CDN خارجی</p>
   </div>
 
   <div class="card">
@@ -99,7 +99,7 @@
   </div>
 
   <div class="card" style="text-align:center;color:#64748b;font-size:12px">
-    سامانه CRM فن آوران دریا — نسخه ۵.۷ | Laravel 10 + PHP 8.1+ | SQLite/MySQL | تمام‌شمسی
+    سامانه CRM فن آوران دریا — نسخه ۵.۸ | Laravel 10 + PHP 8.1+ | SQLite/MySQL | تمام‌شمسی
   </div>
 </div>
 
@@ -148,12 +148,22 @@
 </div>
 
 <div class="card" style="background:#fff;border-radius:12px;padding:20px 24px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
-  <h2 style="color:#1e3a5f;font-size:16px;border-bottom:2px solid #c9a227;padding-bottom:6px;margin-bottom:10px">🆕 نسخه ۵.۷ — امنیت، سرعت، دیتابیس واحد، تنظیمات پیشرفته</h2>
+  <h2 style="color:#1e3a5f;font-size:16px;border-bottom:2px solid #c9a227;padding-bottom:6px;margin-bottom:10px">🆕 نسخه ۵.۸ — امنیت، سرعت، دیتابیس واحد، تنظیمات پیشرفته</h2>
   <ul style="padding-right:22px;font-size:13.5px;line-height:2.1">
     <li><strong>ممیزی امنیتی:</strong> رفع ۳ حفره دسترسی (مالی صیادان، سایت‌های GPS، تسک‌ها)؛ تسک‌ها مالکیت‌محور شدند؛ مدیریت اعضای گروه چت فقط توسط مالک/ادمین گروه؛ هدرهای امنیتی سراسری (ضد Clickjacking و MIME-sniffing).</li>
     <li><strong>شتاب بارگذاری:</strong> کش یک‌کوئری‌ای تنظیمات (صفحات چاپ از ~۲۰ کوئری به ۲)، کش config/view خودکار پس از نصب، gzip + کش مرورگر برای فایل‌های ایستا، ۷ ایندکس دیتابیس جدید.</li>
     <li><strong>دیتابیس واحد:</strong> ۱۱ فایل مایگریشن در یک فایل ادغام شد — نصب تازه و ارتقاء از نسخه‌های قبلی هر دو خودکار و بدون خطا.</li>
     <li><strong>تنظیمات پیشرفته:</strong> امنیت ورود (آستانه/مدت قفل، مدت نشست، حداقل رمز)، سقف آپلود، نگهداری داده، روشن/خاموش ۵ ماژول، اعلان قفل حساب به مدیران — همه متصل به رفتار واقعی سامانه.</li>
+  </ul>
+</div>
+
+<div class="card" style="background:#fff;border-radius:12px;padding:20px 24px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#1e3a5f;font-size:16px;border-bottom:2px solid #c9a227;padding-bottom:6px;margin-bottom:10px">🆕 نسخه ۵.۸ — ماژول سامانه جامع تجارت (NTSW)</h2>
+  <ul style="padding-right:22px;font-size:13.5px;line-height:2.1">
+    <li><strong>پرونده‌های تجارت خارجی:</strong> ثبت سفارش واردات و پرونده صادرات با گردش کار ۸ مرحله‌ای رسمی ntsw.ir + نوار پیشرفت + ابطال.</li>
+    <li><strong>چهار دفتر داخل هر پرونده:</strong> اقلام کالا (HS + شناسه ۱۳ رقمی)، مجوزهای سازمان‌های همجوار (با پیشنهاد مجوزهای متداول شیلات)، عملیات ارزی (نیما/بانکی/اشخاص/ارز صادراتی)، عملیات گمرکی (کوتاژ تا ترخیص با پیشروی خودکار مرحله).</li>
+    <li><strong>هشدار انقضا:</strong> ثبت سفارش‌های با کمتر از ۳۰ روز اعتبار به‌صورت قرمز هشدار داده می‌شوند + ثبت تمدیدها.</li>
+    <li><strong>مرکز زیرسامانه‌ها:</strong> دسترسی مستقیم به ۸ سامانه رسمی (NTSW، شناسه کالا، انبارها، EPL گمرک، نیما، کارت بازرگانی...) با راهنمای کاربرد.</li>
   </ul>
 </div>
 </body>

@@ -614,6 +614,27 @@ Route::prefix('bank-letters')->name('bankletter.')->middleware('perm:payroll.vie
 // نسخه آنلاین عمومی نامه بانکی با اسکن بارکد اختصاصی ماه — بدون لاگین
 Route::get('/b/{token}', [\App\Http\Controllers\BankPayrollLetterController::class, 'publicView'])->name('bankletter.public');
 
+/* ================= سامانه جامع تجارت — NTSW (v5.8) ================= */
+
+Route::prefix('ntsw')->name('ntsw.')->middleware('perm:commerce.view')->group(function () {
+    Route::get('/', [\App\Http\Controllers\NtswController::class, 'index'])->name('index');
+    Route::post('/', [\App\Http\Controllers\NtswController::class, 'store'])->name('store');
+    Route::get('/{order}', [\App\Http\Controllers\NtswController::class, 'show'])->name('show');
+    Route::put('/{order}', [\App\Http\Controllers\NtswController::class, 'update'])->name('update');
+    Route::delete('/{order}', [\App\Http\Controllers\NtswController::class, 'destroy'])->name('destroy');
+    Route::post('/{order}/status', [\App\Http\Controllers\NtswController::class, 'setStatus'])->name('status');
+    Route::post('/{order}/extend', [\App\Http\Controllers\NtswController::class, 'extend'])->name('extend');
+    Route::post('/{order}/items', [\App\Http\Controllers\NtswController::class, 'addItem'])->name('items.add');
+    Route::delete('/{order}/items/{item}', [\App\Http\Controllers\NtswController::class, 'removeItem'])->name('items.remove');
+    Route::post('/{order}/licenses', [\App\Http\Controllers\NtswController::class, 'addLicense'])->name('licenses.add');
+    Route::put('/{order}/licenses/{license}', [\App\Http\Controllers\NtswController::class, 'updateLicense'])->name('licenses.update');
+    Route::delete('/{order}/licenses/{license}', [\App\Http\Controllers\NtswController::class, 'removeLicense'])->name('licenses.remove');
+    Route::post('/{order}/currency', [\App\Http\Controllers\NtswController::class, 'addCurrencyOp'])->name('currency.add');
+    Route::delete('/{order}/currency/{op}', [\App\Http\Controllers\NtswController::class, 'removeCurrencyOp'])->name('currency.remove');
+    Route::post('/{order}/customs', [\App\Http\Controllers\NtswController::class, 'addCustomsOp'])->name('customs.add');
+    Route::delete('/{order}/customs/{op}', [\App\Http\Controllers\NtswController::class, 'removeCustomsOp'])->name('customs.remove');
+});
+
 /* ================= مرکز پیام‌رسان‌ها + بانک پروکسی (v5.6) ================= */
 
 Route::prefix('messengers')->name('messengers.')->middleware(['auth', 'module:messengers'])->group(function () {

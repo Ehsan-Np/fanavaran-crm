@@ -48,6 +48,7 @@ class DemoFullSeeder extends Seeder
         $this->gpsCheckins();
         $this->chatConversations();
         $this->customersAndShipments();
+        $this->ntswOrders();
 
         $this->command?->info('✓ DemoFullSeeder — دیتای کامل تست همه بخش‌ها ساخته شد.');
     }
@@ -566,5 +567,46 @@ class DemoFullSeeder extends Seeder
             ]);
             $s->update(['hash' => $s->computeHash()]);
         }
+    }
+
+    /* ═══ سامانه جامع تجارت (v5.8): ۲ پرونده دمو با چرخه کامل ═══ */
+    private function ntswOrders(): void
+    {
+        if (\App\Models\NtswOrder::count() > 0) return; // idempotent
+
+        // پرونده ۱: واردات آنزیم خوراک — چرخه کامل تا ترخیص
+        $o1 = \App\Models\NtswOrder::create([
+            'file_no' => \App\Models\NtswOrder::nextFileNo(), 'kind' => 'import',
+            'order_no' => '14051234', 'status' => 'cleared',
+            'goods_summary' => 'آنزیم و مکمل خوراک آبزیان — ۲۰ تن', 'hs_code' => '23099090',
+            'origin_country' => 'امارات متحده عربی', 'currency' => 'EUR', 'total_value' => 30000,
+            'currency_source' => 'nima', 'operating_bank' => 'بانک ملی ایران',
+            'target_customs' => 'شهید رجایی', 'register_jdate' => $this->jy . '/03/10',
+            'expire_jdate' => $this->jy . '/09/10', 'created_by' => 1,
+        ]);
+        \App\Models\NtswOrderItem::create(['order_id' => $o1->id, 'title' => 'آنزیم فیتاز خوراک آبزیان',
+            'hs_code' => '23099090', 'qty' => 20, 'unit' => 'تن', 'unit_price' => 1500, 'total_price' => 30000]);
+        \App\Models\NtswLicense::create(['order_id' => $o1->id, 'title' => 'مجوز دامپزشکی (IVO)',
+            'authority' => 'سازمان دامپزشکی کشور', 'number' => 'IVO-99812', 'issue_jdate' => $this->jy . '/03/25', 'status' => 'issued']);
+        \App\Models\NtswCurrencyOp::create(['order_id' => $o1->id, 'kind' => 'allocation', 'amount' => 30000,
+            'currency' => 'EUR', 'rate' => 680000, 'bank' => 'بانک ملی ایران', 'ref_no' => 'AL-99120', 'jdate' => $this->jy . '/04/08', 'status' => 'done']);
+        \App\Models\NtswCustomsOp::create(['order_id' => $o1->id, 'cottage_no' => '1405678',
+            'customs_name' => 'شهید رجایی', 'declare_jdate' => $this->jy . '/05/02', 'status' => 'cleared', 'duties_amount' => 1250000000]);
+
+        // پرونده ۲: صادرات پودر ماهی — در مرحله مجوز، با مهلت نزدیک (تست هشدار انقضا)
+        $near = Jalalian::now()->addDays(15)->format('Y/m/d');
+        $o2 = \App\Models\NtswOrder::create([
+            'file_no' => \App\Models\NtswOrder::nextFileNo(), 'kind' => 'export', 'status' => 'licensing',
+            'goods_summary' => 'پودر ماهی ۶۵٪ پروتئین — ۵۰ تن (صادرات به عمان)', 'hs_code' => '23012000',
+            'origin_country' => 'عمان', 'currency' => 'USD', 'total_value' => 77500,
+            'currency_source' => 'export_revenue', 'target_customs' => 'شهید باهنر',
+            'register_jdate' => Jalalian::now()->subDays(20)->format('Y/m/d'), 'expire_jdate' => $near, 'created_by' => 1,
+        ]);
+        \App\Models\NtswOrderItem::create(['order_id' => $o2->id, 'title' => 'پودر ماهی ۶۵٪ پروتئین',
+            'hs_code' => '23012000', 'qty' => 50, 'unit' => 'تن', 'unit_price' => 1550, 'total_price' => 77500]);
+        \App\Models\NtswLicense::create(['order_id' => $o2->id, 'title' => 'گواهی بهداشتی صادراتی (Health Cert.)',
+            'authority' => 'سازمان دامپزشکی کشور', 'status' => 'pending']);
+        \App\Models\NtswLicense::create(['order_id' => $o2->id, 'title' => 'گواهی استاندارد (ISIRI)',
+            'authority' => 'سازمان ملی استاندارد', 'status' => 'issued', 'number' => 'STD-77120']);
     }
 }

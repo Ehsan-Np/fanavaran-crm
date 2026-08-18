@@ -37,11 +37,16 @@ return new class extends Migration
         'V56BankPayrollLetters' => '2027_08_08_000330_v56_bank_payroll_letters',
     ];
 
-    /** آیا مایگریشن قدیمی این بخش قبلاً اجرا شده است؟ */
+    /** نام فایل‌های unified نسخه‌های قبلی — اگر ثبت شده باشند یعنی همه بخش‌های آن نسخه اجرا شده‌اند */
+    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema'];
+
+    /** آیا این بخش قبلاً (به هر شکلی) اجرا شده است؟ */
     private function legacyRan(string $section): bool
     {
         try {
-            return DB::table('migrations')->where('migration', self::LEGACY[$section])->exists();
+            if (DB::table('migrations')->where('migration', self::LEGACY[$section])->exists()) return true;
+            // نصب‌شده با فایل unified قبلی (v5.7): همه بخش‌های آن نسخه اجرا شده‌اند
+            return DB::table('migrations')->whereIn('migration', self::PRIOR_UNIFIED)->exists();
         } catch (\Throwable) {
             return false;
         }
@@ -60,7 +65,109 @@ return new class extends Migration
         if (!$this->legacyRan('V52SignedScanAttachments')) $this->upV52SignedScanAttachments();
         if (!$this->legacyRan('V55LetterViewsAndSigns')) $this->upV55LetterViewsAndSigns();
         if (!$this->legacyRan('V56BankPayrollLetters')) $this->upV56BankPayrollLetters();
+        $this->upNtswTradeModule();    // 🌐 ماژول سامانه جامع تجارت v5.8 (گارد hasTable — همیشه امن)
         $this->upPerformanceIndexes(); // ⚡ ایندکس‌های کارایی v5.7 (همیشه — idempotent)
+    }
+
+    /* ═══════════ v58 — ماژول سامانه جامع تجارت (NTSW) ═══════════ */
+    private function upNtswTradeModule(): void
+    {
+        // پرونده‌های ثبت سفارش / صادرات — گردش کار کامل NTSW
+        if (!Schema::hasTable('ntsw_orders')) {
+            Schema::create('ntsw_orders', function (Blueprint $t) {
+                $t->id();
+                $t->string('file_no', 30)->unique();          // شماره پرونده داخلی: NT-1405-0001
+                $t->string('order_no', 20)->nullable();       // شماره ۸ رقمی ثبت سفارش NTSW
+                $t->string('kind', 10)->default('import');    // import | export
+                // گردش کار: draft→submitted→licensing→approved→currency→customs→cleared→closed | canceled
+                $t->string('status', 20)->default('draft');
+                $t->string('goods_summary', 300);             // شرح کلی کالا
+                $t->string('hs_code', 12)->nullable();        // کد تعرفه اصلی
+                $t->string('origin_country', 80)->nullable(); // کشور مبدا/مقصد
+                $t->string('currency', 10)->default('EUR');
+                $t->decimal('total_value', 18, 2)->default(0); // ارزش ارزی
+                $t->string('currency_source', 20)->nullable(); // nima|bank|personal|export_revenue
+                $t->string('operating_bank', 120)->nullable(); // بانک عامل
+                $t->string('target_customs', 120)->nullable(); // گمرک مقصد/مبدا
+                $t->string('register_jdate', 10)->nullable();  // تاریخ ثبت سفارش
+                $t->string('expire_jdate', 10)->nullable();    // انقضای اعتبار ثبت سفارش
+                $t->unsignedTinyInteger('extensions')->default(0); // دفعات تمدید
+                $t->text('notes')->nullable();
+                $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+                $t->timestamps();
+                $t->index(['kind', 'status']);
+            });
+        }
+
+        // اقلام پرونده (اتصال به بانک شناسه کالای ۱۳ رقمی موجود)
+        if (!Schema::hasTable('ntsw_order_items')) {
+            Schema::create('ntsw_order_items', function (Blueprint $t) {
+                $t->id();
+                $t->foreignId('order_id')->constrained('ntsw_orders')->cascadeOnDelete();
+                $t->string('title', 250);
+                $t->string('hs_code', 12)->nullable();
+                $t->string('stuff_code', 13)->nullable();     // شناسه کالای ۱۳ رقمی
+                $t->decimal('qty', 15, 3)->default(1);
+                $t->string('unit', 30)->nullable();
+                $t->decimal('unit_price', 18, 2)->default(0); // ارزی
+                $t->decimal('total_price', 18, 2)->default(0);
+            });
+        }
+
+        // مجوزهای پرونده (سازمان‌های همجوار: بهداشت/دامپزشکی/استاندارد/انرژی اتمی...)
+        if (!Schema::hasTable('ntsw_licenses')) {
+            Schema::create('ntsw_licenses', function (Blueprint $t) {
+                $t->id();
+                $t->foreignId('order_id')->constrained('ntsw_orders')->cascadeOnDelete();
+                $t->string('title', 150);                     // نوع مجوز
+                $t->string('authority', 150)->nullable();     // سازمان صادرکننده
+                $t->string('number', 60)->nullable();
+                $t->string('issue_jdate', 10)->nullable();
+                $t->string('expire_jdate', 10)->nullable();
+                $t->string('status', 15)->default('pending'); // pending|issued|rejected|expired
+                $t->text('notes')->nullable();
+            });
+        }
+
+        // عملیات ارزی (تخصیص/تامین/حواله — نیما/بانکی/اشخاص)
+        if (!Schema::hasTable('ntsw_currency_ops')) {
+            Schema::create('ntsw_currency_ops', function (Blueprint $t) {
+                $t->id();
+                $t->foreignId('order_id')->constrained('ntsw_orders')->cascadeOnDelete();
+                $t->string('kind', 15)->default('allocation'); // allocation|purchase|transfer
+                $t->decimal('amount', 18, 2)->default(0);
+                $t->string('currency', 10)->default('EUR');
+                $t->decimal('rate', 15, 0)->default(0);        // نرخ ریالی
+                $t->string('bank', 150)->nullable();           // بانک/صرافی
+                $t->string('ref_no', 60)->nullable();          // شماره مرجع/حواله
+                $t->string('jdate', 10)->nullable();
+                $t->string('status', 15)->default('pending');  // pending|done|failed
+                $t->text('notes')->nullable();
+            });
+        }
+
+        // عملیات گمرکی (اظهار/کوتاژ/پرداخت حقوق ورودی/ترخیص)
+        if (!Schema::hasTable('ntsw_customs_ops')) {
+            Schema::create('ntsw_customs_ops', function (Blueprint $t) {
+                $t->id();
+                $t->foreignId('order_id')->constrained('ntsw_orders')->cascadeOnDelete();
+                $t->string('cottage_no', 30)->nullable();      // شماره کوتاژ اظهارنامه
+                $t->string('customs_name', 120)->nullable();
+                $t->string('declare_jdate', 10)->nullable();
+                $t->string('status', 15)->default('declared'); // declared|assessed|paid|cleared
+                $t->decimal('duties_amount', 15, 0)->default(0); // حقوق ورودی و عوارض (ریال)
+                $t->text('notes')->nullable();
+            });
+        }
+    }
+
+    private function downNtswTradeModule(): void
+    {
+        Schema::dropIfExists('ntsw_customs_ops');
+        Schema::dropIfExists('ntsw_currency_ops');
+        Schema::dropIfExists('ntsw_licenses');
+        Schema::dropIfExists('ntsw_order_items');
+        Schema::dropIfExists('ntsw_orders');
     }
 
     /** ⚡ ایندکس‌های کارایی (v5.7) — شتاب کوئری‌های پرتکرار گزارش‌ها و کارتابل */
@@ -83,6 +190,7 @@ return new class extends Migration
 
     public function down(): void
     {
+        $this->downNtswTradeModule();
         $this->downV56BankPayrollLetters();
         $this->downV55LetterViewsAndSigns();
         $this->downV52SignedScanAttachments();
