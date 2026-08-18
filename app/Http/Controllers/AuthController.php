@@ -60,10 +60,21 @@ class AuthController extends Controller
         }
         if (!Hash::check($r->password, $user->password)) {
             \Illuminate\Support\Facades\RateLimiter::hit($throttleKey, 300);
+            // آستانه قفل و مدت آن از «تنظیمات ← امنیت» قابل تغییر است (v5.7)
+            $maxAttempts = (int) \App\Http\Controllers\SettingsController::adv('sec_max_login_attempts');
+            $lockMinutes = (int) \App\Http\Controllers\SettingsController::adv('sec_lockout_minutes');
             $fails = (int) $user->failed_logins + 1;
+            $justLocked = $fails >= $maxAttempts && !$user->locked_until;
             $user->forceFill(['failed_logins' => $fails,
-                'locked_until' => $fails >= 10 ? now()->addMinutes(30) : $user->locked_until])->saveQuietly();
+                'locked_until' => $fails >= $maxAttempts ? now()->addMinutes($lockMinutes) : $user->locked_until])->saveQuietly();
             \Log::warning("ورود ناموفق: {$mobile} از IP {$r->ip()} (تلاش {$fails})");
+            // اعلان به مدیران هنگام قفل شدن حساب (در صورت فعال بودن در تنظیمات)
+            if ($justLocked && \App\Http\Controllers\SettingsController::adv('alert_failed_logins') === '1') {
+                try {
+                    \App\Services\ManagementNotifier::notify('قفل امنیتی حساب',
+                        "حساب {$user->name} ({$mobile}) پس از {$fails} تلاش ناموفق از IP {$r->ip()} به مدت {$lockMinutes} دقیقه قفل شد.");
+                } catch (\Throwable) {}
+            }
             return back()->withErrors(['password' => 'رمز عبور اشتباه است.'])->withInput();
         }
         \Illuminate\Support\Facades\RateLimiter::clear($throttleKey);
@@ -164,7 +175,7 @@ class AuthController extends Controller
     public function updatePassword(Request $r)
     {
         $r->validate([
-            'password' => 'required|string|min:8|confirmed',
+            'password' => 'required|string|min:' . \App\Http\Controllers\SettingsController::adv('sec_min_password_len') . '|confirmed',
         ], [], ['password' => 'رمز عبور']);
         $user = Auth::user();
         $user->update(['password' => $r->password, 'password_enabled' => true]);

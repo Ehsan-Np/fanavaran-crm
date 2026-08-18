@@ -2,24 +2,102 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * ═══════════════════════════════════════════════════════════════════
- *  مایگریشن یکپارچه نهایی — کل ساختار دیتابیس CRM فن آوران دریا
- * ═══════════════════════════════════════════════════════════════════
+ * ═══════════════════════════════════════════════════════════════
+ *  اسکیمای واحد سامانه CRM فن آوران دریا (v5.7)
+ * ═══════════════════════════════════════════════════════════════
+ *  همه ۱۱ مایگریشن قبلی در این «یک» فایل ادغام شده‌اند (درخواست
+ *  کارفرما — کاهش خطا و سادگی نگهداری).
  *
- *  این فایل ترکیب ۲۸ مایگریشن مرحله‌ای پروژه است تا نصب تازه فقط با
- *  «یک» مایگریشن انجام شود و نگهداری ساختار ساده باشد.
- *
- *  سازگاری با نصب‌های موجود (بروزرسانی):
- *  اگر جدیدترین ستون ساختار (payroll_settings.wage_basis — آخرین مایگریشن
- *  قبل از ترکیب) موجود باشد یعنی دیتابیس کامل است → کل فایل بدون تغییر
- *  رد می‌شود و داده‌های کاربری دست‌نخورده می‌مانند.
+ *  سازگاری کامل با نصب‌های قدیمی:
+ *  هر بخش فقط وقتی اجرا می‌شود که مایگریشن قدیمیِ هم‌نامش قبلاً در
+ *  جدول migrations ثبت نشده باشد؛ بنابراین:
+ *   - نصب تازه: همه بخش‌ها به ترتیب اجرا می‌شوند.
+ *   - ارتقاء از هر نسخه قبلی: فقط بخش‌های غایب اجرا می‌شوند.
+ *  علاوه بر این، همه create ها گارد hasTable و ستون‌های افزودنی
+ *  گارد hasColumn دارند (idempotent).
  */
 return new class extends Migration
 {
+    /** نگاشت بخش → نام مایگریشن قدیمی (برای تشخیص اجراشده‌ها) */
+    private const LEGACY = [
+        'CreateFullCrmSchema' => '2026_01_01_000001_create_full_crm_schema',
+        'AuditLogAndBotExpense' => '2027_08_01_000240_audit_log_and_bot_expense',
+        'PolygonPresenceFlags' => '2027_08_01_000250_polygon_presence_flags',
+        'MoadianInternalLetters' => '2027_08_02_000260_moadian_internal_letters',
+        'InvoicesAndMoadianDispatch' => '2027_08_03_000270_invoices_and_moadian_dispatch',
+        'V50FoodAllowanceStuffidsShipmentPrivacy' => '2027_08_04_000280_v50_food_allowance_stuffids_shipment_privacy',
+        'V51LegalCompliance' => '2027_08_05_000290_v51_legal_compliance',
+        'V52MediaSecurityAndFixes' => '2027_08_06_000300_v52_media_security_and_fixes',
+        'V52SignedScanAttachments' => '2027_08_06_000310_v52_signed_scan_attachments',
+        'V55LetterViewsAndSigns' => '2027_08_07_000320_v55_letter_views_and_signs',
+        'V56BankPayrollLetters' => '2027_08_08_000330_v56_bank_payroll_letters',
+    ];
+
+    /** آیا مایگریشن قدیمی این بخش قبلاً اجرا شده است؟ */
+    private function legacyRan(string $section): bool
+    {
+        try {
+            return DB::table('migrations')->where('migration', self::LEGACY[$section])->exists();
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
     public function up(): void
+    {
+        if (!$this->legacyRan('CreateFullCrmSchema')) $this->upCreateFullCrmSchema();
+        if (!$this->legacyRan('AuditLogAndBotExpense')) $this->upAuditLogAndBotExpense();
+        if (!$this->legacyRan('PolygonPresenceFlags')) $this->upPolygonPresenceFlags();
+        if (!$this->legacyRan('MoadianInternalLetters')) $this->upMoadianInternalLetters();
+        if (!$this->legacyRan('InvoicesAndMoadianDispatch')) $this->upInvoicesAndMoadianDispatch();
+        if (!$this->legacyRan('V50FoodAllowanceStuffidsShipmentPrivacy')) $this->upV50FoodAllowanceStuffidsShipmentPrivacy();
+        if (!$this->legacyRan('V51LegalCompliance')) $this->upV51LegalCompliance();
+        if (!$this->legacyRan('V52MediaSecurityAndFixes')) $this->upV52MediaSecurityAndFixes();
+        if (!$this->legacyRan('V52SignedScanAttachments')) $this->upV52SignedScanAttachments();
+        if (!$this->legacyRan('V55LetterViewsAndSigns')) $this->upV55LetterViewsAndSigns();
+        if (!$this->legacyRan('V56BankPayrollLetters')) $this->upV56BankPayrollLetters();
+        $this->upPerformanceIndexes(); // ⚡ ایندکس‌های کارایی v5.7 (همیشه — idempotent)
+    }
+
+    /** ⚡ ایندکس‌های کارایی (v5.7) — شتاب کوئری‌های پرتکرار گزارش‌ها و کارتابل */
+    private function upPerformanceIndexes(): void
+    {
+        $mk = function (string $table, array $cols, string $name) {
+            if (!Schema::hasTable($table)) return;
+            try { Schema::table($table, fn (Blueprint $t) => $t->index($cols, $name)); }
+            catch (\Throwable) { /* ایندکس از قبل موجود است */ }
+        };
+        $mk('notification_logs', ['created_at'], 'idx_notif_created');
+        $mk('attendance_records', ['date'], 'idx_att_date');
+        $mk('weighbridge_records', ['direction', 'date'], 'idx_wb_dir_date');
+        $mk('internal_letter_recipients', ['personnel_id', 'read_at'], 'idx_ilr_person_read');
+        $mk('tasks', ['assigned_to', 'status'], 'idx_task_assignee_status');
+        $mk('payslips', ['year', 'month'], 'idx_payslip_period');
+        $mk('audit_logs', ['created_at'], 'idx_audit_created');
+        $mk('gps_checkins', ['created_at'], 'idx_gps_created');
+    }
+
+    public function down(): void
+    {
+        $this->downV56BankPayrollLetters();
+        $this->downV55LetterViewsAndSigns();
+        $this->downV52SignedScanAttachments();
+        $this->downV52MediaSecurityAndFixes();
+        $this->downV51LegalCompliance();
+        $this->downV50FoodAllowanceStuffidsShipmentPrivacy();
+        $this->downInvoicesAndMoadianDispatch();
+        $this->downMoadianInternalLetters();
+        $this->downPolygonPresenceFlags();
+        $this->downAuditLogAndBotExpense();
+        $this->downCreateFullCrmSchema();
+    }
+
+    /* ═══════════ 2026_01_01_000001_create_full_crm_schema ═══════════ */
+    private function upCreateFullCrmSchema(): void
     {
         // ── گارد بروزرسانی: دیتابیس کامل موجود → هیچ تغییری لازم نیست ──
         if (Schema::hasTable('payroll_settings') && Schema::hasColumn('payroll_settings', 'wage_basis')
@@ -1790,7 +1868,7 @@ return new class extends Migration
         });
     }
 
-    public function down(): void
+    private function downCreateFullCrmSchema(): void
     {
         /* 2027_07_01_000230_hourly_wage_arbitrator_guarantors.php */
 
@@ -2040,5 +2118,611 @@ return new class extends Migration
 
         /* 2014_10_12_000000_create_users_table.php */
  Schema::dropIfExists('users');
+    }
+
+    /* ═══════════ 2027_08_01_000240_audit_log_and_bot_expense ═══════════ */
+    private function upAuditLogAndBotExpense(): void
+    {
+        if (!Schema::hasTable('audit_logs')) {
+            Schema::create('audit_logs', function (Blueprint $t) {
+                $t->id();
+                $t->string('model_type', 120);            // مثل App\Models\PettyCashExpense
+                $t->unsignedBigInteger('model_id');
+                $t->string('action', 20);                 // created / updated / deleted
+                $t->json('changes')->nullable();          // {field: {from, to, label}}
+                $t->unsignedBigInteger('user_id')->nullable();
+                $t->string('user_name', 120)->nullable(); // نام ثبت‌کننده (حتی اگر کاربر حذف شود)
+                $t->string('via', 30)->default('web');    // web / telegram / bale / rubika / system
+                $t->string('ip', 45)->nullable();
+                $t->timestamps();
+                $t->index(['model_type', 'model_id']);
+            });
+        }
+
+        Schema::table('petty_cash_expenses', function (Blueprint $t) {
+            if (!Schema::hasColumn('petty_cash_expenses', 'via')) {
+                $t->string('via', 30)->default('web');    // web / telegram / bale / rubika
+            }
+        });
+
+        if (!Schema::hasTable('bot_sessions')) {
+            Schema::create('bot_sessions', function (Blueprint $t) {
+                $t->id();
+                $t->string('channel', 20);                // telegram / bale / rubika
+                $t->string('chat_id', 60);
+                $t->foreignId('personnel_id')->nullable();
+                $t->string('state', 40)->default('idle'); // idle/awaiting_amount/awaiting_reason/awaiting_date/awaiting_receipt/confirm
+                $t->json('data')->nullable();             // داده‌های جمع‌شده مرحله‌به‌مرحله
+                $t->timestamps();
+                $t->unique(['channel', 'chat_id']);
+            });
+        }
+    }
+
+    private function downAuditLogAndBotExpense(): void
+    {
+        Schema::dropIfExists('audit_logs');
+        Schema::dropIfExists('bot_sessions');
+        Schema::table('petty_cash_expenses', function (Blueprint $t) {
+            if (Schema::hasColumn('petty_cash_expenses', 'via')) $t->dropColumn('via');
+        });
+    }
+
+    /* ═══════════ 2027_08_01_000250_polygon_presence_flags ═══════════ */
+    private function upPolygonPresenceFlags(): void
+    {
+        Schema::table('work_sites', function (Blueprint $t) {
+            if (!Schema::hasColumn('work_sites', 'polygon')) {
+                $t->json('polygon')->nullable(); // [[lat,lng],...] حداقل ۳ نقطه
+            }
+        });
+        Schema::table('personnel', function (Blueprint $t) {
+            if (!Schema::hasColumn('personnel', 'last_seen_at')) {
+                $t->timestamp('last_seen_at')->nullable();
+            }
+        });
+        Schema::table('gps_checkins', function (Blueprint $t) {
+            if (!Schema::hasColumn('gps_checkins', 'device_id')) {
+                $t->string('device_id', 64)->nullable();   // اثرانگشت دستگاه (ضدتقلب)
+                $t->string('flag_reason', 300)->nullable(); // دلایل مشکوک بودن (دقت پایین/دستگاه مشترک/سرعت غیرممکن)
+            }
+        });
+    }
+
+    private function downPolygonPresenceFlags(): void
+    {
+        Schema::table('work_sites', fn (Blueprint $t) => Schema::hasColumn('work_sites', 'polygon') ? $t->dropColumn('polygon') : null);
+        Schema::table('personnel', fn (Blueprint $t) => Schema::hasColumn('personnel', 'last_seen_at') ? $t->dropColumn('last_seen_at') : null);
+        Schema::table('gps_checkins', function (Blueprint $t) {
+            foreach (['device_id', 'flag_reason'] as $c) if (Schema::hasColumn('gps_checkins', $c)) $t->dropColumn($c);
+        });
+    }
+
+    /* ═══════════ 2027_08_02_000260_moadian_internal_letters ═══════════ */
+    private function upMoadianInternalLetters(): void
+    {
+        /* ---------- نامه‌های داخلی ---------- */
+        if (!Schema::hasTable('internal_letters')) Schema::create('internal_letters', function (Blueprint $t) {
+            $t->id();
+            $t->string('indicator_no')->unique();          // شماره اندیکاتور داخلی: د-1405-0001
+            $t->string('subject');                         // موضوع
+            $t->text('body');                              // متن نامه
+            $t->string('category', 30)->default('request');// request درخواست | report گزارش | coordination هماهنگی | other سایر
+            $t->string('priority', 20)->default('normal'); // normal عادی | urgent فوری | instant آنی
+            $t->foreignId('from_personnel_id')->constrained('personnel')->cascadeOnDelete();
+            $t->foreignId('parent_id')->nullable()->constrained('internal_letters')->nullOnDelete(); // زنجیره پاسخ
+            $t->string('attachment_path')->nullable();     // پیوست (فایل)
+            $t->string('status', 20)->default('open');     // open باز | closed مختومه
+            $t->string('jdate', 20);                       // تاریخ شمسی ثبت
+            $t->timestamps();
+        });
+
+        if (!Schema::hasTable('internal_letter_recipients')) Schema::create('internal_letter_recipients', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('letter_id')->constrained('internal_letters')->cascadeOnDelete();
+            $t->foreignId('personnel_id')->constrained('personnel')->cascadeOnDelete();
+            $t->string('kind', 10)->default('to');         // to گیرنده | cc رونوشت | ref ارجاع
+            $t->foreignId('referred_by')->nullable()->constrained('personnel')->nullOnDelete(); // ارجاع‌دهنده
+            $t->string('ref_note', 500)->nullable();       // یادداشت ارجاع (دستور اقدام)
+            $t->timestamp('read_at')->nullable();          // زمان خوانده‌شدن
+            $t->timestamp('archived_at')->nullable();      // بایگانی شخصی
+            $t->timestamps();
+            $t->unique(['letter_id', 'personnel_id', 'kind']);
+        });
+
+        /* ---------- سامانه مودیان: صورتحساب الکترونیکی ---------- */
+        if (!Schema::hasTable('moadian_invoices')) Schema::create('moadian_invoices', function (Blueprint $t) {
+            $t->id();
+            /* هویت صورتحساب */
+            $t->string('inno', 10)->nullable();            // سریال داخلی صورتحساب حافظه مالیاتی (۱۰ رقم hex)
+            $t->string('taxid', 22)->nullable()->index();  // شماره منحصر به فرد مالیاتی (۲۲ کاراکتر + Verhoeff)
+            $t->string('irtaxid', 22)->nullable();         // شماره مالیاتی صورتحساب مرجع (اصلاحی/برگشتی/ابطالی)
+            $t->foreignId('reference_invoice_id')->nullable()->constrained('moadian_invoices')->nullOnDelete();
+            /* نوع/الگو/موضوع طبق دستورالعمل صدور صورتحساب */
+            $t->unsignedTinyInteger('inty')->default(1);   // نوع صورتحساب: ۱ با خریدار مشخص | ۲ بدون خریدار
+            $t->unsignedTinyInteger('inp')->default(1);    // الگو: ۱ فروش | ۲ ارز | ۳ طلا | ۴ پیمانکاری | ۷ صادرات ...
+            $t->unsignedTinyInteger('ins')->default(1);    // موضوع: ۱ اصلی | ۲ اصلاحی | ۳ ابطالی | ۴ برگشت از فروش
+            $t->unsignedTinyInteger('setm')->default(1);   // روش تسویه: ۱ نقد | ۲ نسیه | ۳ نقد/نسیه
+            $t->dateTime('indatim');                       // تاریخ و زمان صدور
+            $t->string('jdate', 20);                       // تاریخ شمسی صدور
+            /* خریدار (اسنپ‌شات؛ قابل انتخاب از دفتر مشتریان) */
+            $t->foreignId('customer_id')->nullable()->constrained('customers')->nullOnDelete();
+            $t->string('buyer_name')->nullable();
+            $t->unsignedTinyInteger('tob')->nullable();    // نوع خریدار: ۱ حقیقی | ۲ حقوقی | ۳ مشارکت مدنی | ۴ اتباع
+            $t->string('bid', 20)->nullable();             // کد ملی / شناسه ملی خریدار
+            $t->string('tinb', 20)->nullable();            // شماره اقتصادی خریدار
+            $t->string('bpc', 15)->nullable();             // کدپستی خریدار
+            /* جمع‌ها (ریال) */
+            $t->decimal('tprdis', 20, 2)->default(0);      // جمع مبلغ قبل از تخفیف
+            $t->decimal('tdis', 20, 2)->default(0);        // جمع تخفیف
+            $t->decimal('tadis', 20, 2)->default(0);       // جمع پس از تخفیف
+            $t->decimal('tvam', 20, 2)->default(0);        // جمع مالیات بر ارزش افزوده
+            $t->decimal('tbill', 20, 2)->default(0);       // جمع کل صورتحساب
+            $t->decimal('cap', 20, 2)->default(0);         // مبلغ نقدی
+            $t->decimal('insp', 20, 2)->default(0);        // مبلغ نسیه
+            $t->json('payments')->nullable();              // اطلاعات پرداخت (اختیاری)
+            /* چرخه ارسال به سازمان */
+            $t->string('status', 20)->default('draft');    // draft پیش‌نویس | sent ارسال‌شده | confirmed تایید | failed خطا
+            $t->string('uid', 40)->nullable();             // شناسه یکتای ارسال (uuid)
+            $t->string('reference_number', 60)->nullable();// رسید یکتای دریافت سازمان
+            $t->string('moadian_status', 30)->nullable();  // PENDING / IN_PROGRESS / SUCCESS / FAILED
+            $t->text('moadian_message')->nullable();       // خطاها/پیام سازمان (JSON)
+            $t->boolean('simulated')->default(false);      // ارسال در حالت شبیه‌سازی؟
+            $t->timestamp('sent_at')->nullable();
+            $t->text('notes')->nullable();
+            $t->foreignId('created_by')->nullable()->constrained('personnel')->nullOnDelete();
+            $t->timestamps();
+        });
+
+        if (!Schema::hasTable('moadian_invoice_items')) Schema::create('moadian_invoice_items', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('invoice_id')->constrained('moadian_invoices')->cascadeOnDelete();
+            $t->string('sstid', 13);                       // شناسه کالا/خدمت ۱۳ رقمی (stuffid.tax.gov.ir)
+            $t->string('sstt');                            // شرح کالا/خدمت
+            $t->string('mu', 8)->default('164');           // کد واحد سنجش (۱۶۴ = کیلوگرم)
+            $t->decimal('am', 20, 4)->default(1);          // مقدار/تعداد
+            $t->decimal('fee', 20, 2)->default(0);         // مبلغ واحد (ریال)
+            $t->decimal('prdis', 20, 2)->default(0);       // مبلغ قبل از تخفیف = am × fee
+            $t->decimal('dis', 20, 2)->default(0);         // تخفیف ردیف
+            $t->decimal('adis', 20, 2)->default(0);        // پس از تخفیف
+            $t->decimal('vra', 6, 2)->default(10);         // نرخ ارزش افزوده ٪
+            $t->decimal('vam', 20, 2)->default(0);         // مبلغ ارزش افزوده
+            $t->decimal('tsstam', 20, 2)->default(0);      // جمع ردیف = adis + vam
+            $t->timestamps();
+        });
+
+        if (!Schema::hasTable('moadian_logs')) Schema::create('moadian_logs', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('invoice_id')->nullable()->constrained('moadian_invoices')->nullOnDelete();
+            $t->string('action', 60);                      // nonce / token / server-info / send / inquiry / ...
+            $t->text('request')->nullable();               // خلاصه درخواست (بدون کلید خصوصی)
+            $t->text('response')->nullable();              // پاسخ سرور
+            $t->boolean('success')->default(false);
+            $t->boolean('simulated')->default(false);
+            $t->string('user_name')->nullable();
+            $t->timestamps();
+        });
+
+        /* ---------- افزودن مجوز کارتابل به نقش‌های موجود (نصب‌های قبلی) ---------- */
+        foreach (DB::table('roles')->whereIn('key', ['staff', 'pettycash', 'supervisor', 'hr'])->get() as $role) {
+            $perms = json_decode($role->permissions, true) ?: [];
+            if (!in_array('*', $perms) && !in_array('correspondence.own', $perms)) {
+                $perms[] = 'correspondence.own';
+                DB::table('roles')->where('id', $role->id)->update(['permissions' => json_encode($perms)]);
+            }
+        }
+    }
+
+    private function downMoadianInternalLetters(): void
+    {
+        Schema::dropIfExists('moadian_logs');
+        Schema::dropIfExists('moadian_invoice_items');
+        Schema::dropIfExists('moadian_invoices');
+        Schema::dropIfExists('internal_letter_recipients');
+        Schema::dropIfExists('internal_letters');
+    }
+
+    /* ═══════════ 2027_08_03_000270_invoices_and_moadian_dispatch ═══════════ */
+    private function upInvoicesAndMoadianDispatch(): void
+    {
+        /* ---------- فاکتور فروش ---------- */
+        if (!Schema::hasTable('invoices')) Schema::create('invoices', function (Blueprint $t) {
+            $t->id();
+            $t->string('kind', 10)->default('normal');       // normal معمولی | official رسمی
+            $t->string('invoice_no', 30)->unique();          // F-1405-0001 / R-1405-0001
+            $t->date('date');
+            $t->string('jdate', 20);                         // تاریخ شمسی
+            /* خریدار (اسنپ‌شات + لینک اختیاری به دفتر مشتریان) */
+            $t->foreignId('customer_id')->nullable()->constrained('customers')->nullOnDelete();
+            $t->string('buyer_name')->nullable();
+            $t->unsignedTinyInteger('tob')->nullable();      // ۱ حقیقی | ۲ حقوقی
+            $t->string('bid', 20)->nullable();               // کد/شناسه ملی
+            $t->string('tinb', 20)->nullable();              // شماره اقتصادی
+            $t->string('bpc', 15)->nullable();               // کدپستی
+            $t->string('buyer_phone', 20)->nullable();
+            $t->string('buyer_address', 500)->nullable();
+            /* مالی */
+            $t->unsignedTinyInteger('setm')->default(1);     // ۱ نقد | ۲ نسیه | ۳ نقد/نسیه
+            $t->decimal('total_sum', 20, 2)->default(0);     // جمع قبل تخفیف
+            $t->decimal('total_discount', 20, 2)->default(0);
+            $t->decimal('total_after_discount', 20, 2)->default(0);
+            $t->decimal('total_vat', 20, 2)->default(0);     // ارزش افزوده (معمولی: اختیاری)
+            $t->decimal('shipping_cost', 20, 2)->default(0); // هزینه حمل/سایر
+            $t->decimal('grand_total', 20, 2)->default(0);   // مبلغ نهایی
+            $t->decimal('prepaid', 20, 2)->default(0);       // پیش‌پرداخت
+            $t->text('terms')->nullable();                   // توضیحات/شرایط فاکتور
+            $t->string('status', 15)->default('issued');     // issued صادرشده | paid تسویه‌شده | void باطل
+            $t->string('public_token', 64)->unique();        // مشاهده عمومی/QR
+            $t->foreignId('created_by')->nullable()->constrained('personnel')->nullOnDelete();
+            $t->timestamps();
+        });
+
+        if (!Schema::hasTable('invoice_items')) Schema::create('invoice_items', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('invoice_id')->constrained('invoices')->cascadeOnDelete();
+            $t->string('sstid', 13)->nullable();             // شناسه کالا (رسمی: الزامی)
+            $t->string('title', 250);                        // شرح کالا/خدمت
+            $t->string('mu', 8)->default('164');             // واحد سنجش
+            $t->decimal('qty', 20, 4)->default(1);
+            $t->decimal('fee', 20, 2)->default(0);           // فی
+            $t->decimal('prdis', 20, 2)->default(0);         // قبل تخفیف
+            $t->decimal('dis', 20, 2)->default(0);           // تخفیف
+            $t->decimal('adis', 20, 2)->default(0);          // پس از تخفیف
+            $t->decimal('vra', 6, 2)->default(0);            // نرخ ارزش افزوده ٪
+            $t->decimal('vam', 20, 2)->default(0);           // مبلغ ارزش افزوده
+            $t->decimal('total', 20, 2)->default(0);         // جمع ردیف
+            $t->timestamps();
+        });
+
+        /* ---------- شناسه ارسال پایدار مودیان (پلی‌مورفیک) ---------- */
+        if (!Schema::hasTable('moadian_dispatches')) Schema::create('moadian_dispatches', function (Blueprint $t) {
+            $t->id();
+            $t->string('source_type', 120);                  // App\Models\Invoice | App\Models\Payslip | ...
+            $t->unsignedBigInteger('source_id');
+            $t->uuid('dispatch_key')->unique();              // شناسه اختصاصی دائمی — هرگز تغییر نمی‌کند
+            $t->foreignId('moadian_invoice_id')->nullable()->constrained('moadian_invoices')->nullOnDelete(); // آخرین سند مودیان زنجیره
+            $t->string('content_hash', 64)->nullable();      // SHA-256 محتوای آخرین ارسال موفق
+            /* none هنوز نرفته | sent ارسال‌شده | modified ویرایش پس از ارسال (نیازمند اصلاحیه) | cancelled ابطال‌شده */
+            $t->string('status', 20)->default('none');
+            $t->unsignedInteger('send_count')->default(0);   // تعداد ارسال‌های زنجیره (اصلی+اصلاحی‌ها)
+            $t->timestamp('last_sent_at')->nullable();
+            $t->string('note', 500)->nullable();
+            $t->timestamps();
+            $t->unique(['source_type', 'source_id']);        // ⛔ هر سند فقط «یک» شناسه — ضمانت دیتابیسی عدم تکرار
+        });
+
+        /* ---------- ارتباط سند مودیان با مبدا (برای رهگیری) ---------- */
+        Schema::table('moadian_invoices', function (Blueprint $t) {
+            if (!Schema::hasColumn('moadian_invoices', 'source_type')) {
+                $t->string('source_type', 120)->nullable();
+                $t->unsignedBigInteger('source_id')->nullable();
+                $t->uuid('dispatch_key')->nullable();        // برای پیگیری زنجیره در سازمان
+            }
+        });
+
+        /* ---------- مجوز فاکتورها برای نقش‌های دارای دسترسی کامل قبلی ---------- */
+        foreach (DB::table('roles')->whereIn('key', ['hr'])->get() as $role) {
+            $perms = json_decode($role->permissions, true) ?: [];
+            if (!in_array('*', $perms) && !in_array('invoices.view', $perms)) {
+                $perms[] = 'invoices.view';
+                DB::table('roles')->where('id', $role->id)->update(['permissions' => json_encode($perms)]);
+            }
+        }
+    }
+
+    private function downInvoicesAndMoadianDispatch(): void
+    {
+        Schema::table('moadian_invoices', function (Blueprint $t) {
+            foreach (['source_type', 'source_id', 'dispatch_key'] as $c) {
+                if (Schema::hasColumn('moadian_invoices', $c)) $t->dropColumn($c);
+            }
+        });
+        Schema::dropIfExists('moadian_dispatches');
+        Schema::dropIfExists('invoice_items');
+        Schema::dropIfExists('invoices');
+    }
+
+    /* ═══════════ 2027_08_04_000280_v50_food_allowance_stuffids_shipment_privacy ═══════════ */
+    private function upV50FoodAllowanceStuffidsShipmentPrivacy(): void
+    {
+        /* ---------- ۱) کمک‌هزینه غذا در فیش ---------- */
+        Schema::table('payslips', function (Blueprint $t) {
+            if (!Schema::hasColumn('payslips', 'food_allowance')) {
+                $t->decimal('food_allowance', 18, 0)->default(0); // مزایا: کمک‌هزینه غذای پرداختی کارخانه
+            }
+        });
+
+        /* ---------- ۲) بانک شناسه کالا/خدمت ---------- */
+        if (!Schema::hasTable('stuff_ids')) Schema::create('stuff_ids', function (Blueprint $t) {
+            $t->id();
+            $t->string('code', 13)->unique();     // شناسه ۱۳ رقمی
+            $t->string('title', 300);             // شرح کالا/خدمت
+            $t->string('vat_rate', 10)->nullable(); // نرخ ارزش افزوده اعلامی
+            $t->string('unit', 60)->nullable();   // واحد سنجش پیشنهادی
+            $t->string('source', 20)->default('manual'); // manual | import | api
+            $t->timestamps();
+        });
+
+        /* ---------- ۳) گواهی تحصیلی/کنترل فرزندان ---------- */
+        Schema::table('personnel_dependents', function (Blueprint $t) {
+            if (!Schema::hasColumn('personnel_dependents', 'student_cert_expire_j')) {
+                $t->string('student_cert_expire_j', 10)->nullable(); // اعتبار گواهی اشتغال به تحصیل (شمسی)
+                $t->string('student_cert_file')->nullable();         // فایل گواهی تحصیلی
+                $t->string('disability_cert_file')->nullable();      // گواهی ازکارافتادگی کمیسیون ماده ۹۱
+            }
+        });
+
+        /* ---------- ۵) پذیرش سیاست‌نامه حریم خصوصی ---------- */
+        Schema::table('users', function (Blueprint $t) {
+            if (!Schema::hasColumn('users', 'privacy_accepted_at')) {
+                $t->timestamp('privacy_accepted_at')->nullable();
+                $t->string('privacy_accept_ip', 45)->nullable();
+                $t->string('privacy_otp', 10)->nullable();          // کد پیامکی امضای سیاست‌نامه
+                $t->timestamp('privacy_otp_expires_at')->nullable();
+            }
+        });
+
+        /* ---------- ۶) گواهی اشتغال به کار ---------- */
+        if (!Schema::hasTable('employment_certificates')) Schema::create('employment_certificates', function (Blueprint $t) {
+            $t->id();
+            $t->string('cert_no', 30)->unique();                    // شماره گواهی: گ-1405-0001
+            $t->foreignId('personnel_id')->constrained('personnel')->cascadeOnDelete();
+            $t->string('purpose', 40);                              // bank_loan | guarantee | embassy | rental | insurance | other
+            $t->string('purpose_note', 300)->nullable();            // شرح تکمیلی هدف
+            $t->string('addressed_to', 200);                        // خطاب به: بانک ملت شعبه ...
+            $t->boolean('include_salary')->default(false);          // درج حقوق در گواهی؟
+            $t->boolean('include_insurance')->default(true);        // درج سابقه بیمه؟
+            $t->string('validity_months', 5)->default('1');         // مدت اعتبار (ماه)
+            $t->string('status', 20)->default('pending');           // pending | approved | rejected | issued
+            $t->text('reject_reason')->nullable();
+            $t->foreignId('approved_by')->nullable()->constrained('personnel')->nullOnDelete();
+            $t->timestamp('approved_at')->nullable();
+            $t->string('jdate', 20);                                // تاریخ درخواست شمسی
+            $t->string('issue_jdate', 20)->nullable();              // تاریخ صدور شمسی
+            $t->string('public_token', 64)->unique();               // اصالت‌سنجی با QR
+            $t->timestamps();
+        });
+
+        /* ---------- ۷) shipment_reports: فیلدهای فرم کامل فرادانه ---------- */
+        Schema::table('shipment_reports', function (Blueprint $t) {
+            if (!Schema::hasColumn('shipment_reports', 'load_time')) {
+                $t->string('load_time', 8)->nullable();             // زمان بارگیری 16:58
+                $t->string('vehicle_type', 60)->nullable();         // نوع خودرو: تریلی لبه‌دار
+                $t->string('waybill_no', 40)->nullable();           // شماره بارنامه
+                $t->decimal('freight_cost', 18, 0)->nullable();     // کرایه قابل پرداخت
+                $t->string('weighbridge_no', 30)->nullable();       // شماره قبض باسکول
+                $t->string('order_by', 120)->nullable();            // طی سفارش: آقای دکتر عرب
+                $t->string('order_phone', 20)->nullable();          // تلفن سفارش‌دهنده
+                $t->decimal('goods_value', 18, 0)->nullable();      // ارزش کالا (ریال)
+            }
+        });
+
+        /* نکته: تنظیمات اختصاصی صورتجلسه حمل (shipment_*) در app_settings ذخیره
+           می‌شوند — key-value موجود؛ نیازی به جدول جدید نیست. */
+    }
+
+    private function downV50FoodAllowanceStuffidsShipmentPrivacy(): void
+    {
+        Schema::dropIfExists('employment_certificates');
+        Schema::dropIfExists('stuff_ids');
+        Schema::table('payslips', fn (Blueprint $t) => Schema::hasColumn('payslips', 'food_allowance') ? $t->dropColumn('food_allowance') : null);
+        Schema::table('users', function (Blueprint $t) {
+            foreach (['privacy_accepted_at', 'privacy_accept_ip', 'privacy_otp', 'privacy_otp_expires_at'] as $c) {
+                if (Schema::hasColumn('users', $c)) $t->dropColumn($c);
+            }
+        });
+    }
+
+    /* ═══════════ 2027_08_05_000290_v51_legal_compliance ═══════════ */
+    private function upV51LegalCompliance(): void
+    {
+        Schema::table('payroll_settings', function (Blueprint $t) {
+            if (!Schema::hasColumn('payroll_settings', 'sick_pay_policy')) {
+                // none = عدم پرداخت (قانونی — غرامت با تامین اجتماعی)
+                // first3 = پرداخت ۳ روز اول سرپایی توسط کارفرما (رویه مساعدتر برخی کارگاه‌ها)
+                // full = پرداخت کامل توسط کارفرما (مساعدتر از قانون — ماده ۸ ق.کار)
+                $t->string('sick_pay_policy', 10)->default('none');
+                // legal = فقط مازاد بر ۴۴ ساعت هفته/ماه اضافه‌کار است (ماده ۵۷)
+                // agreed4 = هر روزِ ۱۲ساعته = ۸ عادی + ۴ اضافه‌کار توافقی (رویه مرسوم کارگاه)
+                $t->string('shift1224_ot_policy', 10)->default('legal');
+                $t->boolean('daily_ot_warning')->default(true); // هشدار تبصره م۵۹
+            }
+        });
+
+        Schema::table('attendance_records', function (Blueprint $t) {
+            if (!Schema::hasColumn('attendance_records', 'ot_over4_flag')) {
+                $t->boolean('ot_over4_flag')->default(false); // اضافه‌کار روز > ۴ ساعت (تبصره م۵۹)
+            }
+        });
+
+        Schema::table('payslips', function (Blueprint $t) {
+            if (!Schema::hasColumn('payslips', 'sick_paid_days')) {
+                $t->decimal('sick_paid_days', 5, 2)->default(0);   // روزهای استعلاجی پرداختی کارفرما (تکمیلی)
+                $t->decimal('sick_pay_amount', 18, 0)->default(0); // کمک‌هزینه استعلاجی (تکمیلی — برچسب شفاف)
+                $t->unsignedTinyInteger('ot_over4_days')->default(0); // شمار روزهای اضافه‌کار > ۴ ساعت (تبصره م۵۹)
+            }
+        });
+
+        Schema::table('users', function (Blueprint $t) {
+            if (!Schema::hasColumn('users', 'failed_logins')) {
+                $t->unsignedTinyInteger('failed_logins')->default(0);
+                $t->timestamp('locked_until')->nullable();
+                $t->timestamp('last_login_at')->nullable();
+                $t->string('last_login_ip', 45)->nullable();
+            }
+        });
+    }
+
+    private function downV51LegalCompliance(): void
+    {
+        Schema::table('payroll_settings', function (Blueprint $t) {
+            foreach (['sick_pay_policy', 'shift1224_ot_policy', 'daily_ot_warning'] as $c) {
+                if (Schema::hasColumn('payroll_settings', $c)) $t->dropColumn($c);
+            }
+        });
+        Schema::table('attendance_records', fn (Blueprint $t) => Schema::hasColumn('attendance_records', 'ot_over4_flag') ? $t->dropColumn('ot_over4_flag') : null);
+        Schema::table('users', function (Blueprint $t) {
+            foreach (['failed_logins', 'locked_until', 'last_login_at', 'last_login_ip'] as $c) {
+                if (Schema::hasColumn('users', $c)) $t->dropColumn($c);
+            }
+        });
+    }
+
+    /* ═══════════ 2027_08_06_000300_v52_media_security_and_fixes ═══════════ */
+    private function upV52MediaSecurityAndFixes(): void
+    {
+        /* ۱) دفاع لایه دوم: منع دسترسی مستقیم وب به پوشه‌های حساس */
+        try {
+            \App\Services\Media::writeDenyHtaccess();
+        } catch (\Throwable $e) {
+            \Log::warning('media htaccess failed: ' . $e->getMessage());
+        }
+
+        /* ۲) انتقال بیومتریک (امضا/اثرانگشت پرسنل) به خارج از دیسک عمومی */
+        try {
+            $dest = storage_path('app/biometric');
+            if (!is_dir($dest)) @mkdir($dest, 0750, true);
+            @file_put_contents($dest . '/.htaccess', "Require all denied\n");
+
+            foreach (\Illuminate\Support\Facades\DB::table('personnel')
+                ->where(fn ($q) => $q->whereNotNull('signature_image')->orWhereNotNull('fingerprint_image'))
+                ->get(['id', 'signature_image', 'fingerprint_image']) as $p) {
+                $upd = [];
+                foreach (['signature_image', 'fingerprint_image'] as $col) {
+                    $old = (string) $p->{$col};
+                    if ($old === '' || str_starts_with($old, 'biometric/')) continue;
+                    $src = storage_path('app/public/' . $old);
+                    if (!is_file($src)) continue;
+                    $new = 'biometric/' . basename($old);
+                    if (@rename($src, storage_path('app/' . $new))) $upd[$col] = $new;
+                }
+                if ($upd) \Illuminate\Support\Facades\DB::table('personnel')->where('id', $p->id)->update($upd);
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('biometric move failed: ' . $e->getMessage());
+        }
+
+        /* ۳) پیوست واقعی نامه رسمی */
+        Schema::table('letters', function (Blueprint $t) {
+            if (!Schema::hasColumn('letters', 'attachment_path')) {
+                $t->string('attachment_path')->nullable();
+            }
+        });
+    }
+
+    private function downV52MediaSecurityAndFixes(): void
+    {
+        Schema::table('letters', fn (Blueprint $t) => Schema::hasColumn('letters', 'attachment_path') ? $t->dropColumn('attachment_path') : null);
+    }
+
+    /* ═══════════ 2027_08_06_000310_v52_signed_scan_attachments ═══════════ */
+    private function upV52SignedScanAttachments(): void
+    {
+        Schema::table('contracts', function (Blueprint $t) {
+            if (!Schema::hasColumn('contracts', 'signed_scan_path')) {
+                $t->string('signed_scan_path')->nullable(); // اسکن نسخه فیزیکی امضاشده
+            }
+        });
+        Schema::table('settlements', function (Blueprint $t) {
+            if (!Schema::hasColumn('settlements', 'signed_scan_path')) {
+                $t->string('signed_scan_path')->nullable();
+            }
+        });
+    }
+
+    private function downV52SignedScanAttachments(): void
+    {
+        Schema::table('contracts', fn (Blueprint $t) => Schema::hasColumn('contracts', 'signed_scan_path') ? $t->dropColumn('signed_scan_path') : null);
+        Schema::table('settlements', fn (Blueprint $t) => Schema::hasColumn('settlements', 'signed_scan_path') ? $t->dropColumn('signed_scan_path') : null);
+    }
+
+    /* ═══════════ 2027_08_07_000320_v55_letter_views_and_signs ═══════════ */
+    private function upV55LetterViewsAndSigns(): void
+    {
+        if (!Schema::hasTable('letter_views')) {
+            Schema::create('letter_views', function (Blueprint $t) {
+                $t->id();
+                $t->string('viewable_type');   // InternalLetter | Letter
+                $t->unsignedBigInteger('viewable_id');
+                $t->foreignId('personnel_id')->constrained('personnel')->cascadeOnDelete();
+                $t->unsignedInteger('views_count')->default(1);      // چند بار دیده
+                $t->timestamp('first_viewed_at')->useCurrent();                    // اولین بازدید
+                $t->timestamp('last_viewed_at')->useCurrent();                     // آخرین بازدید
+                $t->string('first_viewed_jdt', 20)->nullable();      // شمسی خوانا
+                $t->string('last_viewed_jdt', 20)->nullable();
+                $t->unique(['viewable_type', 'viewable_id', 'personnel_id'], 'letter_views_unique');
+            });
+        }
+
+        if (!Schema::hasTable('internal_letter_signatures')) {
+            Schema::create('internal_letter_signatures', function (Blueprint $t) {
+                $t->id();
+                $t->foreignId('letter_id')->constrained('internal_letters')->cascadeOnDelete();
+                $t->foreignId('personnel_id')->constrained('personnel')->cascadeOnDelete();
+                $t->string('sign_hash', 64);          // SHA-256(متن نامه + امضاکننده + زمان + کلید برنامه)
+                $t->string('jdatetime', 20);          // تاریخ/ساعت شمسی امضا
+                $t->timestamp('signed_at')->useCurrent();
+                $t->unique(['letter_id', 'personnel_id']);
+            });
+        }
+    }
+
+    private function downV55LetterViewsAndSigns(): void
+    {
+        Schema::dropIfExists('internal_letter_signatures');
+        Schema::dropIfExists('letter_views');
+    }
+
+    /* ═══════════ 2027_08_08_000330_v56_bank_payroll_letters ═══════════ */
+    private function upV56BankPayrollLetters(): void
+    {
+        if (!Schema::hasTable('bank_payroll_letters')) {
+            Schema::create('bank_payroll_letters', function (Blueprint $t) {
+                $t->id();
+                $t->string('letter_no', 30)->unique();       // ب-1405-0001
+                $t->unsignedSmallInteger('year');            // سال حقوق
+                $t->unsignedTinyInteger('month');            // ماه حقوق
+                $t->string('jdate', 10);                     // تاریخ نامه (شمسی)
+                $t->string('pay_jdate', 10)->nullable();     // تاریخ برداشت/واریز درخواستی
+                $t->string('bank_name', 120);                // نام بانک
+                $t->string('bank_branch', 120)->nullable();  // شعبه
+                $t->string('requester_name', 150);           // نام درخواست‌دهنده (صاحب امضا)
+                $t->string('account_no', 40);                // شماره حساب شرکت (برداشت)
+                $t->string('pay_title', 120);                // عنوان پرداخت: «حقوق مرداد ماه ۱۴۰۵»
+                $t->boolean('show_sign_hr')->default(true);       // امضای منابع انسانی
+                $t->boolean('show_sign_accounting')->default(true); // امضای حسابداری
+                $t->boolean('show_sign_ceo')->default(true);      // امضا و مهر مدیرعامل
+                $t->string('token', 64)->unique();           // نسخه آنلاین با بارکد اختصاصی
+                $t->string('status')->default('draft');      // draft | sent | paid
+                $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+                $t->timestamps();
+                $t->unique(['year', 'month']);               // هر ماه یک نامه (بارکد اختصاصی ماه)
+            });
+        }
+
+        if (!Schema::hasTable('bank_payroll_letter_items')) {
+            Schema::create('bank_payroll_letter_items', function (Blueprint $t) {
+                $t->id();
+                $t->foreignId('letter_id')->constrained('bank_payroll_letters')->cascadeOnDelete();
+                $t->foreignId('personnel_id')->constrained('personnel')->cascadeOnDelete();
+                $t->foreignId('payslip_id')->nullable()->constrained('payslips')->nullOnDelete();
+                $t->string('full_name', 180);                // اسنپ‌شات (اگر پرسنل بعداً ویرایش شد، نامه ثابت بماند)
+                $t->string('father_name', 120)->nullable();
+                $t->string('national_code', 10)->nullable();
+                $t->string('bank_account', 60)->nullable();  // شماره حساب/شبا پرسنل
+                $t->decimal('amount', 15, 0)->default(0);    // خالص پرداختی (ریال)
+                $t->boolean('paid')->default(false);         // حقوق پرداخت شد؟
+                $t->timestamp('paid_at')->nullable();
+                $t->string('paid_jdt', 20)->nullable();      // شمسی خوانا
+                $t->foreignId('paid_by')->nullable()->constrained('users')->nullOnDelete();
+                $t->unique(['letter_id', 'personnel_id']);
+            });
+        }
+    }
+
+    private function downV56BankPayrollLetters(): void
+    {
+        Schema::dropIfExists('bank_payroll_letter_items');
+        Schema::dropIfExists('bank_payroll_letters');
     }
 };

@@ -18,8 +18,13 @@ class SettingsController extends Controller
 {
     public function index()
     {
+        $adv = [];
+        foreach (self::ADVANCED_DEFAULTS as $k => [$def, $label]) {
+            $adv[$k] = ['value' => self::adv($k), 'label' => $label, 'default' => $def];
+        }
         return view('settings.index', [
             'brand' => Branding::all(),
+            'adv' => $adv,
             'defaults' => Branding::DEFAULTS,
             'isCustom' => [
                 'logo_icon' => Branding::isCustom('logo_icon'),
@@ -125,6 +130,69 @@ class SettingsController extends Controller
         Branding::set('date_show_gregorian', $r->boolean('date_show_gregorian') ? '1' : '0');
         Branding::set('pagination_per_page', (string) $r->pagination_per_page);
         return back()->with('ok', 'تنظیمات سیستمی ذخیره شد.');
+    }
+
+    /* ═══════════ تنظیمات پیشرفته (v5.7) — امنیت، سیاست‌ها و کنترل ماژول‌ها ═══════════ */
+
+    /** پیش‌فرض‌های تنظیمات پیشرفته: [کلید => [پیش‌فرض، برچسب]] */
+    public const ADVANCED_DEFAULTS = [
+        // امنیت ورود و نشست
+        'sec_max_login_attempts'   => ['10', 'حداکثر تلاش ناموفق ورود قبل از قفل حساب'],
+        'sec_lockout_minutes'      => ['30', 'مدت قفل حساب پس از تلاش‌های ناموفق (دقیقه)'],
+        'sec_session_minutes'      => ['720', 'مدت اعتبار نشست کاربر (دقیقه — پیش‌فرض ۱۲ ساعت)'],
+        'sec_min_password_len'     => ['8', 'حداقل طول رمز عبور کاربران'],
+        'sec_force_logout_inactive'=> ['0', 'خروج خودکار کاربران غیرفعال‌شده'],
+        // سیاست فایل و آپلود
+        'file_max_upload_mb'       => ['10', 'حداکثر حجم آپلود پیوست‌ها (مگابایت)'],
+        'file_chat_max_mb'         => ['8', 'حداکثر حجم فایل چت (مگابایت)'],
+        // نگهداری داده
+        'retention_gps_months'     => ['6', 'نگهداری ترددهای GPS (ماه — حریم خصوصی)'],
+        'retention_notif_months'   => ['12', 'نگهداری گزارش ارسال پیام‌ها (ماه)'],
+        'retention_audit_months'   => ['24', 'نگهداری تاریخچه تغییرات Audit (ماه)'],
+        // کنترل ماژول‌ها (روشن/خاموش سراسری)
+        'module_chat'              => ['1', 'ماژول گفتگوی آنلاین (چت)'],
+        'module_tasks'             => ['1', 'ماژول مدیریت تسک‌ها'],
+        'module_gps'               => ['1', 'ماژول حضور GPS'],
+        'module_messengers'        => ['1', 'صفحه پیام‌رسان‌ها و بانک پروکسی'],
+        'module_recruitment'       => ['1', 'ماژول استخدام و رزومه‌ها'],
+        // اعلان و مانیتورینگ
+        'alert_failed_logins'      => ['1', 'اعلان به مدیران هنگام قفل شدن حساب کاربر'],
+        'alert_new_device'         => ['0', 'اعلان ورود از IP جدید به خود کاربر (پیامک)'],
+        'dashboard_show_legal'     => ['1', 'نمایش هشدارهای انطباق قانونی در داشبورد'],
+        'backup_auto_days'         => ['7', 'یادآوری پشتیبان‌گیری هر چند روز (۰ = خاموش)'],
+    ];
+
+    /** خواندن یک تنظیم پیشرفته با fallback به پیش‌فرض */
+    public static function adv(string $key): string
+    {
+        $v = (string) AppSetting::get($key, '');
+        return $v !== '' ? $v : (self::ADVANCED_DEFAULTS[$key][0] ?? '');
+    }
+
+    /** ذخیره تنظیمات پیشرفته */
+    public function saveAdvanced(Request $r)
+    {
+        $r->validate([
+            'sec_max_login_attempts' => 'required|integer|min:3|max:30',
+            'sec_lockout_minutes'    => 'required|integer|min:5|max:1440',
+            'sec_session_minutes'    => 'required|integer|min:30|max:10080',
+            'sec_min_password_len'   => 'required|integer|min:6|max:32',
+            'file_max_upload_mb'     => 'required|integer|min:1|max:100',
+            'file_chat_max_mb'       => 'required|integer|min:1|max:50',
+            'retention_gps_months'   => 'required|integer|min:1|max:60',
+            'retention_notif_months' => 'required|integer|min:1|max:60',
+            'retention_audit_months' => 'required|integer|min:6|max:120',
+            'backup_auto_days'       => 'required|integer|min:0|max:90',
+        ]);
+
+        foreach (array_keys(self::ADVANCED_DEFAULTS) as $key) {
+            // چک‌باکس‌ها boolean، بقیه مقدار مستقیم
+            $isBool = in_array($key, ['sec_force_logout_inactive', 'module_chat', 'module_tasks', 'module_gps',
+                'module_messengers', 'module_recruitment', 'alert_failed_logins', 'alert_new_device', 'dashboard_show_legal']);
+            AppSetting::set($key, $isBool ? ($r->boolean($key) ? '1' : '0') : (string) $r->input($key));
+        }
+        \App\Services\AuditLogger::created(new \App\Models\AppSetting(['key' => '__advanced_settings', 'value' => 'saved']));
+        return back()->with('ok', 'تنظیمات پیشرفته (امنیت، سیاست‌ها و ماژول‌ها) ذخیره شد.');
     }
 
     /* ---------------- helpers ---------------- */

@@ -313,7 +313,7 @@ Route::post('/sign/{token}/reject', [ContractController::class, 'rejectSign'])->
 
 /* ================= فاز ۶ — گفتگو (چت گروهی و خصوصی) ================= */
 
-Route::prefix('chat')->name('chat.')->group(function () {
+Route::prefix('chat')->name('chat.')->middleware('module:chat')->group(function () {
     Route::get('/', [ChatController::class, 'index'])->name('index');
     Route::post('/group', [ChatController::class, 'storeGroup'])->name('group.store');
     Route::post('/private', [ChatController::class, 'startPrivate'])->name('private.start');
@@ -328,7 +328,7 @@ Route::prefix('chat')->name('chat.')->group(function () {
 
 /* ================= فاز ۶ — مدیریت تسک‌ها ================= */
 
-Route::prefix('tasks')->name('tasks.')->group(function () {
+Route::prefix('tasks')->name('tasks.')->middleware(['perm:tasks.own', 'module:tasks'])->group(function () {
     Route::get('/', [TaskController::class, 'index'])->name('index');
     Route::post('/', [TaskController::class, 'store'])->name('store');
     Route::get('/{task}', [TaskController::class, 'show'])->name('show');
@@ -340,16 +340,22 @@ Route::prefix('tasks')->name('tasks.')->group(function () {
 
 /* ================= فاز ۷ — حضور مبتنی بر موقعیت (GPS/UTM) ================= */
 
-Route::prefix('gps')->name('gps.')->group(function () {
-    Route::get('/sites', [GpsAttendanceController::class, 'sites'])->name('sites');
-    Route::post('/sites', [GpsAttendanceController::class, 'storeSite'])->name('sites.store');
-    Route::put('/sites/{site}', [GpsAttendanceController::class, 'updateSite'])->name('sites.update');
-    Route::delete('/sites/{site}', [GpsAttendanceController::class, 'destroySite'])->name('sites.destroy');
-    Route::post('/sites/{site}/polygon', [GpsAttendanceController::class, 'savePolygon'])->name('sites.polygon');
-    Route::post('/utm-convert', [GpsAttendanceController::class, 'utmConvert'])->name('utm-convert');
-    Route::get('/checkin', [GpsAttendanceController::class, 'checkinPage'])->name('checkin');
-    Route::post('/checkin', [GpsAttendanceController::class, 'checkin'])->name('checkin.store');
-    Route::get('/log', [GpsAttendanceController::class, 'log'])->name('log');
+Route::prefix('gps')->name('gps.')->middleware('module:gps')->group(function () {
+    // مدیریت سایت‌های کاری/ژئوفنس و گزارش ترددها: فقط دارندگان attendance.view
+    Route::middleware('perm:attendance.view')->group(function () {
+        Route::get('/sites', [GpsAttendanceController::class, 'sites'])->name('sites');
+        Route::post('/sites', [GpsAttendanceController::class, 'storeSite'])->name('sites.store');
+        Route::put('/sites/{site}', [GpsAttendanceController::class, 'updateSite'])->name('sites.update');
+        Route::delete('/sites/{site}', [GpsAttendanceController::class, 'destroySite'])->name('sites.destroy');
+        Route::post('/sites/{site}/polygon', [GpsAttendanceController::class, 'savePolygon'])->name('sites.polygon');
+        Route::post('/utm-convert', [GpsAttendanceController::class, 'utmConvert'])->name('utm-convert');
+        Route::get('/log', [GpsAttendanceController::class, 'log'])->name('log');
+    });
+    // ثبت حضور: همه پرسنل دارای gps.checkin
+    Route::middleware('perm:gps.checkin')->group(function () {
+        Route::get('/checkin', [GpsAttendanceController::class, 'checkinPage'])->name('checkin');
+        Route::post('/checkin', [GpsAttendanceController::class, 'checkin'])->name('checkin.store');
+    });
 });
 
 /* ================= فاز ۸ — درخواست‌ها و گردش کار تایید ================= */
@@ -383,7 +389,7 @@ Route::prefix('finance')->name('finance.')->middleware('perm:finance.view')->gro
 
 /* ================= مالی صیادان + مانیتور پیامک + آمار مقایسه‌ای ================= */
 
-Route::prefix('fisherfinance')->name('fisherfinance.')->group(function () {
+Route::prefix('fisherfinance')->name('fisherfinance.')->middleware('perm:fisherfinance.view')->group(function () {
     Route::get('/payments', [FishermanFinanceController::class, 'payments'])->name('payments');
     Route::post('/payments', [FishermanFinanceController::class, 'storePayment'])->name('payments.store');
     Route::delete('/payments/{payment}', [FishermanFinanceController::class, 'destroyPayment'])->name('payments.destroy');
@@ -476,7 +482,7 @@ Route::middleware(['auth', 'perm:users.manage'])->group(function () {
 
 /* ================= مغایرت‌گیری مالی صیادان ================= */
 
-Route::prefix('fisherfinance')->name('fisherfinance.')->group(function () {
+Route::prefix('fisherfinance')->name('fisherfinance.')->middleware('perm:fisherfinance.view')->group(function () {
     Route::get('/statement', [ReconcileController::class, 'statement'])->name('statement');
     Route::put('/rate/{fisherman}', [ReconcileController::class, 'updateRate'])->name('rate.update');
     Route::get('/monthly', [ReconcileController::class, 'monthly'])->name('monthly');
@@ -610,7 +616,7 @@ Route::get('/b/{token}', [\App\Http\Controllers\BankPayrollLetterController::cla
 
 /* ================= مرکز پیام‌رسان‌ها + بانک پروکسی (v5.6) ================= */
 
-Route::prefix('messengers')->name('messengers.')->middleware('auth')->group(function () {
+Route::prefix('messengers')->name('messengers.')->middleware(['auth', 'module:messengers'])->group(function () {
     Route::get('/', [\App\Http\Controllers\MessengerHubController::class, 'index'])->name('index');
     Route::post('/refresh-proxies', [\App\Http\Controllers\MessengerHubController::class, 'refreshProxies'])->name('refresh-proxies');
     Route::post('/sources', [\App\Http\Controllers\MessengerHubController::class, 'saveSources'])->middleware('perm:system.manage')->name('save-sources');
@@ -684,6 +690,7 @@ Route::prefix('settings')->name('settings.')->middleware(['auth', 'perm:system.m
     Route::post('/colors', [\App\Http\Controllers\SettingsController::class, 'saveColors'])->name('colors');
     Route::post('/colors-reset', [\App\Http\Controllers\SettingsController::class, 'resetColors'])->name('colors.reset');
     Route::post('/system', [\App\Http\Controllers\SettingsController::class, 'saveSystem'])->name('system');
+    Route::post('/advanced', [\App\Http\Controllers\SettingsController::class, 'saveAdvanced'])->name('advanced');
     /* سیاست‌نامه حریم خصوصی + تعهدنامه محرمانگی (چاپی) */
     Route::get('/privacy-policy', fn () => view('settings.privacy-policy'))->name('privacy');
     /* تغییرات نسخه (Changelog) — نمایش تاریخچه کامل نسخه‌ها */

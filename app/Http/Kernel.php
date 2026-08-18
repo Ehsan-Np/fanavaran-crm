@@ -37,6 +37,7 @@ class Kernel extends HttpKernel
             \App\Http\Middleware\VerifyCsrfToken::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             \App\Http\Middleware\EnsureInstalled::class,
+            \App\Http\Middleware\SecurityHeaders::class,          // هدرهای امنیتی سراسری (v5.7)
             \App\Http\Middleware\RequireLoginExceptPublic::class, // حفاظ سراسری احراز هویت
             \App\Http\Middleware\RequirePrivacyAcceptance::class, // امضای سیاست‌نامه حریم خصوصی (دسترسی بالا)
             \App\Http\Middleware\LogDataExports::class,           // لاگ خروج داده (دانلودها)
@@ -69,5 +70,6 @@ class Kernel extends HttpKernel
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'perm' => \App\Http\Middleware\CheckPermission::class,
+        'module' => \App\Http\Middleware\ModuleEnabled::class,
     ];
 }

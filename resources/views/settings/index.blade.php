@@ -152,9 +152,85 @@
         <a href="{{ route('users.index') }}">🔐 کاربران و نقش‌ها</a> ·
         <a href="{{ route('requests.flows') }}">🔀 گردش‌های تایید</a> ·
         <a href="{{ route('gps.sites') }}">🗺 سایت‌های کاری GPS</a> ·
-        <a href="{{ route('chat.settings') }}">💬 گروه‌های چت</a>
+        <a href="{{ route('chat.settings') }}">💬 گروه‌های چت</a> ·
+        <a href="{{ route('shipments.settings') }}">🚚 تنظیمات صورتجلسه حمل</a> ·
+        <a href="{{ route('moadian.settings') }}">🧾 تنظیمات مودیان</a> ·
+        <a href="{{ route('settings.privacy') }}">🛡 سیاست‌نامه حریم خصوصی</a> ·
+        <a href="{{ route('settings.changelog') }}">📋 تغییرات نسخه</a>
       </div>
     </div>
+  </div>
+</div>
+
+{{-- ═══════════ تنظیمات پیشرفته (v5.7): امنیت، سیاست‌ها و کنترل ماژول‌ها ═══════════ --}}
+<div class="card" style="margin-top:18px">
+  <div class="card-h">🛡 تنظیمات پیشرفته — امنیت، نگهداری داده و کنترل ماژول‌ها</div>
+  <div class="card-b">
+    <form method="POST" action="{{ route('settings.advanced') }}">
+      @csrf
+      <div class="grid g3" style="gap:16px">
+
+        <div>
+          <div style="font-weight:800;color:var(--navy);border-bottom:2px solid var(--accent);padding-bottom:6px;margin-bottom:12px">🔐 امنیت ورود و نشست</div>
+          <div style="display:grid;gap:10px">
+            <div><label>{{ $adv['sec_max_login_attempts']['label'] }}</label>
+              <input type="number" name="sec_max_login_attempts" value="{{ $adv['sec_max_login_attempts']['value'] }}" min="3" max="30"></div>
+            <div><label>{{ $adv['sec_lockout_minutes']['label'] }}</label>
+              <input type="number" name="sec_lockout_minutes" value="{{ $adv['sec_lockout_minutes']['value'] }}" min="5" max="1440"></div>
+            <div><label>{{ $adv['sec_session_minutes']['label'] }}</label>
+              <input type="number" name="sec_session_minutes" value="{{ $adv['sec_session_minutes']['value'] }}" min="30" max="10080"></div>
+            <div><label>{{ $adv['sec_min_password_len']['label'] }}</label>
+              <input type="number" name="sec_min_password_len" value="{{ $adv['sec_min_password_len']['value'] }}" min="6" max="32"></div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px">
+              <input type="checkbox" name="alert_failed_logins" value="1" @checked($adv['alert_failed_logins']['value']==='1')>
+              {{ $adv['alert_failed_logins']['label'] }}
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px">
+              <input type="checkbox" name="alert_new_device" value="1" @checked($adv['alert_new_device']['value']==='1')>
+              {{ $adv['alert_new_device']['label'] }}
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px">
+              <input type="checkbox" name="sec_force_logout_inactive" value="1" @checked($adv['sec_force_logout_inactive']['value']==='1')>
+              {{ $adv['sec_force_logout_inactive']['label'] }}
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-weight:800;color:var(--navy);border-bottom:2px solid var(--accent);padding-bottom:6px;margin-bottom:12px">📦 فایل‌ها و نگهداری داده</div>
+          <div style="display:grid;gap:10px">
+            <div><label>{{ $adv['file_max_upload_mb']['label'] }}</label>
+              <input type="number" name="file_max_upload_mb" value="{{ $adv['file_max_upload_mb']['value'] }}" min="1" max="100"></div>
+            <div><label>{{ $adv['file_chat_max_mb']['label'] }}</label>
+              <input type="number" name="file_chat_max_mb" value="{{ $adv['file_chat_max_mb']['value'] }}" min="1" max="50"></div>
+            <div><label>{{ $adv['retention_gps_months']['label'] }}</label>
+              <input type="number" name="retention_gps_months" value="{{ $adv['retention_gps_months']['value'] }}" min="1" max="60"></div>
+            <div><label>{{ $adv['retention_notif_months']['label'] }}</label>
+              <input type="number" name="retention_notif_months" value="{{ $adv['retention_notif_months']['value'] }}" min="1" max="60"></div>
+            <div><label>{{ $adv['retention_audit_months']['label'] }}</label>
+              <input type="number" name="retention_audit_months" value="{{ $adv['retention_audit_months']['value'] }}" min="6" max="120"></div>
+            <div><label>{{ $adv['backup_auto_days']['label'] }}</label>
+              <input type="number" name="backup_auto_days" value="{{ $adv['backup_auto_days']['value'] }}" min="0" max="90"></div>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-weight:800;color:var(--navy);border-bottom:2px solid var(--accent);padding-bottom:6px;margin-bottom:12px">🧩 ماژول‌ها و داشبورد</div>
+          <div style="display:grid;gap:10px">
+            @foreach(['module_chat','module_tasks','module_gps','module_messengers','module_recruitment','dashboard_show_legal'] as $mk)
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;border:1px solid var(--border);border-radius:8px;padding:9px 11px">
+              <input type="checkbox" name="{{ $mk }}" value="1" @checked($adv[$mk]['value']==='1')>
+              {{ $adv[$mk]['label'] }}
+            </label>
+            @endforeach
+            <div style="font-size:11.5px;color:var(--muted);line-height:2">
+              ⚠ خاموش‌کردن یک ماژول، منو و مسیرهای آن را برای همه کاربران (به‌جز مدیر سامانه) غیرفعال می‌کند؛ داده‌ها حذف نمی‌شوند.
+            </div>
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-gold" style="margin-top:16px">💾 ذخیره تنظیمات پیشرفته</button>
+    </form>
   </div>
 </div>
 @endsection

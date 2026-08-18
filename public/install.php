@@ -89,6 +89,9 @@ if (file_exists($LOCK) && file_exists($BASE . '/.env')) {
             $kernel->call('db:seed', ['--class' => 'Database\\Seeders\\EssentialSeeder', '--force' => true]); // firstOrCreate — بدون بازنویسی
             $kernel->call('view:clear');
             try { $kernel->call('storage:link'); } catch (Throwable $e) {}
+            // ⚡ شتاب v5.7: پیش‌کامپایل کانفیگ و ویوها (سریع‌ترین بارگذاری روی هاست)
+            try { $kernel->call('config:cache'); } catch (Throwable $e) {}
+            try { $kernel->call('view:cache'); } catch (Throwable $e) {}
 
             // به‌روزرسانی نسخه در فایل قفل
             $lockData = json_decode((string)@file_get_contents($LOCK), true) ?: [];
@@ -265,6 +268,10 @@ if ($screen === 'wizard' && $_SERVER['REQUEST_METHOD'] === 'POST' && $step === 3
             }
 
             try { $kernel->call('storage:link'); } catch (Throwable $e) { /* روی برخی هاست‌ها symlink بسته است */ }
+
+            // ⚡ شتاب v5.7: پیش‌کامپایل کانفیگ و ویوها — بارگذاری اول هر صفحه چند برابر سریع‌تر
+            try { $kernel->call('config:cache'); } catch (Throwable $e) {}
+            try { $kernel->call('view:cache'); } catch (Throwable $e) {}
 
             // 3) ساخت پرونده پرسنلی مدیر + کاربر ادمین (فقط نصب از اول؛ در بروزرسانی حساب‌های قبلی حفظ می‌شوند)
             if ($installMode === 'fresh') {

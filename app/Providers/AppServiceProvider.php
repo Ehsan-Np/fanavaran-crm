@@ -19,6 +19,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        /* ⚡ اعمال «مدت اعتبار نشست» از تنظیمات پیشرفته (v5.7) —
+         * بدون نیاز به ویرایش .env؛ خطاناپذیر پیش از نصب/مایگریشن */
+        try {
+            if (!app()->runningInConsole()) {
+                $mins = (int) \App\Http\Controllers\SettingsController::adv('sec_session_minutes');
+                if ($mins >= 30) config(['session.lifetime' => $mins]);
+            }
+        } catch (\Throwable) {}
+
         // قالب فارسی صفحه‌بندی (قبلی/بعدی) در کل سامانه
         \Illuminate\Pagination\Paginator::defaultView('vendor.pagination.default');
         \Illuminate\Pagination\Paginator::defaultSimpleView('vendor.pagination.simple-default');

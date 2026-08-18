@@ -10,9 +10,41 @@ use Morilog\Jalali\Jalalian;
 
 class TaskController extends Controller
 {
+    /* ═══ امنیت v5.7 ═══
+     * tasks.* (مدیر/سرپرست/HR): دید و مدیریت همه تسک‌ها
+     * tasks.own (پرسنل عادی): فقط تسک‌هایی که به او محول شده یا خودش ساخته */
+
+    /** آیا کاربر جاری مدیر تسک‌هاست؟ */
+    private function isTaskManager(): bool
+    {
+        $u = auth()->user();
+        return $u && ($u->hasPermission('tasks.manage') || $u->hasPermission('tasks.*') || $u->hasPermission('*'));
+    }
+
+    /** پرسنل متصل به کاربر جاری */
+    private function myPersonnelId(): ?int
+    {
+        return auth()->user()?->personnel_id;
+    }
+
+    /** دسترسی به یک تسک: مدیر یا مسئول انجام یا سازنده */
+    private function authorizeTask(Task $task): void
+    {
+        if ($this->isTaskManager()) return;
+        $pid = $this->myPersonnelId();
+        abort_unless($pid && ($task->assigned_to === $pid || $task->assigned_by === $pid), 403,
+            'شما فقط به تسک‌های خودتان دسترسی دارید.');
+    }
+
     public function index(Request $r)
     {
         $q = Task::with(['assignee', 'assigner']);
+        // پرسنل عادی (tasks.own): فقط تسک‌های محول به خودش یا ساخته خودش
+        if (!$this->isTaskManager()) {
+            $pid = $this->myPersonnelId();
+            abort_unless($pid, 403, 'حساب شما به پرونده پرسنلی متصل نیست.');
+            $q->where(fn ($w) => $w->where('assigned_to', $pid)->orWhere('assigned_by', $pid));
+        }
         if ($r->filled('status')) $q->where('status', $r->status);
         if ($r->filled('assigned_to')) $q->where('assigned_to', $r->assigned_to);
         if ($r->filled('priority')) $q->where('priority', $r->priority);
@@ -34,6 +66,11 @@ class TaskController extends Controller
 
     public function store(Request $r)
     {
+        // پرسنل عادی فقط می‌تواند برای «خودش» تسک بسازد
+        if (!$this->isTaskManager()) {
+            abort_unless((int) $r->input('assigned_to') === (int) $this->myPersonnelId(), 403,
+                'فقط مدیر می‌تواند کار به دیگران محول کند.');
+        }
         $r->validate([
             'title' => 'required|string|max:250',
             'assigned_to' => 'required|exists:personnel,id',
@@ -65,6 +102,7 @@ class TaskController extends Controller
 
     public function show(Task $task)
     {
+        $this->authorizeTask($task);
         $task->load(['assignee', 'assigner', 'updates.personnel']);
         return view('tasks.show', [
             'task' => $task,
@@ -75,6 +113,7 @@ class TaskController extends Controller
     /** ثبت گزارش پیشرفت / تغییر وضعیت توسط مسئول یا مدیر */
     public function addUpdate(Request $r, Task $task)
     {
+        $this->authorizeTask($task);
         $r->validate(['body' => 'nullable|string|max:2000', 'new_status' => 'nullable|in:todo,in_progress,waiting,done,canceled']);
         if (!$r->filled('body') && !$r->filled('new_status')) {
             return back()->withErrors(['body' => 'گزارش یا تغییر وضعیت الزامی است.']);
@@ -100,6 +139,7 @@ class TaskController extends Controller
     /** ارسال یادآوری پیگیری از طرف مدیر — با ثبت در تاریخچه تسک */
     public function remind(Request $r, Task $task)
     {
+        abort_unless($this->isTaskManager(), 403, 'فقط مدیر می‌تواند یادآوری ارسال کند.');
         $r->validate(['channels' => 'required|array|min:1']);
         $p = $task->assignee;
         $msg = $r->input('message') ?:
@@ -115,6 +155,8 @@ class TaskController extends Controller
 
     public function update(Request $r, Task $task)
     {
+        abort_unless($this->isTaskManager() || $task->assigned_by === $this->myPersonnelId(), 403,
+            'فقط مدیر یا سازنده تسک می‌تواند آن را ویرایش کند.');
         $r->validate(['title' => 'required|string|max:250', 'priority' => 'required|in:low,normal,high,urgent']);
         $due = $this->jToC($r->due_jdate);
         $task->update([
@@ -129,6 +171,8 @@ class TaskController extends Controller
 
     public function destroy(Task $task)
     {
+        abort_unless($this->isTaskManager() || $task->assigned_by === $this->myPersonnelId(), 403,
+            'فقط مدیر یا سازنده تسک می‌تواند آن را حذف کند.');
         $task->delete();
         return redirect()->route('tasks.index')->with('ok', 'کار حذف شد.');
     }
