@@ -632,7 +632,7 @@ return new class extends Migration
             $t->id();
             $t->foreignId('message_id')->constrained('chat_messages')->cascadeOnDelete();
             $t->text('old_body');
-            $t->timestamp('edited_at');
+            $t->timestamp('edited_at')->useCurrent();
             $t->timestamps();
         });
 
@@ -762,7 +762,7 @@ return new class extends Migration
             $t->foreignId('approver_id')->constrained('personnel')->cascadeOnDelete();
             $t->string('action');                    // approved | rejected
             $t->text('comment')->nullable();
-            $t->timestamp('acted_at');
+            $t->timestamp('acted_at')->useCurrent();
             $t->timestamps();
             $t->index(['approvable_type', 'approvable_id']);
         });
@@ -811,7 +811,7 @@ return new class extends Migration
             $t->foreignId('source_id')->nullable()->constrained('sms_monitor_sources')->nullOnDelete();
             $t->string('sender')->nullable();        // سرشماره بانک
             $t->text('body');                        // متن خام پیامک
-            $t->timestamp('received_at');
+            $t->timestamp('received_at')->useCurrent();
             // parsed | matched | registered | ignored | failed | pending_review
             $t->string('status')->default('pending_review');
             $t->decimal('parsed_amount', 15, 0)->nullable();

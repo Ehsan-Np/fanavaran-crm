@@ -14,11 +14,20 @@
  */
 return [
 
-    'number' => '5.6',
+    'number' => '5.6.1',
 
     'date' => '1405/05/27',
 
     'changelog' => [
+        '5.6.1' => [
+            'date' => '1405/05/27',
+            'title' => 'رفع خطای نصب روی MySQL — Invalid default value for timestamp',
+            'changes' => [
+                'رفع کامل خطای «SQLSTATE[42000]: 1067 Invalid default value» هنگام نصب روی MySQL/MariaDB با تنظیمات سخت‌گیرانه هاست‌ها (explicit_defaults_for_timestamp + NO_ZERO_DATE): همه ستون‌های timestamp بدون پیش‌فرض (letter_views.first/last_viewed_at، internal_letter_signatures.signed_at، chat_message_revisions.edited_at، approvals.acted_at، bank_sms_messages.received_at) اکنون DEFAULT CURRENT_TIMESTAMP دارند',
+                'تست کامل نصب از صفر با ویزارد روی MariaDB 11.8 در سخت‌گیرانه‌ترین حالت (STRICT + NO_ZERO_DATE + explicit_defaults_for_timestamp=ON): ۱۰۶ جدول، دموی کامل، همه صفحات 200، ثبت بازدید/امضای نامه روی MySQL تایید شد',
+                'تست رگرسیون SQLite: نصب از صفر مجدداً سالم',
+            ],
+        ],
         '5.6' => [
             'date' => '1405/05/27',
             'title' => 'واکنشگرایی کامل + فرم لیست بیمه ت.ا + نامه بانکی واریز حقوق + مرکز پیام‌رسان‌ها با بانک پروکسی گیت‌هاب',
