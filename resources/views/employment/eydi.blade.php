@@ -40,7 +40,7 @@
   <div class="card-h">جزئیات محاسبه — سال {{ $year }}</div>
   <div class="card-b" style="padding:0;overflow-x:auto">
     <table>
-      <tr><th>پرسنل</th><th>مزد روزانه</th><th>پایه ماهانه</th><th>روز کارکرد</th><th>٪ سال</th><th>عیدی سال کامل</th><th>سقف قانونی</th><th>عیدی قابل پرداخت</th><th>حق سنوات</th><th>جمع</th></tr>
+      <tr><th>پرسنل</th><th>مزد روزانه</th><th>پایه ماهانه</th><th>روز کارکرد</th><th>٪ سال</th><th>عیدی سال کامل</th><th>سقف قانونی</th><th>عیدی قابل پرداخت</th><th>مالیات عیدی (م۹۱)</th><th>خالص عیدی</th><th>حق سنوات</th><th>جمع خالص</th></tr>
       @forelse($rows as $row)
       <tr @if($row['personnel']->status !== 'active') style="background:#fff8f0" @endif>
         <td><strong>{{ $row['personnel']->full_name }}</strong>
@@ -53,8 +53,10 @@
         <td class="money">{{ number_format($row['eydi']['full_eydi']) }}</td>
         <td class="money" style="color:var(--muted)">{{ number_format($row['eydi']['cap']) }}</td>
         <td class="money"><strong>{{ number_format($row['eydi']['eydi']) }}</strong></td>
+        <td class="money" style="color:var(--red)">{{ number_format($row['eydi']['tax'] ?? 0) }}</td>
+        <td class="money">{{ number_format($row['eydi']['net_eydi'] ?? $row['eydi']['eydi']) }}</td>
         <td class="money">{{ number_format($row['severance']['severance']) }}</td>
-        <td class="money"><strong style="color:var(--navy)">{{ number_format($row['eydi']['eydi'] + $row['severance']['severance']) }}</strong></td>
+        <td class="money"><strong style="color:var(--navy)">{{ number_format(($row['eydi']['net_eydi'] ?? $row['eydi']['eydi']) + $row['severance']['severance']) }}</strong></td>
       </tr>
       @empty
       <tr><td colspan="10" style="text-align:center;color:var(--muted);padding:30px">پرسنلی یافت نشد</td></tr>

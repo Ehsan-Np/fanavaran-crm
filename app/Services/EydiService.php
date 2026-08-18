@@ -52,6 +52,21 @@ class EydiService
         $ratio = $totalDays > 0 ? min(1, $workedDays / 365) : 0;
         $eydi = round($fullEydi * $ratio);
 
+        /* ═══ مالیات عیدی — بند ۱۰ ماده ۹۱ ق.م.م (v5.11) ═══
+         * عیدی تا سقف «یک‌دوازدهم معافیت سالانه ماده ۸۴» معاف است؛
+         * مازاد به نرخ اولین پلکان غیرصفر جدول مالیات حقوق مشمول می‌شود.
+         * معافیت سالانه = ۱۲ × سقف پلکان صفر (معافیت ماهانه) از تنظیمات همان سال. */
+        $brackets = $settings->tax_brackets ?? [];
+        $monthlyExempt = 0.0; $firstRate = 0.10;
+        foreach ($brackets as $i => $b) {
+            if ((float)($b['rate'] ?? 0) == 0.0) { $monthlyExempt = (float)($b['up_to'] ?? 0); continue; }
+            $firstRate = (float)$b['rate'];
+            break;
+        }
+        $eydiExemptCap = $monthlyExempt; // یک‌دوازدهم معافیت سالانه = معافیت یک ماه
+        $eydiTaxable = max(0, $eydi - $eydiExemptCap);
+        $eydiTax = (int) round($eydiTaxable * $firstRate);
+
         return [
             'year' => $jYear,
             'daily_wage' => $dailyWage,
@@ -63,7 +78,12 @@ class EydiService
             'worked_days' => $workedDays,
             'ratio' => round($ratio * 100, 1),
             'eydi' => $eydi,                           // عیدی متناسب با کارکرد
-            'formula' => 'min(۲×پایه ماهانه، ۳×حداقل ماهانه) × (روزهای کارکرد ÷ ۳۶۵)',
+            // مالیات عیدی — بند ۱۰ ماده ۹۱ ق.م.م
+            'tax_exempt_cap' => round($eydiExemptCap), // سقف معافیت عیدی (معافیت یک ماه م۸۴)
+            'taxable' => round($eydiTaxable),          // مازاد مشمول
+            'tax' => $eydiTax,                         // مالیات متعلق
+            'net_eydi' => $eydi - $eydiTax,            // خالص پرداختی عیدی
+            'formula' => 'min(۲×پایه ماهانه، ۳×حداقل ماهانه) × (روزهای کارکرد ÷ ۳۶۵) — مالیات: مازاد بر معافیت یک ماه م۸۴ × نرخ پلکان اول',
         ];
     }
 

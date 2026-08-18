@@ -51,12 +51,31 @@ class PayslipLedgerSync
 
         $totalDeductions = $baseDeductions + $ledgerLoan + $ledgerAdvance + $manualDeductions;
 
+        /* ═══ کنترل ماده ۴۴ قانون کار (v5.11) ═══
+         * در قبال دیون کارگر (وام/مساعده/کسور توافقی) فقط تا «یک‌چهارم مزد»
+         * پس از کسر قانونی‌ها (بیمه/مالیات) قابل برداشت است.
+         * اگر جمع دیون از سقف گذشت: پرچم هشدار روی فیش ثبت می‌شود تا
+         * مسئول حقوق پیش از نهایی‌کردن، اقساط را تعدیل یا توافق کتبی اخذ کند. */
+        $afterLegal = (int) $slip->total_earnings - (int) $slip->insurance_deduction - (int) $slip->tax_deduction;
+        $debtCap = (int) floor(max(0, $afterLegal) * 0.25);
+        $debtTotal = $ledgerLoan + $ledgerAdvance + $manualDeductions;
+        $overCap = $debtTotal > $debtCap && $debtCap > 0;
+
+        $notes = (string) $slip->notes;
+        $flag = '⚖ هشدار ماده ۴۴: جمع اقساط دیون';
+        $notes = trim(preg_replace('/⚖ هشدار ماده ۴۴[^\n]*/u', '', $notes));
+        if ($overCap) {
+            $notes = trim($notes . "\n" . $flag . ' (' . number_format($debtTotal) . ' ریال) از سقف یک‌چهارم مزد ('
+                . number_format($debtCap) . ' ریال) بیشتر است — تعدیل اقساط یا توافق کتبی لازم است.');
+        }
+
         $slip->forceFill([
             'loan_installment' => $ledgerLoan,
             'advance' => $ledgerAdvance,
             'manual_deductions' => $manualDeductions,
             'total_deductions' => $totalDeductions,
             'net_pay' => (int) $slip->total_earnings - $totalDeductions,
+            'notes' => $notes ?: null,
         ])->save();
 
         return $slip->refresh();

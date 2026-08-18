@@ -361,6 +361,11 @@ class PayrollEngine
         // سقف دستمزد مشمول بیمه (مصوبه سالانه شورای‌عالی تامین اجتماعی — معمولاً ۷ برابر حداقل روزانه):
         // کسر حق بیمه بیش از سقف از کارگر مجاز نیست.
         $insCapDaily = (float)($settings->insurance_daily_cap ?? 0);
+        // (v5.11) اگر سقف تنظیم نشده باشد، پیش‌فرض قانونی = ۷ برابر حداقل مزد روزانه
+        // (مصوبه سالانه شورای‌عالی تامین اجتماعی — کسر بیش از سقف از کارگر مجاز نیست)
+        if ($insCapDaily <= 0 && (float)$settings->min_daily_wage > 0) {
+            $insCapDaily = 7 * (float)$settings->min_daily_wage;
+        }
         if ($insCapDaily > 0) {
             $insurable = min($insurable, $insCapDaily * $daysInMonth);
         }
