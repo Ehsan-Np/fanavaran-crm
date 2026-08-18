@@ -87,15 +87,75 @@ class ShipmentController extends Controller
         ]);
     }
 
-    /** نسخه آنلاین عمومی با اسکن QR — بدون لاگین */
+    /**
+     * نسخه آنلاین عمومی با اسکن QR — بدون لاگین
+     * (نسخه ۵.۵) دقیقاً «عین نسخه چاپی مخصوص گیرنده» با همان جدول‌ها و همه توضیحات
+     * نمایش داده می‌شود + نوار اصالت‌سنجی SHA-256 در بالای صفحه.
+     */
     public function publicView(string $token)
     {
         $shipment = ShipmentReport::where('token', $token)->firstOrFail();
         $valid = $shipment->hash === $shipment->computeHash();
-        return view('shipments.public', [
+        return view('shipments.print', [
             'shipment' => $shipment->load('customer'),
-            'valid' => $valid,
+            'copies'   => ['buyer' => ShipmentReport::COPIES['buyer']], // عیناً نسخه گیرنده
+            'qr'       => $this->qrDataUri($shipment),
+            'cfg'      => self::shipmentSettings(),
+            'public'   => true,
+            'valid'    => $valid,
         ]);
+    }
+
+    /**
+     * (نسخه ۵.۵) صدور صورتجلسه حمل از قبض باسکول فروش (direction=out) —
+     * هماهنگی کامل بخش توزین با بازرگانی: وزن، محصول، راننده، کامیون، قیمت و
+     * شماره قبض باسکول به‌صورت خودکار از رکورد توزین منتقل می‌شود.
+     */
+    public function fromWeighbridge(Request $r, \App\Models\WeighbridgeRecord $record)
+    {
+        abort_if($record->direction !== 'out', 422, 'فقط برای قبض‌های فروش/خروجی (محصول) می‌توان صورتجلسه حمل صادر کرد.');
+
+        // جلوگیری از صدور تکراری برای یک قبض
+        $dup = ShipmentReport::where('weighbridge_no', $record->ticket_no)->first();
+        if ($dup) {
+            return redirect()->route('shipments.show', $dup)
+                ->with('err', "برای قبض باسکول {$record->ticket_no} قبلاً صورتجلسه {$dup->number} صادر شده است.");
+        }
+
+        // مشتری: تطبیق با نام خریدار قبض؛ اگر نبود ساخته می‌شود
+        $buyerName = trim((string) ($record->buyer ?: 'خریدار قبض ' . $record->ticket_no));
+        $customer = Customer::where('name', $buyerName)
+            ->orWhere('company_name', $buyerName)->first()
+            ?: Customer::create(['name' => $buyerName, 'notes' => 'ایجاد خودکار از قبض باسکول ' . $record->ticket_no]);
+
+        $net = (float) $record->net_weight;
+        $unitPrice = $record->price_per_ton > 0 ? (int) round($record->price_per_ton / 1000) : null; // ریال بر کیلو
+        $total = $record->goods_price > 0 ? (int) $record->goods_price
+            : ($unitPrice && $net ? (int) round($unitPrice * $net) : null);
+
+        $shipment = ShipmentReport::create([
+            'number'         => ShipmentReport::nextNumber(),
+            'token'          => Str::random(48),
+            'created_by'     => $r->user()?->id,
+            'customer_id'    => $customer->id,
+            'ship_date'      => $record->date,
+            'product_name'   => $record->product_name ?: 'محصول',
+            'weight_kg'      => $net ?: null,
+            'unit_price'     => $unitPrice,
+            'total_price'    => $total,
+            'driver_name'    => $record->driver->name ?? $record->driver_name,
+            'driver_phone'   => $record->driver->phone ?? null,
+            'vehicle_plate'  => $record->truck_no,
+            'weighbridge_no' => $record->ticket_no,
+            'origin'         => self::shipmentSetting('shipment_origin_address'),
+            'destination'    => $record->destination,
+            'load_time'      => $record->time,
+            'description'    => "صادرشده از قبض باسکول {$record->ticket_no} — " . ($record->payment_method ?: ''),
+        ]);
+        $shipment->update(['hash' => $shipment->computeHash()]);
+
+        return redirect()->route('shipments.show', $shipment)
+            ->with('ok', "صورتجلسه {$shipment->number} از قبض باسکول {$record->ticket_no} صادر شد — اطلاعات توزین به‌صورت خودکار منتقل شد؛ در صورت نیاز تکمیل/ویرایش کنید.");
     }
 
     /* ================= تنظیمات اختصاصی صورتجلسه حمل =================
@@ -116,6 +176,8 @@ class ShipmentController extends Controller
             'shipment_ceo_phone'      => '',
             'shipment_email'          => '',
             'shipment_website'        => (string) \App\Models\AppSetting::get('company_website', ''),
+            'shipment_doc_title'      => 'صورتجلسه حمل کالا',
+            'shipment_validity_note'  => 'نسخه الکترونیکی این صورتجلسه (قابل مشاهده با اسکن بارکد) بدون مهر شرکت معتبر می‌باشد؛ نسخه فیزیکی (کاغذی) صورتجلسه فقط با مهر شرکت معتبر است.',
             'shipment_terms'          => "۱. حمل‌کننده (راننده) متعهد گردیده است کالای تحویل‌گرفته را عیناً نزد خود امانت تلقی نموده و در صورت بروز هرگونه خسارت یا دیرکرد در تحویل، موارد را به فرستنده یا گیرنده اطلاع دهد.\n۲. حمل‌کننده (راننده) متعهد گردیده است کالای مورد نظر را از مواردی نظیر مرطوب‌شدن و یا پارگی، به‌وسیله چادر یا پوشش نایلونی محافظت نماید و در غیر این صورت کلیه خسارت وارده به عهده بیمه‌گذار یا شخص حمل‌کننده می‌باشد.\n۳. گیرنده موظف است زمان تحویل کالا را کتباً به فرستنده اعلام نماید.\n۴. گیرنده موظف است وزن و مقدار درج‌شده در قسمت کالای فوق را بررسی و تحویل گیرد؛ در صورت هرگونه مغایرت یا خسارت، به عهده حمل‌کننده (راننده) می‌باشد.",
         ];
     }

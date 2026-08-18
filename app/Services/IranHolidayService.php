@@ -88,13 +88,16 @@ class IranHolidayService
         ],
     ];
 
+    /** منابع خودکار که هنگام بازسازی حذف/جایگزین می‌شوند (ثبت دستی کاربر حفظ می‌شود) */
+    public const AUTO_SOURCES = ['generated', 'demo', 'official', 'time.ir', 'pnldev', 'mndco', 'ut-calendar'];
+
     /** بازتولید دقیق تعطیلات یک سال از جدول رسمی (جایگزین ردیف‌های محاسباتی) */
     public static function seedOfficialYear(int $jy, string $source = 'official'): int
     {
         if (!isset(self::OFFICIAL[$jy])) return 0;
         // حذف ردیف‌های تولیدشده قبلی همان سال (دستی‌های کاربر حفظ می‌شوند)
         Holiday::where('jdate', 'like', $jy . '/%')
-            ->whereIn('source', ['generated', 'demo', 'official', 'time.ir'])
+            ->whereIn('source', self::AUTO_SOURCES)
             ->delete();
         $count = 0;
         foreach (self::OFFICIAL[$jy] as [$m, $d, $title]) {
@@ -170,6 +173,159 @@ class IranHolidayService
             }
         }
         return $count;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+     *  دریافت تعطیلات رسمی از منابع معتبر (نسخه ۵.۵)
+     *  ترتیب تلاش:
+     *   ۱) وب‌سرویس pnldev.com (API تقویم — جدیدترین داده آنلاین)
+     *   ۲) بانک mndco/iranian-holidays در گیت‌هاب (استخراج‌شده از
+     *      تقویم رسمی مصوب دانشگاه تهران calendar.ut.ac.ir)
+     *   ۳) نسخه محلی همان بانک همراه سامانه (بدون نیاز به اینترنت)
+     * ═══════════════════════════════════════════════════════════════ */
+
+    /** مسیر بانک محلی mndco (استخراج از تقویم رسمی calendar.ut.ac.ir) */
+    public const MNDCO_LOCAL = 'database/data/iranian-holidays-mndco.json';
+    public const MNDCO_URL = 'https://raw.githubusercontent.com/mndco/iranian-holidays/master/holidays/data.json';
+
+    /**
+     * دریافت تعطیلات یک سال شمسی از همه منابع (به ترتیب اولویت) و ذخیره در جدول
+     * @return array ['saved' => n, 'source' => 'pnldev|mndco|mndco-local|official|generated', 'errors' => []]
+     */
+    public static function fetchFromSources(int $jy): array
+    {
+        $errors = [];
+
+        // ۱) وب‌سرویس pnldev
+        try {
+            $rows = self::fetchFromPnldev($jy);
+            if (count($rows) >= 15) { // حداقل منطقی تعطیلات یک سال
+                $n = self::storeRows($jy, $rows, 'pnldev');
+                return ['saved' => $n, 'source' => 'pnldev', 'errors' => $errors];
+            }
+            if ($rows) $errors[] = 'pnldev: داده ناقص (' . count($rows) . ' روز)';
+        } catch (\Throwable $e) {
+            $errors[] = 'pnldev: ' . mb_substr($e->getMessage(), 0, 80);
+        }
+
+        // ۲) بانک mndco از گیت‌هاب (منبع: تقویم رسمی دانشگاه تهران)
+        try {
+            $json = \Illuminate\Support\Facades\Http::timeout(25)->get(self::MNDCO_URL);
+            if ($json->successful()) {
+                $rows = self::rowsFromMndco($jy, $json->json() ?: []);
+                if ($rows) {
+                    $n = self::storeRows($jy, $rows, 'mndco');
+                    return ['saved' => $n, 'source' => 'mndco', 'errors' => $errors];
+                }
+                $errors[] = "mndco آنلاین: سال $jy در بانک موجود نیست";
+            } else {
+                $errors[] = 'mndco آنلاین: HTTP ' . $json->status();
+            }
+        } catch (\Throwable $e) {
+            $errors[] = 'mndco آنلاین: ' . mb_substr($e->getMessage(), 0, 80);
+        }
+
+        // ۳) نسخه محلی همراه سامانه
+        try {
+            $path = base_path(self::MNDCO_LOCAL);
+            if (is_file($path)) {
+                $rows = self::rowsFromMndco($jy, json_decode((string) file_get_contents($path), true) ?: []);
+                if ($rows) {
+                    $n = self::storeRows($jy, $rows, 'mndco');
+                    return ['saved' => $n, 'source' => 'mndco-local', 'errors' => $errors];
+                }
+                $errors[] = "بانک محلی: سال $jy موجود نیست";
+            }
+        } catch (\Throwable $e) {
+            $errors[] = 'بانک محلی: ' . mb_substr($e->getMessage(), 0, 80);
+        }
+
+        // ۴) جدول رسمی داخلی یا الگوریتم محاسباتی
+        if (isset(self::OFFICIAL[$jy])) {
+            return ['saved' => self::seedOfficialYear($jy), 'source' => 'official', 'errors' => $errors];
+        }
+        return ['saved' => self::seedYear($jy), 'source' => 'generated', 'errors' => $errors];
+    }
+
+    /**
+     * خواندن تعطیلات یک سال از ساختار JSON بانک mndco: [سال => [روزِ سال => عنوان]]
+     * نکته: بانک mndco فقط مناسبت‌های قمری را نگه می‌دارد؛ تعطیلات ثابت شمسی
+     * (نوروز، ۲۲ بهمن و...) طبق خود کتابخانه جداگانه‌اند و اینجا ادغام می‌شوند.
+     */
+    public static function rowsFromMndco(int $jy, array $data): array
+    {
+        $yearData = $data[$jy] ?? $data[(string) $jy] ?? null;
+        if (!is_array($yearData) || !$yearData) return [];
+        $rows = [];
+        $seen = [];
+        foreach ($yearData as $dayOfYear => $title) {
+            $doy = (int) $dayOfYear;
+            if ($doy < 1 || $doy > 366) continue;
+            try {
+                // روزِ سال → ماه/روز شمسی
+                $j = (new Jalalian($jy, 1, 1))->addDays($doy - 1);
+                if ($j->getYear() !== $jy) continue;
+                $rows[] = [$j->getMonth(), $j->getDay(), trim((string) $title) !== '' ? trim((string) $title) : 'تعطیل رسمی'];
+                $seen[$j->getMonth() . '/' . $j->getDay()] = true;
+            } catch (\Throwable) {}
+        }
+        // ادغام تعطیلات ثابت شمسی (در بانک mndco جدا نگهداری می‌شوند)
+        foreach (self::SOLAR as [$m, $d, $title]) {
+            if (isset($seen["$m/$d"])) continue;
+            try {
+                new Jalalian($jy, $m, $d); // اعتبار تاریخ (۲۹ اسفند و...)
+                $rows[] = [$m, $d, $title];
+            } catch (\Throwable) {}
+        }
+        return $rows;
+    }
+
+    /** دریافت تعطیلات سال از وب‌سرویس pnldev.com (ماه‌به‌ماه) */
+    public static function fetchFromPnldev(int $jy): array
+    {
+        $rows = [];
+        for ($m = 1; $m <= 12; $m++) {
+            $resp = \Illuminate\Support\Facades\Http::timeout(20)
+                ->get('https://pnldev.com/api/calender', ['year' => $jy, 'month' => $m]);
+            if (!$resp->successful()) continue;
+            $body = $resp->json();
+            $result = $body['result'] ?? $body['data'] ?? $body;
+            if (!is_array($result)) continue;
+            foreach ($result as $key => $day) {
+                if (!is_array($day)) continue;
+                // ساختارهای متداول: day.event.holiday (bool) + day.event.list[] | day.holiday
+                $isHoliday = (bool) ($day['event']['holiday'] ?? $day['holiday'] ?? false);
+                if (!$isHoliday) continue;
+                $d = (int) ($day['solar']['day'] ?? $day['day'] ?? $key);
+                if ($d < 1 || $d > 31) continue;
+                $list = $day['event']['list'] ?? $day['events'] ?? [];
+                $title = is_array($list) ? trim(implode(' / ', array_filter(array_map(
+                    fn ($x) => is_array($x) ? (string) ($x['event'] ?? $x['title'] ?? '') : (string) $x, $list
+                )))) : (string) $list;
+                $rows[] = [$m, $d, $title !== '' ? $title : 'تعطیل رسمی'];
+            }
+        }
+        return $rows;
+    }
+
+    /** ذخیره ردیف‌های [ماه، روز، عنوان] برای یک سال (جایگزین منابع خودکار، حفظ دستی) */
+    public static function storeRows(int $jy, array $rows, string $source): int
+    {
+        Holiday::where('jdate', 'like', $jy . '/%')
+            ->whereIn('source', self::AUTO_SOURCES)
+            ->delete();
+        $n = 0;
+        foreach ($rows as [$m, $d, $title]) {
+            try {
+                $g = (new Jalalian($jy, (int) $m, (int) $d))->toCarbon()->toDateString();
+                Holiday::updateOrCreate(
+                    ['jdate' => sprintf('%d/%02d/%02d', $jy, $m, $d)],
+                    ['date' => $g, 'title' => $title, 'source' => $source]
+                );
+                $n++;
+            } catch (\Throwable) {}
+        }
+        return $n;
     }
 
     /* ---------------- تبدیل تقویم هجری قمری (الگوریتم حسابی استاندارد) ---------------- */

@@ -60,8 +60,13 @@
         <td class="money"><strong>{{ number_format($rec->net_weight) }}</strong></td>
         <td>{{ $rec->payment_method ?? '—' }}</td>
         <td>{{ $rec->operator ?? '—' }}</td>
-        <td>
-          <form method="POST" action="{{ route('weighbridge.destroy', $rec) }}" onsubmit="return confirm('حذف قبض {{ $rec->ticket_no }}؟')">
+        <td style="white-space:nowrap">
+          @if($rec->direction === 'out' && auth()->user()->hasPermission('commerce.view'))
+          <form method="POST" action="{{ route('shipments.from-weighbridge', $rec) }}" style="display:inline" onsubmit="return confirm('برای قبض فروش {{ $rec->ticket_no }} صورتجلسه حمل صادر شود؟ اطلاعات توزین به‌صورت خودکار منتقل می‌شود.')">
+            @csrf <button class="btn btn-sm btn-gold" title="صدور صورتجلسه حمل از این قبض">🚚 صورتجلسه</button>
+          </form>
+          @endif
+          <form method="POST" action="{{ route('weighbridge.destroy', $rec) }}" style="display:inline" onsubmit="return confirm('حذف قبض {{ $rec->ticket_no }}؟')">
             @csrf @method('DELETE')<button class="btn btn-sm btn-danger">حذف</button>
           </form>
         </td>

@@ -279,6 +279,8 @@
             ['gps.checkin', 'gps.checkin', '📍 ثبت حضور GPS', 'gps.checkin'],
             ['gps.sites', 'gps.sites', '🗺 سایت‌های کاری (ژئوفنس)', 'attendance.view'],
             ['gps.log', 'gps.log', '🛰 گزارش ترددهای GPS', 'attendance.view'],
+            ['recruitment.positions', 'recruitment.positions*', '💼 استخدام — موقعیت‌ها', 'personnel.manage'],
+            ['recruitment.applications', 'recruitment.applications*', '📋 بانک رزومه‌ها', 'personnel.manage'],
           ]],
           ['id' => 'fin', 'icon' => '💰', 'title' => 'حقوق و مالی', 'items' => [
             ['payroll.index', 'payroll.index|payroll.show', '💰 حقوق و دستمزد', 'payroll.view'],
@@ -301,22 +303,25 @@
             ['finance.queue', 'finance.*', '🧾 صف واریز حسابداری', 'finance.view'],
             ['pettycash.index', 'pettycash.*', '💼 تنخواه‌گردان', 'pettycash.own'],
           ]],
-          ['id' => 'biz', 'icon' => '⚖️', 'title' => 'باسکول و بازرگانی', 'items' => [
+          /* نسخه ۵.۵: تفکیک «باسکول و بازرگانی» به ۳ گروه مستقل و خلوت */
+          ['id' => 'scale', 'icon' => '⚖️', 'title' => 'باسکول و توزین', 'items' => [
             ['weighbridge.index', 'weighbridge.*', '⚖️ گزارش باسکول', 'weighbridge.view'],
+            ['drivers.index', 'drivers.*', '🚛 رانندگان', 'weighbridge.view'],
             ['fisherfinance.compare', 'fisherfinance.compare', '📈 آمار مقایسه‌ای تناژ', 'fisherfinance.view'],
+          ]],
+          ['id' => 'fisher', 'icon' => '🎣', 'title' => 'صیادان و پرداخت‌ها', 'items' => [
             ['fishermen.index', 'fishermen.*', '🎣 صیادان', 'fisherfinance.view'],
             ['fisherfinance.payments', 'fisherfinance.payments', '💰 واریزی صیادان', 'fisherfinance.view'],
             ['fisherfinance.sms', 'fisherfinance.sms', '📲 مانیتور پیامک بانکی', 'fisherfinance.view'],
             ['fisherfinance.statement', 'fisherfinance.statement', '🧮 صورتحساب معلق صیاد', 'fisherfinance.view'],
             ['fisherfinance.monthly', 'fisherfinance.monthly', '📊 بستانکاری ماهانه', 'fisherfinance.view'],
-            ['drivers.index', 'drivers.*', '🚛 رانندگان', 'weighbridge.view'],
-            ['companies.index', 'companies.*', '🏢 شرکت‌های همکار', 'commerce.view'],
-            ['expo.index', 'expo.*', '🎪 مراجعین نمایشگاه', 'commerce.view'],
+          ]],
+          ['id' => 'biz', 'icon' => '🛒', 'title' => 'بازرگانی و فروش', 'items' => [
             ['customers.index', 'customers.*', '🛒 مشتریان', 'commerce.view'],
             ['shipments.index', 'shipments.*', '🚚 صورتجلسات حمل', 'commerce.view'],
+            ['companies.index', 'companies.*', '🏢 شرکت‌های همکار', 'commerce.view'],
+            ['expo.index', 'expo.*', '🎪 مراجعین نمایشگاه', 'commerce.view'],
             ['suppliers.index', 'suppliers.*', '🛠 خرید و تامین', 'commerce.view'],
-            ['recruitment.positions', 'recruitment.positions*', '💼 استخدام — موقعیت‌ها', 'personnel.manage'],
-            ['recruitment.applications', 'recruitment.applications*', '📋 بانک رزومه‌ها', 'personnel.manage'],
           ]],
           ['id' => 'letters', 'icon' => '✉️', 'title' => 'نامه‌نگاری اداری', 'items' => [
             ['correspondence.index', 'correspondence.*', '📥 کارتابل نامه‌های داخلی', 'correspondence.own'],

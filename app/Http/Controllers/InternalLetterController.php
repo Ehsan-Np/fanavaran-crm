@@ -140,11 +140,16 @@ class InternalLetterController extends Controller
         InternalLetterRecipient::whereIn('letter_id', collect([$root->id])->merge($root->replies->pluck('id')))
             ->where('personnel_id', $me->id)->whereNull('read_at')->update(['read_at' => now()]);
 
+        // رهگیری دقیق بازدید: چه کسی، چند بار، اولین/آخرین بازدید (تاریخ + ساعت)
+        \App\Models\LetterView::record($root, $me->id);
+
         return view('correspondence.show', [
             'letter'    => $root,
             'me'        => $me,
             'isManager' => $this->isManager(),
             'personnel' => Personnel::where('status', 'active')->orderByRaw('CAST(code AS INTEGER) ASC')->get(),
+            'views'     => \App\Models\LetterView::of($root),
+            'signs'     => \App\Models\InternalLetterSignature::with('personnel')->where('letter_id', $root->id)->orderBy('signed_at')->get(),
         ]);
     }
 
@@ -244,6 +249,42 @@ class InternalLetterController extends Controller
         $root->load(['sender.jobTitle', 'recipients.personnel', 'replies.sender']);
         $involved = collect([$root->from_personnel_id])->merge($root->recipients->pluck('personnel_id'));
         abort_unless($me && ($involved->contains($me->id) || $this->isManager()), 403);
-        return view('correspondence.print', ['letter' => $root]);
+        return view('correspondence.print', [
+            'letter' => $root,
+            'views'  => \App\Models\LetterView::of($root),
+            'signs'  => \App\Models\InternalLetterSignature::with('personnel')->where('letter_id', $root->id)->orderBy('signed_at')->get(),
+        ]);
+    }
+
+    /* ================= امضای الکترونیک نامه ================= */
+
+    /**
+     * امضای الکترونیک نامه داخلی توسط پرسنل درگیر (فرستنده/گیرندگان) —
+     * ثبت نام کامل + تاریخ و ساعت دقیق (شمسی) + هش SHA-256 ضدجعل
+     */
+    public function sign(InternalLetter $letter)
+    {
+        $me = $this->me();
+        abort_unless($me, 403);
+        $root = $letter->parent_id ? $letter->parent : $letter;
+        $root->load('recipients');
+
+        $involved = collect([$root->from_personnel_id])->merge($root->recipients->pluck('personnel_id'));
+        abort_unless($involved->contains($me->id) || $this->isManager(), 403, 'فقط فرستنده یا گیرندگان نامه می‌توانند امضا کنند.');
+
+        $exists = \App\Models\InternalLetterSignature::where('letter_id', $root->id)->where('personnel_id', $me->id)->exists();
+        if ($exists) return back()->with('err', 'شما قبلاً این نامه را امضا کرده‌اید.');
+
+        $now = now();
+        $sig = \App\Models\InternalLetterSignature::create([
+            'letter_id'    => $root->id,
+            'personnel_id' => $me->id,
+            'sign_hash'    => hash('sha256', implode('|', [$root->id, $root->indicator_no, $root->body, $me->id, $me->national_code, $now->timestamp, config('app.key')])),
+            'jdatetime'    => Jalalian::fromCarbon($now)->format('Y/m/d H:i:s'),
+            'signed_at'    => $now,
+        ]);
+
+        AuditLogger::created($sig);
+        return back()->with('ok', "نامه {$root->indicator_no} توسط {$me->full_name} به‌صورت الکترونیک امضا شد.");
     }
 }

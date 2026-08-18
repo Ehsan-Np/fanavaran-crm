@@ -164,11 +164,18 @@ class LetterController extends Controller
     public function show(Letter $letter)
     {
         $letter->load(['letterhead', 'signature.personnel', 'creator', 'approver']);
+
+        // رهگیری دقیق بازدید نامه رسمی (چه کسی، چند بار، اولین/آخرین بازدید)
+        if ($p = optional(auth()->user())->personnel) {
+            \App\Models\LetterView::record($letter, $p->id);
+        }
+
         return view('letters.show', [
             'letter' => $letter,
             'letterheads' => Letterhead::where('active', 1)->get(),
             'signatures' => Signature::with('personnel')->where('active', 1)->get(),
             'ceo' => Personnel::whereHas('jobTitle', fn($q) => $q->where('name', 'like', '%مدیرعامل%'))->first(),
+            'views' => \App\Models\LetterView::of($letter),
         ]);
     }
 

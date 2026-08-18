@@ -90,6 +90,55 @@
       </div>
     </div>
 
+    {{-- ═══ بازدیدکنندگان نامه — نام کامل + تاریخ و ساعت دقیق + تعداد دفعات ═══ --}}
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-h">👁 بازدیدکنندگان نامه ({{ $views->count() }})</div>
+      <div class="card-b" style="padding:0">
+        <table>
+          <tr><th>نام کامل</th><th>اولین بازدید</th><th>آخرین بازدید</th><th>دفعات</th></tr>
+          @forelse($views as $v)
+          <tr>
+            <td><strong>{{ $v->personnel->full_name ?? '—' }}</strong></td>
+            <td style="font-size:11.5px;direction:ltr;text-align:right">{{ $v->first_viewed_jdt }}</td>
+            <td style="font-size:11.5px;direction:ltr;text-align:right">{{ $v->last_viewed_jdt }}</td>
+            <td style="text-align:center">{{ $v->views_count }}</td>
+          </tr>
+          @empty
+          <tr><td colspan="4" style="text-align:center;color:var(--muted);padding:14px">هنوز کسی نامه را ندیده است</td></tr>
+          @endforelse
+        </table>
+      </div>
+    </div>
+
+    {{-- ═══ امضاهای الکترونیک ═══ --}}
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-h">🖋 امضاهای الکترونیک ({{ $signs->count() }})</div>
+      <div class="card-b">
+        @if($signs->count())
+        <table style="margin-bottom:10px">
+          <tr><th>امضاکننده</th><th>تاریخ و ساعت</th><th>کد رهگیری</th></tr>
+          @foreach($signs as $s)
+          <tr>
+            <td><strong>{{ $s->personnel->full_name ?? '—' }}</strong></td>
+            <td style="font-size:11.5px;direction:ltr;text-align:right">{{ $s->jdatetime }}</td>
+            <td style="font-family:monospace;font-size:10px;direction:ltr;text-align:right" title="{{ $s->sign_hash }}">{{ substr($s->sign_hash, 0, 12) }}…</td>
+          </tr>
+          @endforeach
+        </table>
+        @endif
+        @php $iSigned = $signs->contains('personnel_id', $me->id); @endphp
+        @if(!$iSigned)
+        <form method="POST" action="{{ route('correspondence.sign', $letter) }}" onsubmit="return confirm('این نامه با نام و مشخصات شما و ثبت تاریخ/ساعت دقیق به‌صورت الکترونیک امضا می‌شود. ادامه می‌دهید؟')">
+          @csrf
+          <button class="btn btn-gold" style="width:100%">🖋 امضای الکترونیک این نامه</button>
+        </form>
+        <div style="font-size:10.5px;color:var(--muted);margin-top:5px">امضا با هش SHA-256 از متن نامه + هویت شما + زمان دقیق، غیرقابل جعل ثبت می‌شود.</div>
+        @else
+        <div style="background:#e6f4ea;color:#276749;border-radius:6px;padding:8px;text-align:center;font-size:12px;font-weight:700">✓ شما این نامه را امضا کرده‌اید</div>
+        @endif
+      </div>
+    </div>
+
     {{-- ارجاع --}}
     @if($letter->status === 'open' && ($isManager || $letter->recipients->contains('personnel_id', $me->id)))
     <div class="card">

@@ -106,6 +106,26 @@
         ایجاد: {{ \Morilog\Jalali\Jalalian::fromDateTime($letter->created_at)->format('Y/m/d H:i') }}
       </div>
     </div>
+
+    {{-- ═══ بازدیدکنندگان نامه — نام کامل + تاریخ و ساعت دقیق ═══ --}}
+    <div class="card" style="margin-top:14px">
+      <div class="card-h">👁 بازدیدکنندگان نامه ({{ ($views ?? collect())->count() }})</div>
+      <div class="card-b" style="padding:0">
+        <table>
+          <tr><th>نام کامل</th><th>اولین بازدید</th><th>آخرین بازدید</th><th>دفعات</th></tr>
+          @forelse(($views ?? collect()) as $v)
+          <tr>
+            <td><strong>{{ $v->personnel->full_name ?? '—' }}</strong></td>
+            <td style="font-size:11.5px;direction:ltr;text-align:right">{{ $v->first_viewed_jdt }}</td>
+            <td style="font-size:11.5px;direction:ltr;text-align:right">{{ $v->last_viewed_jdt }}</td>
+            <td style="text-align:center">{{ $v->views_count }}</td>
+          </tr>
+          @empty
+          <tr><td colspan="4" style="text-align:center;color:var(--muted);padding:14px">هنوز کسی نامه را ندیده است</td></tr>
+          @endforelse
+        </table>
+      </div>
+    </div>
   </div>
 </div>
 @endsection

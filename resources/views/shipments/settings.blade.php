@@ -24,13 +24,15 @@
             'shipment_ceo_phone'      => 'تلفن مدیرعامل',
             'shipment_email'          => 'ایمیل',
             'shipment_website'        => 'وب‌سایت شرکت',
+            'shipment_doc_title'      => 'عنوان سند (وسط سربرگ)',
+            'shipment_validity_note'  => 'متن اعتبار نسخه الکترونیکی/فیزیکی (زیر عنوان سند)',
             'shipment_terms'          => 'متن تعهدات و شرایط حمل (پایین فرم)',
           ];
         @endphp
         @foreach($labels as $key => $label)
         <div>
           <label>{{ $label }}</label>
-          @if(in_array($key, ['shipment_origin_address', 'shipment_terms']))
+          @if(in_array($key, ['shipment_origin_address', 'shipment_terms', 'shipment_validity_note']))
             <textarea name="{{ $key }}" rows="{{ $key === 'shipment_terms' ? 6 : 2 }}">{{ $saved[$key] }}</textarea>
           @else
             <input name="{{ $key }}" value="{{ $saved[$key] }}" @if(str_contains($key, 'phone') || str_contains($key, 'fax') || str_contains($key, 'email') || str_contains($key, 'website')) style="direction:ltr" @endif>

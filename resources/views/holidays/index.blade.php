@@ -13,10 +13,15 @@
       </div>
       <button class="btn btn-primary">نمایش</button>
     </form>
+    <form method="POST" action="{{ route('holidays.fetch-sources') }}" onsubmit="return confirm('تعطیلات کل سال {{ $year }} از منابع معتبر (pnldev.com ← گیت‌هاب mndco/تقویم رسمی دانشگاه تهران ← بانک محلی) دریافت شود؟ ثبت‌های دستی شما حفظ می‌شوند.')">
+      @csrf
+      <input type="hidden" name="year" value="{{ $year }}">
+      <button class="btn btn-gold">🌐 دریافت دقیق تعطیلات سال {{ $year }} از منابع معتبر</button>
+    </form>
     <form method="POST" action="{{ route('holidays.fetch-timeir') }}">
       @csrf
       <input type="hidden" name="year" value="{{ $year }}"><input type="hidden" name="month" value="{{ $month }}">
-      <button class="btn btn-gold">⟳ دریافت تعطیلات {{ \App\Models\Payslip::monthName($month) }} {{ $year }} از time.ir</button>
+      <button class="btn btn-outline">⟳ دریافت {{ \App\Models\Payslip::monthName($month) }} {{ $year }} از time.ir</button>
     </form>
     <form method="POST" action="{{ route('holidays.import') }}" enctype="multipart/form-data" style="display:flex;gap:8px;align-items:flex-end">
       @csrf

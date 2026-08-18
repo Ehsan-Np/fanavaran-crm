@@ -84,7 +84,8 @@
                 <button class="btn btn-sm btn-outline">📥 درون‌ریزی اکسل رسمی</button>
               </form>
               @endif
-              <span style="font-size:11px;color:var(--muted)">در هر ردیف، با دکمه 🔍 شناسه را از بانک جستجو و انتخاب کنید.</span>
+              <a class="btn btn-sm btn-outline" href="{{ route('stuffids.export') }}">⬇ اکسل بانک شناسه‌ها (قابل جستجو)</a>
+              <span style="font-size:11px;color:var(--muted)">در هر ردیف، با دکمه 🔍 شناسه را با نام فارسی جستجو و انتخاب کنید.</span>
             </div>
             <div id="itemRows"></div>
             <button type="button" class="btn btn-sm btn-outline" onclick="addRow()">＋ افزودن ردیف</button>

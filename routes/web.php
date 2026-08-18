@@ -66,6 +66,7 @@ Route::prefix('holidays')->name('holidays.')->middleware('perm:attendance.view')
     Route::get('/', [HolidayController::class, 'index'])->name('index');
     Route::post('/', [HolidayController::class, 'store'])->name('store');
     Route::post('/fetch-timeir', [HolidayController::class, 'fetchTimeIr'])->name('fetch-timeir');
+    Route::post('/fetch-sources', [HolidayController::class, 'fetchSources'])->name('fetch-sources');
     Route::post('/rebuild-official', [HolidayController::class, 'rebuildOfficial'])->name('rebuild-official');
     Route::post('/import', [HolidayController::class, 'import'])->name('import');
     Route::put('/{holiday}', [HolidayController::class, 'update'])->name('update');
@@ -226,6 +227,7 @@ Route::prefix('shipments')->name('shipments.')->middleware('perm:commerce.view')
     Route::get('/settings', [\App\Http\Controllers\ShipmentController::class, 'settings'])->name('settings');
     Route::post('/settings', [\App\Http\Controllers\ShipmentController::class, 'saveSettings'])->name('settings.save');
     Route::post('/', [\App\Http\Controllers\ShipmentController::class, 'store'])->name('store');
+    Route::post('/from-weighbridge/{record}', [\App\Http\Controllers\ShipmentController::class, 'fromWeighbridge'])->name('from-weighbridge');
     Route::get('/{shipment}', [\App\Http\Controllers\ShipmentController::class, 'show'])->name('show');
     Route::put('/{shipment}', [\App\Http\Controllers\ShipmentController::class, 'update'])->name('update');
     Route::delete('/{shipment}', [\App\Http\Controllers\ShipmentController::class, 'destroy'])->name('destroy');
@@ -516,6 +518,7 @@ Route::prefix('correspondence')->name('correspondence.')->middleware('perm:corre
     Route::post('/{letter}/refer', [\App\Http\Controllers\InternalLetterController::class, 'refer'])->name('refer');
     Route::post('/{letter}/close', [\App\Http\Controllers\InternalLetterController::class, 'close'])->name('close');
     Route::post('/{letter}/archive', [\App\Http\Controllers\InternalLetterController::class, 'archive'])->name('archive');
+    Route::post('/{letter}/sign', [\App\Http\Controllers\InternalLetterController::class, 'sign'])->name('sign');
     Route::get('/{letter}/print', [\App\Http\Controllers\InternalLetterController::class, 'printView'])->name('print');
 });
 
@@ -562,6 +565,7 @@ Route::get('/c/{token}', [\App\Http\Controllers\EmploymentCertificateController:
 
 Route::prefix('stuff-ids')->name('stuffids.')->middleware('perm:invoices.view')->group(function () {
     Route::get('/search', [\App\Http\Controllers\StuffIdController::class, 'search'])->name('search');
+    Route::get('/export-excel', [\App\Http\Controllers\StuffIdController::class, 'exportExcel'])->name('export');
     Route::post('/refresh', [\App\Http\Controllers\StuffIdController::class, 'refresh'])->middleware('perm:moadian.manage')->name('refresh');
     Route::post('/import', [\App\Http\Controllers\StuffIdController::class, 'import'])->middleware('perm:moadian.manage')->name('import');
 });

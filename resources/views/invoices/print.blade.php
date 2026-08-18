@@ -4,32 +4,78 @@
 <meta charset="UTF-8">
 <title>فاکتور {{ $inv->invoice_no }}</title>
 <style>
-  @page { size: A4; margin: 12mm; }
-  body { font-family: Tahoma, sans-serif; font-size: 12px; color: #111; margin: 0; }
-  .frame { border: 2px solid #123; border-radius: 8px; padding: 14px; }
-  .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-bottom: 2px solid #123; padding-bottom: 10px; margin-bottom: 10px; }
-  .head h1 { font-size: 17px; margin: 0 0 4px; }
-  .meta { font-size: 11px; color: #444; line-height: 1.9; }
-  table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
-  th, td { border: 1px solid #999; padding: 5px 7px; text-align: right; }
-  th { background: #eef2f7; font-size: 11px; }
-  .money { text-align: left; direction: ltr; }
-  .noborder td { border: none; padding: 2px 4px; }
-  .taxid { font-family: monospace; direction: ltr; letter-spacing: 1px; }
-  .stamp { border: 2px dashed #b00; color: #b00; display: inline-block; padding: 3px 12px; border-radius: 6px; font-weight: 700; transform: rotate(-4deg); }
-  .sign { display: flex; gap: 14px; margin-top: 14px; }
-  .sign div { flex: 1; border: 1px solid #bbb; border-radius: 6px; min-height: 70px; padding: 6px; font-size: 11px; color: #555; }
-  @media print { .noprint { display: none; } }
+  /* ═══ چاپ استاندارد ISO A4 — حاشیه‌ها داخل خود برگه کنترل می‌شوند ═══ */
+  * { margin:0; padding:0; box-sizing:border-box; }
+  @page { size: A4 portrait; margin: 0; }
+  html, body { font-family: Tahoma, 'Vazirmatn', sans-serif; font-size: 12px; color: #111; }
+  body { background:#e2e8f0; }
+
+  /* هر برگه دقیقاً A4 با حاشیه استاندارد 15mm — محتوا هرگز بیرون نمی‌زند */
+  .sheet { width:210mm; height:297mm; background:#fff; margin:8px auto; padding:15mm;
+           display:flex; flex-direction:column; overflow:hidden; page-break-after:always; position:relative; }
+  .sheet:last-of-type { page-break-after:auto; }
+
+  .frame { border:2px solid #123; border-radius:8px; padding:5mm; display:flex; flex-direction:column; flex:1; min-height:0; }
+  .head { display:flex; justify-content:space-between; align-items:center; gap:10px; border-bottom:2px solid #123; padding-bottom:3mm; margin-bottom:3mm; }
+  .head h1 { font-size:16px; margin:0 0 3px; }
+  .meta { font-size:11px; color:#444; line-height:1.9; }
+  table { width:100%; border-collapse:collapse; margin-bottom:3mm; }
+  th, td { border:1px solid #999; padding:1.6mm 2.2mm; text-align:right; word-break:break-word; }
+  th { background:#eef2f7; font-size:10.5px; }
+  .money { text-align:left; direction:ltr; white-space:nowrap; }
+  .noborder td { border:none; padding:.8mm 1.5mm; }
+  .taxid { font-family:monospace; direction:ltr; letter-spacing:1px; }
+  .stamp { border:2px dashed #b00; color:#b00; display:inline-block; padding:2px 10px; border-radius:6px; font-weight:700; transform:rotate(-4deg); }
+  .sign { display:flex; gap:12px; margin-top:auto; padding-top:4mm; }
+  .sign div { flex:1; border:1px solid #bbb; border-radius:6px; min-height:22mm; padding:2mm; font-size:11px; color:#555; }
+  .page-no { text-align:center; font-size:10.5px; color:#64748b; margin-top:2.5mm; }
+  .cont-note { background:#fffbeb; border:1px solid #fcd34d; border-radius:6px; padding:2mm 4mm; font-size:11px; margin-bottom:3mm; }
+
+  .toolbar { text-align:center; padding:12px; }
+  .toolbar button { padding:10px 26px; font-family:inherit; font-size:14px; font-weight:700; border:none; border-radius:8px; background:#c9a227; cursor:pointer; }
+  @media print { body { background:#fff; } .toolbar { display:none; } .sheet { margin:0; } }
 </style>
 </head>
-<body onload="window.print()">
+<body>
+@php
+  /* ═══ صفحه‌بندی اقلام: هر برگ A4 حداکثر ظرفیت مشخص؛
+     همه صفحات «اطلاعات پایه کامل» (سربرگ + فروشنده + خریدار) را تکرار می‌کنند
+     و جمع‌بندی/امضا فقط در برگ آخر می‌آید. ═══ */
+  $items = $inv->items->values();
+  $perFirst = 14;             // ظرفیت ردیف برگ اول (با جمع‌بندی اگر تک‌برگ باشد)
+  $perNext  = 22;             // ظرفیت برگ‌های بعدی (اطلاعات پایه دارند ولی جمع‌بندی ندارند)
+  $pages = [];
+  if ($items->count() <= $perFirst) {
+      $pages[] = $items;
+  } else {
+      // برگ آخر باید جای جمع‌بندی داشته باشد → ظرفیت برگ آخر هم $perFirst
+      $chunked = $items->chunk($perNext)->map->values()->values();
+      // اگر برگ آخر بیش از ظرفیت جمع‌بندی شد، یک برگ اضافه می‌شود
+      $pages = $chunked->all();
+      $lastIdx = count($pages) - 1;
+      if ($pages[$lastIdx]->count() > $perFirst) {
+          $extra = $pages[$lastIdx]->splice($perFirst);
+          $pages[] = $extra->values();
+      }
+  }
+  $totalPages = count($pages);
+  $rowOffset = 0;
+  $lastDoc = $inv->dispatch?->moadian;
+@endphp
+
+<div class="toolbar">
+  <button onclick="window.print()">🖨 چاپ فاکتور ({{ $totalPages }} برگ A4)</button>
+  <span style="font-size:12px;color:#475569"> — تنظیم چاپ: کاغذ A4 عمودی، Margins = None، Scale = 100%</span>
+</div>
+
+@foreach($pages as $pageIdx => $pageItems)
+<div class="sheet">
 <div class="frame">
 
+  {{-- ═══ سربرگ — در همه صفحات تکرار می‌شود ═══ --}}
   <div class="head">
     <div style="display:flex;align-items:center;gap:10px">
-      @if(\App\Services\Branding::get('print_show_logo') === '1' || true)
-      <img src="{{ \App\Services\Branding::logoUrl('print') }}" alt="" style="width:17mm;height:17mm;object-fit:contain">
-      @endif
+      <img src="{{ \App\Services\Branding::logoUrl('print') }}" alt="" style="width:16mm;height:16mm;object-fit:contain">
       <div>
         <h1>{{ \App\Models\AppSetting::get('company_name', 'شرکت فن آوران دریا') }}</h1>
         <div class="meta">
@@ -41,19 +87,22 @@
     <div class="meta" style="text-align:left">
       شماره: <strong>{{ $inv->invoice_no }}</strong><br>
       تاریخ: {{ $inv->jdate }}<br>
-      تسویه: {{ $inv->setmLabel() }}
+      تسویه: {{ $inv->setmLabel() }}@if($totalPages > 1)<br>برگ {{ $pageIdx + 1 }} از {{ $totalPages }}@endif
     </div>
   </div>
 
-  @php $lastDoc = $inv->dispatch?->moadian; @endphp
+  @if($pageIdx > 0)
+  <div class="cont-note">⬅ ادامه اقلام فاکتور شماره <strong>{{ $inv->invoice_no }}</strong> — برگ {{ $pageIdx + 1 }} از {{ $totalPages }} (اطلاعات پایه فروشنده و خریدار مطابق برگ نخست، در این برگ نیز درج شده است)</div>
+  @endif
+
   @if($inv->kind === 'official' && $lastDoc && $lastDoc->taxid && $inv->dispatch->status !== 'none')
-  <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:6px;padding:6px 10px;margin-bottom:8px;font-size:11px">
+  <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:6px;padding:1.6mm 3mm;margin-bottom:3mm;font-size:11px">
     ✅ ثبت‌شده در سامانه مودیان — شماره منحصر به فرد مالیاتی: <span class="taxid"><strong>{{ $lastDoc->taxid }}</strong></span>
     @if($lastDoc->simulated) <span class="stamp" style="color:#c60;border-color:#c60;font-size:10px">شبیه‌سازی</span>@endif
   </div>
   @endif
 
-  {{-- فروشنده / خریدار --}}
+  {{-- ═══ فروشنده / خریدار — اطلاعات پایه در همه صفحات ═══ --}}
   <table>
     <tr><th colspan="4" style="background:#dbe7f5">مشخصات فروشنده</th></tr>
     <tr>
@@ -73,7 +122,7 @@
     <tr><td colspan="3">نشانی: {{ $inv->buyer_address ?: '—' }}</td><td>کدپستی: {{ $inv->bpc ?: '—' }}</td></tr>
   </table>
 
-  {{-- اقلام --}}
+  {{-- ═══ اقلام این برگ ═══ --}}
   <table>
     <tr>
       <th>#</th>
@@ -81,9 +130,9 @@
       <th>شرح کالا / خدمت</th><th>واحد</th><th>مقدار</th><th>فی (ریال)</th><th>مبلغ کل</th><th>تخفیف</th><th>پس از تخفیف</th>
       <th>ارزش افزوده</th><th>جمع ردیف</th>
     </tr>
-    @foreach($inv->items as $i => $it)
+    @foreach($pageItems as $k => $it)
     <tr>
-      <td>{{ $i + 1 }}</td>
+      <td>{{ $rowOffset + $k + 1 }}</td>
       @if($inv->kind === 'official')<td class="taxid" style="font-size:10px">{{ $it->sstid }}</td>@endif
       <td>{{ $it->title }}</td>
       <td>{{ $it->unitLabel() }}</td>
@@ -96,6 +145,9 @@
       <td class="money"><strong>{{ number_format((float)$it->total) }}</strong></td>
     </tr>
     @endforeach
+    @php $rowOffset += $pageItems->count(); @endphp
+
+    @if($pageIdx === $totalPages - 1)
     <tr style="background:#eef2f7;font-weight:700">
       <td colspan="{{ $inv->kind === 'official' ? 6 : 5 }}">جمع کل (ریال)</td>
       <td class="money">{{ number_format((float)$inv->total_sum) }}</td>
@@ -104,31 +156,62 @@
       <td class="money">{{ number_format((float)$inv->total_vat) }}</td>
       <td class="money">{{ number_format((float)$inv->grand_total - (float)$inv->shipping_cost) }}</td>
     </tr>
-  </table>
-
-  {{-- جمع‌بندی --}}
-  <table class="noborder" style="width:auto;margin-right:auto;font-size:12px">
-    @if((float)$inv->shipping_cost > 0)<tr class="noborder"><td>هزینه حمل/سایر:</td><td class="money">{{ number_format((float)$inv->shipping_cost) }} ریال</td></tr>@endif
-    <tr class="noborder"><td><strong>مبلغ نهایی فاکتور:</strong></td><td class="money"><strong>{{ number_format((float)$inv->grand_total) }} ریال</strong></td></tr>
-    @if((float)$inv->prepaid > 0)
-    <tr class="noborder"><td>پیش‌پرداخت:</td><td class="money">{{ number_format((float)$inv->prepaid) }} ریال</td></tr>
-    <tr class="noborder"><td><strong>مانده قابل پرداخت:</strong></td><td class="money"><strong>{{ number_format($inv->balanceDue()) }} ریال</strong></td></tr>
     @endif
   </table>
-  <div style="font-size:11.5px;margin:4px 0 8px"><strong>مبلغ به حروف:</strong> {{ \App\Services\NumberToWords::toWords((int)$inv->grand_total) }} ریال</div>
 
-  @if($inv->terms)
-  <div style="border:1px dashed #999;border-radius:6px;padding:8px;font-size:11px;margin-bottom:8px"><strong>توضیحات:</strong> {{ $inv->terms }}</div>
+  @if($pageIdx === $totalPages - 1)
+    {{-- ═══ جمع‌بندی نهایی — فقط برگ آخر ═══ --}}
+    <table class="noborder" style="width:auto;margin-right:auto;font-size:12px">
+      @if((float)$inv->shipping_cost > 0)<tr class="noborder"><td>هزینه حمل/سایر:</td><td class="money">{{ number_format((float)$inv->shipping_cost) }} ریال</td></tr>@endif
+      <tr class="noborder"><td><strong>مبلغ نهایی فاکتور:</strong></td><td class="money"><strong>{{ number_format((float)$inv->grand_total) }} ریال</strong></td></tr>
+      @if((float)$inv->prepaid > 0)
+      <tr class="noborder"><td>پیش‌پرداخت:</td><td class="money">{{ number_format((float)$inv->prepaid) }} ریال</td></tr>
+      <tr class="noborder"><td><strong>مانده قابل پرداخت:</strong></td><td class="money"><strong>{{ number_format($inv->balanceDue()) }} ریال</strong></td></tr>
+      @endif
+    </table>
+    <div style="font-size:11.5px;margin:1.5mm 0 2.5mm"><strong>مبلغ به حروف:</strong> {{ \App\Services\NumberToWords::toWords((int)$inv->grand_total) }} ریال
+      <span style="color:#0f766e">(معادل {{ \App\Services\Money::tomanWords((int)$inv->grand_total) }} تومان)</span></div>
+
+    @if($inv->terms)
+    <div style="border:1px dashed #999;border-radius:6px;padding:2mm 3mm;font-size:11px;margin-bottom:2.5mm"><strong>توضیحات:</strong> {{ $inv->terms }}</div>
+    @endif
+  @else
+    <div style="text-align:center;font-size:11px;color:#64748b;margin-top:2mm">— ادامه اقلام و جمع‌بندی نهایی در برگ بعدی —</div>
   @endif
 
+  {{-- ═══ امضاها — در همه برگ‌ها (هر برگ سندی مستقل و کامل است) ═══ --}}
   <div class="sign">
     <div>مهر و امضای فروشنده</div>
     <div>نام و امضای خریدار</div>
   </div>
 
-  <div class="meta" style="margin-top:8px;text-align:center;border-top:1px solid #ddd;padding-top:6px">
+  <div class="page-no">
     مشاهده نسخه آنلاین: {{ route('invoices.public', $inv->public_token) }}
+    @if($totalPages > 1) &nbsp;|&nbsp; برگ {{ $pageIdx + 1 }} از {{ $totalPages }} — فاکتور {{ $inv->invoice_no }}@endif
   </div>
 </div>
+</div>
+@endforeach
+
+<script>
+/* کنترل نهایی تک‌برگ‌بودن هر صفحه: اگر محتوای برگی از ارتفاع A4 بیشتر شد،
+   مقیاس داخلی همان برگ به‌صورت خودکار ریز می‌شود تا هیچ متنی شکسته/حذف نشود */
+function fitSheets() {
+  document.querySelectorAll('.sheet').forEach(sheet => {
+    const frame = sheet.querySelector('.frame');
+    frame.style.transform = '';
+    frame.style.transformOrigin = '';
+    const avail = sheet.clientHeight - (parseFloat(getComputedStyle(sheet).paddingTop) + parseFloat(getComputedStyle(sheet).paddingBottom));
+    const need = frame.scrollHeight;
+    if (need > avail) {
+      const scale = Math.max(0.6, avail / need);
+      frame.style.transformOrigin = 'top right';
+      frame.style.transform = 'scale(' + scale + ')';
+    }
+  });
+}
+window.addEventListener('load', () => { fitSheets(); window.print(); });
+window.addEventListener('beforeprint', fitSheets);
+</script>
 </body>
 </html>

@@ -54,6 +54,27 @@ class HolidayController extends Controller
         return back()->with($res['saved'] > 0 ? 'ok' : 'err', $msg);
     }
 
+    /**
+     * دریافت دقیق تعطیلات رسمی سال از منابع معتبر (نسخه ۵.۵):
+     * pnldev.com → گیت‌هاب mndco/iranian-holidays (مبتنی بر تقویم رسمی
+     * دانشگاه تهران calendar.ut.ac.ir) → بانک محلی همراه سامانه → جدول رسمی داخلی
+     */
+    public function fetchSources(Request $r)
+    {
+        $year = (int) $r->input('year', Jalalian::now()->getYear());
+        $res = \App\Services\IranHolidayService::fetchFromSources($year);
+        $srcLabel = [
+            'pnldev'      => 'وب‌سرویس pnldev.com',
+            'mndco'       => 'بانک گیت‌هاب mndco (تقویم رسمی دانشگاه تهران)',
+            'mndco-local' => 'بانک محلی همراه سامانه (منبع: تقویم رسمی دانشگاه تهران)',
+            'official'    => 'جدول رسمی مصوب داخلی سامانه',
+            'generated'   => 'محاسبه تقویمی (قمری حسابی — نیازمند بازبینی دستی)',
+        ][$res['source']] ?? $res['source'];
+        $msg = "تعطیلات سال {$year}: {$res['saved']} روز از «{$srcLabel}» دریافت و ذخیره شد.";
+        if ($res['errors']) $msg .= ' — منابع ناموفق: ' . implode(' | ', $res['errors']);
+        return back()->with($res['saved'] > 0 ? 'ok' : 'err', $msg);
+    }
+
     public function store(Request $r)
     {
         $r->validate(['jdate' => 'required', 'title' => 'required|string|max:200']);

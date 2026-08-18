@@ -36,16 +36,30 @@
 
   /* ── امضاها ── */
   .sign-row { display:flex; gap:3.5mm; margin-top:auto; padding-top:5mm; }
-  .sign { flex:1; border:1.2px dashed #94a3b8; border-radius:7px; height:24mm; padding:2mm 3mm; font-size:11px; font-weight:700; color:#334155; text-align:center; }
-  .qr-box { position:absolute; bottom:9mm; left:13mm; text-align:center; font-size:8.5px; color:#64748b; }
-  .qr-box img { width:20mm; height:20mm; }
+  .sign { flex:1; border:1px solid #94a3b8; border-radius:7px; height:24mm; padding:2mm 3mm; font-size:11px; font-weight:700; color:#334155; text-align:center; }
+  /* بارکد: بدون هیچ قاب و خط‌چین — فقط خود بارکد */
+  .qr-box { position:absolute; bottom:9mm; left:13mm; text-align:center; font-size:8.5px; color:#64748b; border:none; }
+  .qr-box img { width:20mm; height:20mm; border:none; }
+
+  .validity { border:1px solid #b45309; background:#fffbeb; color:#92400e; border-radius:6px;
+              padding:1.8mm 4mm; font-size:10.5px; font-weight:700; text-align:center; margin-top:2.5mm; line-height:1.9; }
+
+  .pub-status { max-width:210mm; margin:8px auto 0; padding:10px 16px; border-radius:10px; text-align:center; font-weight:800; font-size:14px; }
+  .pub-valid { background:#e6f4ea; color:#276749; border:1px solid #86efac; }
+  .pub-invalid { background:#fde8e8; color:#c53030; border:1px solid #fca5a5; }
 
   .toolbar { text-align:center; padding:12px; }
   .toolbar button { padding:10px 26px; font-family:inherit; font-size:14px; font-weight:700; border:none; border-radius:8px; background:#c9a227; cursor:pointer; }
-  @media print { body { background:#fff; } .toolbar { display:none; } .sheet { margin:0; } }
+  @media print { body { background:#fff; } .toolbar, .pub-status { display:none; } .sheet { margin:0; } }
 </style>
 </head>
 <body>
+@if(!empty($public))
+{{-- نوار اصالت‌سنجی نسخه آنلاین (اسکن بارکد) — خود سند دقیقاً عین نسخه چاپی گیرنده است --}}
+<div class="pub-status {{ $valid ? 'pub-valid' : 'pub-invalid' }}">
+  {{ $valid ? '✓ اصالت‌سنجی SHA-256: این صورتجلسه معتبر و اصل است — نسخه نمایش‌داده‌شده عیناً نسخه مخصوص گیرنده است' : '✗ هشدار: اطلاعات این صورتجلسه با نسخه ثبت‌شده در سامانه مطابقت ندارد (احتمال جعل)' }}
+</div>
+@endif
 <div class="toolbar">
   <button onclick="window.print()">🖨 چاپ ({{ count($copies) }} نسخه)</button>
   <span style="font-size:12px;color:#475569"> — تنظیم چاپ: کاغذ A4 عمودی، Margins = None، Scale = 100%</span>
@@ -74,7 +88,12 @@
     </div>
   </div>
 
-  <div class="doc-title"><h2>صورتجلسه حمل کالا</h2></div>
+  <div class="doc-title"><h2>{{ $cfg['shipment_doc_title'] ?: 'صورتجلسه حمل کالا' }}</h2></div>
+
+  {{-- ═══ تاکید اعتبار نسخه‌ها (قابل شخصی‌سازی از تنظیمات صورتجلسه) ═══ --}}
+  @if(trim($cfg['shipment_validity_note'] ?? ''))
+  <div class="validity">⚠ {{ $cfg['shipment_validity_note'] }}</div>
+  @endif
 
   {{-- ═══ ۱) اطلاعات فرستنده (از تنظیمات اختصاصی + fallback پروژه) ═══ --}}
   <div class="sec">
@@ -191,7 +210,7 @@
 
   <div class="qr-box">
     <img src="{{ $qr }}" alt="QR">
-    <div>اسکن = نسخه آنلاین و اصالت‌سنجی</div>
+    <div>اسکن بارکد = نمایش عین نسخه گیرنده + اصالت‌سنجی</div>
   </div>
 </div>
 @endforeach

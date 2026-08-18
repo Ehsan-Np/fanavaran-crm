@@ -43,5 +43,49 @@
 </div>
 @endforeach
 
+{{-- ═══ امضاهای الکترونیک نامه ═══ --}}
+@if(($signs ?? collect())->count())
+<div class="box">
+  <div class="meta" style="font-weight:700;margin-bottom:6px">🖋 امضاهای الکترونیک ثبت‌شده</div>
+  <table style="width:100%;border-collapse:collapse;font-size:11.5px">
+    <tr>
+      <th style="border:1px solid #bbb;padding:5px 8px;background:#f1f5f9">امضاکننده</th>
+      <th style="border:1px solid #bbb;padding:5px 8px;background:#f1f5f9">تاریخ و ساعت امضا</th>
+      <th style="border:1px solid #bbb;padding:5px 8px;background:#f1f5f9">کد رهگیری امضا (SHA-256)</th>
+    </tr>
+    @foreach($signs as $s)
+    <tr>
+      <td style="border:1px solid #bbb;padding:5px 8px"><strong>{{ $s->personnel->full_name ?? '—' }}</strong></td>
+      <td style="border:1px solid #bbb;padding:5px 8px;direction:ltr;text-align:right">{{ $s->jdatetime }}</td>
+      <td style="border:1px solid #bbb;padding:5px 8px;font-family:monospace;font-size:9.5px;direction:ltr;text-align:right">{{ substr($s->sign_hash, 0, 24) }}…</td>
+    </tr>
+    @endforeach
+  </table>
+</div>
+@endif
+
+{{-- ═══ گزارش کامل بازدیدکنندگان نامه ═══ --}}
+@if(($views ?? collect())->count())
+<div class="box">
+  <div class="meta" style="font-weight:700;margin-bottom:6px">👁 گزارش بازدید نامه — دقیقاً چه کسانی، چه زمانی</div>
+  <table style="width:100%;border-collapse:collapse;font-size:11.5px">
+    <tr>
+      <th style="border:1px solid #bbb;padding:5px 8px;background:#f1f5f9">نام کامل بازدیدکننده</th>
+      <th style="border:1px solid #bbb;padding:5px 8px;background:#f1f5f9">اولین بازدید (تاریخ و ساعت)</th>
+      <th style="border:1px solid #bbb;padding:5px 8px;background:#f1f5f9">آخرین بازدید</th>
+      <th style="border:1px solid #bbb;padding:5px 8px;background:#f1f5f9">دفعات</th>
+    </tr>
+    @foreach($views as $v)
+    <tr>
+      <td style="border:1px solid #bbb;padding:5px 8px">{{ $v->personnel->full_name ?? '—' }}</td>
+      <td style="border:1px solid #bbb;padding:5px 8px;direction:ltr;text-align:right">{{ $v->first_viewed_jdt }}</td>
+      <td style="border:1px solid #bbb;padding:5px 8px;direction:ltr;text-align:right">{{ $v->last_viewed_jdt }}</td>
+      <td style="border:1px solid #bbb;padding:5px 8px;text-align:center">{{ $v->views_count }}</td>
+    </tr>
+    @endforeach
+  </table>
+</div>
+@endif
+
 </body>
 </html>
