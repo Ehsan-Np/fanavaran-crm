@@ -160,7 +160,7 @@
       <div>حق بیمه سهم کارفرما (۲۰٪):<br><strong class="money">{{ number_format($t['employer_share']) }} ریال</strong></div>
       <div>بیمه بیکاری — سهم کارفرما (۳٪):<br><strong class="money">{{ number_format($t['unemployment_share']) }} ریال</strong></div>
       <div style="background:#eef2f7">جمع کل حق بیمه قابل پرداخت:<br><strong class="money">{{ number_format($t['total_premium']) }} ریال</strong><br>
-        <span style="font-size:9px">({{ \App\Services\Money::tomanWords($t['total_premium']) }} تومان)</span></div>
+        <span style="font-size:9px">({{ \App\Services\Money::rialWords($t['total_premium']) }})</span></div>
     </div>
     @endif
 

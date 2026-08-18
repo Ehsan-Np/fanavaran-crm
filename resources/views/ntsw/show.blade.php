@@ -47,7 +47,7 @@
   <div style="align-self:flex-start">
     {{-- اقلام کالا --}}
     <div class="card" style="margin-bottom:14px">
-      <div class="card-h">📦 اقلام کالا ({{ $order->items->count() }}) — جمع: {{ number_format($order->total_value, 2) }} {{ $order->currency }}</div>
+      <div class="card-h">📦 اقلام کالا ({{ $order->items->count() }}) — جمع: {{ \App\Services\Money::smart($order->total_value) }} {{ $order->currency }}</div>
       <div class="card-b">
         <table style="margin-bottom:12px">
           <tr><th>شرح</th><th>HS</th><th>شناسه ۱۳ رقمی</th><th>مقدار</th><th>فی</th><th>جمع</th><th></th></tr>
@@ -57,8 +57,8 @@
             <td class="money">{{ $it->hs_code ?: '—' }}</td>
             <td class="money">{{ $it->stuff_code ?: '—' }}</td>
             <td>{{ rtrim(rtrim(number_format($it->qty, 3), '0'), '.') }} {{ $it->unit }}</td>
-            <td class="money">{{ number_format($it->unit_price, 2) }}</td>
-            <td class="money"><strong>{{ number_format($it->total_price, 2) }}</strong></td>
+            <td class="money">{{ \App\Services\Money::smart($it->unit_price) }}</td>
+            <td class="money"><strong>{{ \App\Services\Money::smart($it->total_price) }}</strong></td>
             <td><form method="POST" action="{{ route('ntsw.items.remove', [$order, $it]) }}">@csrf @method('DELETE')<button class="btn btn-sm btn-danger">حذف</button></form></td>
           </tr>
           @empty
@@ -141,7 +141,7 @@
           @forelse($order->currencyOps as $op)
           <tr>
             <td>{{ $op->kindLabel() }}</td>
-            <td class="money"><strong>{{ number_format($op->amount, 2) }} {{ $op->currency }}</strong></td>
+            <td class="money"><strong>{{ \App\Services\Money::smart($op->amount) }} {{ $op->currency }}</strong></td>
             <td class="money">{{ $op->rate ? number_format($op->rate) : '—' }}</td>
             <td>{{ $op->bank ?: '—' }}</td>
             <td class="money">{{ $op->ref_no ?: '—' }}</td>
@@ -259,7 +259,7 @@
         شماره پرونده: <strong style="direction:ltr;display:inline-block">{{ $order->file_no }}</strong><br>
         ایجاد: {{ \Morilog\Jalali\Jalalian::fromDateTime($order->created_at)->format('Y/m/d H:i') }} — {{ $order->creator->name ?? '—' }}<br>
         مجوزهای صادرشده: {{ $order->licenses->where('status', 'issued')->count() }} از {{ $order->licenses->count() }}<br>
-        ارز تامین‌شده: {{ number_format($order->currencyOps->where('status', 'done')->sum('amount'), 2) }} از {{ number_format($order->total_value, 2) }} {{ $order->currency }}<br>
+        ارز تامین‌شده: {{ \App\Services\Money::smart($order->currencyOps->where('status', 'done')->sum('amount')) }} از {{ \App\Services\Money::smart($order->total_value) }} {{ $order->currency }}<br>
         حقوق ورودی پرداختی: {{ number_format($order->customsOps->sum('duties_amount')) }} ریال<br>
         تمدیدها: {{ $order->extensions }} بار
       </div>

@@ -120,7 +120,7 @@
           <td>{{ $inv->buyer_name ?: 'مصرف‌کننده نهایی' }}</td>
           <td>{{ $inv->jdate }}</td>
           <td class="money">{{ number_format((float) $inv->tbill) }} ریال<br>
-            <small style="color:#0f766e;font-size:10.5px">{{ \App\Services\Money::toman($inv->tbill) }} تومان</small></td>
+</td>
           <td style="font-size:10px;direction:ltr">{{ $inv->taxid ?: '—' }}</td>
           <td>
             @php $map = ['draft'=>'b-gray','sent'=>'b-gold','confirmed'=>'b-green','failed'=>'b-red']; @endphp
@@ -169,7 +169,7 @@ function addRow(data = {}) {
 function showToman(inp) {
   const hint = inp.closest('div').parentNode.querySelector('.tomanHint');
   const v = parseFloat(inp.value || 0);
-  hint.textContent = v > 0 ? 'فی: ' + (v / 10).toLocaleString('fa-IR') + ' تومان' : '';
+  hint.textContent = v > 0 ? 'فی: ' + Math.round(v).toLocaleString('fa-IR') + ' ریال' : '';
 }
 
 /* جستجوی زنده شناسه کالا از بانک محلی */

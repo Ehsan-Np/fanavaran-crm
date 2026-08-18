@@ -135,11 +135,11 @@
       <tr>
         <th>فی هر کیلو</th>
         <td class="money-cell">{{ $shipment->unit_price ? number_format($shipment->unit_price) . ' ریال' : '—' }}
-          @if($shipment->unit_price)<small>{{ \App\Services\Money::toman($shipment->unit_price) }} تومان</small>@endif
+
         </td>
         <th>مبلغ کل</th>
         <td class="money-cell"><strong>{{ $shipment->total_price ? number_format($shipment->total_price) . ' ریال' : '—' }}</strong>
-          @if($shipment->total_price)<small>{{ \App\Services\Money::toman($shipment->total_price) }} تومان — {{ \App\Services\Money::tomanWords($shipment->total_price) }}</small>@endif
+          @if($shipment->total_price)<small>({{ \App\Services\Money::rialWords($shipment->total_price) }})</small>@endif
         </td>
       </tr>
     </table>
@@ -164,14 +164,14 @@
       <tr>
         <th>ارزش کالا</th>
         <td class="money-cell">{{ $shipment->goods_value ? number_format($shipment->goods_value) . ' ریال' : '—' }}
-          @if($shipment->goods_value)<small>{{ \App\Services\Money::toman($shipment->goods_value) }} تومان</small>@endif
+
         </td>
         <th>شماره بارنامه</th><td>{{ $shipment->waybill_no ?: '—' }}</td>
       </tr>
       <tr>
         <th>کرایه قابل پرداخت</th>
         <td class="money-cell" colspan="3">{{ $shipment->freight_cost ? number_format($shipment->freight_cost) . ' ریال' : '—' }}
-          @if($shipment->freight_cost)<small>{{ \App\Services\Money::toman($shipment->freight_cost) }} تومان</small>@endif
+
         </td>
       </tr>
     </table>

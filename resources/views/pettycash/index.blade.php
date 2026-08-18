@@ -3,8 +3,8 @@
 @section('content')
 
 <div class="grid g3" style="margin-bottom:20px">
-  <div class="stat gold"><div class="num" style="font-size:18px">{{ number_format($stats['total_balance']) }}</div><div class="lbl">جمع مانده تنخواه‌ها (ریال) — {{ \App\Services\Money::toman($stats['total_balance']) }} تومان</div></div>
-  <div class="stat"><div class="num" style="font-size:18px">{{ number_format($stats['month_expenses']) }}</div><div class="lbl">هزینه این ماه (ریال) — {{ \App\Services\Money::toman($stats['month_expenses']) }} تومان</div></div>
+  <div class="stat gold"><div class="num" style="font-size:18px">{{ number_format($stats['total_balance']) }}</div><div class="lbl">جمع مانده تنخواه‌ها (ریال)</div></div>
+  <div class="stat"><div class="num" style="font-size:18px">{{ number_format($stats['month_expenses']) }}</div><div class="lbl">هزینه این ماه (ریال)</div></div>
   <div class="stat"><div class="num" style="font-size:18px;color:{{ $pendingCount > 0 ? 'var(--red)' : 'var(--green)' }}">{{ $pendingCount }}</div><div class="lbl">هزینه در انتظار بررسی حسابداری</div></div>
 </div>
 
@@ -44,7 +44,7 @@
           <td><a href="{{ route('pettycash.show', $f) }}" style="color:var(--navy);font-weight:700">{{ $f->name }}</a></td>
           <td>{{ $f->holder->full_name ?? '' }}</td>
           <td class="money">{{ number_format((float)$f->ceiling) }}</td>
-          <td class="money"><strong style="color:{{ $f->balance < 0 ? 'var(--red)' : 'var(--green)' }}">{{ number_format((float)$f->balance) }}</strong><br><small style="color:#0f766e;font-size:10.5px">{{ \App\Services\Money::toman($f->balance) }} تومان</small></td>
+          <td class="money"><strong style="color:{{ $f->balance < 0 ? 'var(--red)' : 'var(--green)' }}">{{ \App\Services\Money::rial($f->balance) }}</strong></td>
           <td>{{ $f->expenses_count }}</td>
           <td><span class="badge {{ $f->status=='active'?'b-green':'b-gray' }}">{{ $f->status=='active'?'فعال':'بسته' }}</span></td>
           <td><a class="btn btn-sm btn-outline" href="{{ route('pettycash.show', $f) }}">دفتر تنخواه</a></td>

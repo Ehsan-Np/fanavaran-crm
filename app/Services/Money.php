@@ -4,58 +4,30 @@ namespace App\Services;
 
 /**
  * ═══════════════════════════════════════════════════════════════
- *  سرویس واحد پول — ریال (مبنای همه محاسبات) + معادل تومان
+ *  سرویس واحد پول — فقط ریال (v5.9)
  * ═══════════════════════════════════════════════════════════════
  *
- *  سیاست مالی سامانه (مصوب کارفرما):
- *   - «تمام محاسبات و ذخیره‌سازی» بر مبنای ریال است.
- *   - در «سرجمع‌ها و مبالغ خالص» (خالص فیش، مبلغ نهایی فاکتور، مانده تنخواه و...)
- *     معادل تومان به عدد و به حروف نیز نمایش داده می‌شود.
- *
- *  ۱ تومان = ۱۰ ریال — ریال‌های خرد (رقم آخر) در نمایش تومان به‌صورت
- *  اعشاری نمایش داده نمی‌شوند بلکه عدد تومان با یک رقم اعشار در صورت نیاز می‌آید.
+ *  سیاست مالی سامانه (مصوب کارفرما — بازنگری نسخه ۵.۹):
+ *   - واحد پول همه‌جا «ریال» است؛ نمایش تومان به‌طور کامل حذف شد.
+ *   - همه مبالغ ریالی به‌صورت خودکار «بدون رقم اعشار» گِرد و نمایش
+ *     داده می‌شوند (round → عدد صحیح) — چه در جدول‌ها چه در اسناد چاپی.
+ *   - مبلغ به حروف نیز بر حسب ریال است.
  */
 class Money
 {
-    /** جداکننده هزارگان ریال: 1,234,567 */
+    /** مبلغ ریالی با جداکننده هزارگان و بدون اعشار: 1,234,567 */
     public static function rial($amount): string
     {
-        return number_format((float) $amount);
+        return number_format((int) round((float) $amount));
     }
 
-    /** معادل تومان با جداکننده — در صورت وجود خرد ریالی، با یک رقم اعشار */
-    public static function toman($rials): string
+    /** «۱۲٬۳۴۵٬۶۷۸ ریال» */
+    public static function rialLabel($amount): string
     {
-        $t = (float) $rials / 10;
-        // اگر مضرب کامل تومان است بدون اعشار؛ وگرنه یک رقم اعشار (مثلاً 1,234.5)
-        return fmod($t, 1) == 0.0 ? number_format($t) : number_format($t, 1);
+        return self::rial($amount) . ' ریال';
     }
 
-    /** «۱۲٬۳۴۵٬۶۷۸ ریال (۱٬۲۳۴٬۵۶۷.۸ تومان)» */
-    public static function both($rials): string
-    {
-        return self::rial($rials) . ' ریال (' . self::toman($rials) . ' تومان)';
-    }
-
-    /**
-     * مبلغ به حروف بر حسب تومان — برای سرجمع نهایی اسناد:
-     * ۲٬۰۰۰٬۰۰۰٬۰۰۰ ریال ⇦ «دویست میلیون تومان»
-     * اگر خرد ریالی داشته باشد: «... تومان و پنج ریال»
-     */
-    public static function tomanWords($rials): string
-    {
-        $rials = (int) round((float) $rials);
-        if ($rials === 0) return 'صفر تومان';
-        $sign = $rials < 0 ? 'منفی ' : '';
-        $rials = abs($rials);
-        $toman = intdiv($rials, 10);
-        $rem   = $rials % 10;
-        $out = $toman > 0 ? NumberToWords::toWords($toman) . ' تومان' : '';
-        if ($rem > 0) $out .= ($out ? ' و ' : '') . NumberToWords::toWords($rem) . ' ریال';
-        return $sign . $out;
-    }
-
-    /** مبلغ به حروف بر حسب ریال (برای اسنادی که قانوناً ریالی نوشته می‌شوند) */
+    /** مبلغ به حروف بر حسب ریال: «دو میلیارد ریال» */
     public static function rialWords($rials): string
     {
         $rials = (int) round((float) $rials);
@@ -64,22 +36,36 @@ class Money
     }
 
     /**
-     * بلوک HTML دو خطی برای سرجمع‌ها:
+     * بلوک HTML دو خطی برای سرجمع‌ها — تمام‌ریالی:
      *   ۱٬۶۵۰٬۰۰۰٬۰۰۰ ریال
-     *   ۱۶۵٬۰۰۰٬۰۰۰ تومان (یکصد و شصت و پنج میلیون تومان)
-     * @param bool $words نمایش «به حروف تومان» در خط دوم
+     *   (یک میلیارد و ششصد و پنجاه میلیون ریال)
+     * @param bool $words نمایش «به حروف ریال» در خط دوم
      */
     public static function block($rials, bool $words = true): string
     {
         $html = '<span class="money-rial">' . e(self::rial($rials)) . ' ریال</span>';
-        $line2 = e(self::toman($rials)) . ' تومان' . ($words ? ' (' . e(self::tomanWords($rials)) . ')' : '');
-        $html .= '<br><small class="money-toman" style="color:#0f766e;font-size:0.85em">' . $line2 . '</small>';
+        if ($words) {
+            $html .= '<br><small class="money-words" style="color:#0f766e;font-size:0.85em">('
+                . e(self::rialWords($rials)) . ')</small>';
+        }
         return $html;
     }
 
-    /** نسخه کوتاه: فقط عدد تومان زیر عدد ریال (بدون حروف) — برای جدول‌ها */
+    /** نسخه کوتاه برای جدول‌ها: فقط عدد ریال با جداکننده (بدون حروف) */
     public static function stack($rials): string
     {
-        return self::block($rials, false);
+        return '<span class="money-rial">' . e(self::rial($rials)) . ' ریال</span>';
+    }
+
+    /**
+     * فرمت هوشمند مقدار عددی/ارزی: ارقام اعشاری «خودکار» حذف می‌شوند —
+     * اگر عدد صحیح باشد بدون اعشار، وگرنه حداکثر ۲ رقم بدون صفرهای انتهایی.
+     * (برای مبالغ ارزی NTSW و هر عدد مالی غیرریالی)
+     */
+    public static function smart($amount): string
+    {
+        $f = (float) $amount;
+        if (fmod($f, 1) == 0.0) return number_format($f);
+        return rtrim(rtrim(number_format($f, 2), '0'), '.');
     }
 }

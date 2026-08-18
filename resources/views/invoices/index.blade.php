@@ -152,7 +152,7 @@
           <td>{{ $f->buyer_name ?: 'مصرف‌کننده نهایی' }}</td>
           <td>{{ $f->jdate }}</td>
           <td class="money"><strong>{{ number_format((float) $f->grand_total) }}</strong> ریال<br>
-            <small style="color:#0f766e;font-size:10.5px">{{ \App\Services\Money::toman($f->grand_total) }} تومان</small></td>
+</td>
           <td><span class="badge {{ $f->status=='paid'?'b-green':($f->status=='void'?'b-red':'b-gray') }}">{{ $f->statusLabel() }}</span></td>
           <td style="font-size:11px">
             @if($f->kind !== 'official') — 
@@ -212,11 +212,11 @@ function addRow() {
   rowIdx++;
 }
 
-/* نمایش زنده معادل تومان فی واردشده */
+/* نمایش زنده فی واردشده (ریال) */
 function showToman(inp) {
   const hint = inp.closest('div').parentNode.querySelector('.tomanHint');
   const v = parseFloat(inp.value || 0);
-  hint.textContent = v > 0 ? 'فی: ' + (v / 10).toLocaleString('fa-IR') + ' تومان' : '';
+  hint.textContent = v > 0 ? 'فی: ' + Math.round(v).toLocaleString('fa-IR') + ' ریال' : '';
 }
 
 /* ═══ جستجوی زنده شناسه کالا از بانک محلی (stuffid.tax.gov.ir) ═══ */

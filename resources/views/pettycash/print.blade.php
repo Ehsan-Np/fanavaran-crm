@@ -93,7 +93,7 @@
     <tr style="font-weight:800">
       <td colspan="4" class="txt">مانده تنخواه (ریال)</td>
       <td colspan="2" class="money">{{ number_format($totalCharges - $totalExpenses) }}
-        <div style="font-size:9px;color:#0f766e;font-weight:400">{{ \App\Services\Money::toman($totalCharges - $totalExpenses) }} تومان — {{ \App\Services\Money::tomanWords($totalCharges - $totalExpenses) }}</div>
+        <div style="font-size:9px;color:#0f766e;font-weight:400">({{ \App\Services\Money::rialWords($totalCharges - $totalExpenses) }})</div>
       </td>
     </tr>
   </table>

@@ -38,7 +38,7 @@ class JobPositionSeeder extends Seeder
             ['key' => 'last_job', 'label' => 'آخرین محل کار و سمت', 'type' => 'text', 'required' => false, 'options' => [], 'placeholder' => 'مثال: کارخانه X — اپراتور تولید', 'section' => 'تحصیلات و سوابق'],
             ['key' => 'insurance_history', 'label' => 'سابقه بیمه تامین اجتماعی (ماه)', 'type' => 'number', 'required' => false, 'options' => [], 'placeholder' => '0', 'section' => 'تحصیلات و سوابق'],
             ['key' => 'shift_ok', 'label' => 'امکان کار شیفتی (۱۲ ساعته روز/شب) دارید؟', 'type' => 'radio', 'required' => true, 'options' => ['بله', 'خیر', 'فقط شیفت روز'], 'placeholder' => '', 'section' => 'شرایط همکاری'],
-            ['key' => 'salary_expect', 'label' => 'حقوق درخواستی (تومان)', 'type' => 'number', 'required' => false, 'options' => [], 'placeholder' => '', 'section' => 'شرایط همکاری'],
+            ['key' => 'salary_expect', 'label' => 'حقوق درخواستی (ریال)', 'type' => 'number', 'required' => false, 'options' => [], 'placeholder' => '', 'section' => 'شرایط همکاری'],
             ['key' => 'start_date', 'label' => 'از چه تاریخی می‌توانید شروع کنید؟', 'type' => 'date_jalali', 'required' => false, 'options' => [], 'placeholder' => '', 'section' => 'شرایط همکاری'],
             ['key' => 'health_note', 'label' => 'بیماری خاص یا محدودیت جسمی دارید؟', 'type' => 'textarea', 'required' => false, 'options' => [], 'placeholder' => 'در صورت وجود توضیح دهید', 'section' => 'شرایط همکاری'],
             ['key' => 'resume_file', 'label' => 'فایل رزومه یا مدارک (اختیاری)', 'type' => 'file', 'required' => false, 'options' => [], 'placeholder' => '', 'section' => 'شرایط همکاری'],

@@ -90,7 +90,7 @@
           <td class="money">{{ $o->order_no ?: '—' }}</td>
           <td><span class="badge {{ $o->kind === 'import' ? 'b-blue' : 'b-green' }}">{{ $o->kind === 'import' ? 'واردات' : 'صادرات' }}</span></td>
           <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ $o->goods_summary }}</td>
-          <td class="money">{{ number_format($o->total_value, 2) }} {{ $o->currency }}</td>
+          <td class="money">{{ \App\Services\Money::smart($o->total_value) }} {{ $o->currency }}</td>
           <td><span class="badge b-gold" style="font-size:10.5px">{{ $o->statusLabel() }}</span></td>
           <td style="min-width:80px">
             <div style="background:#e2e8f0;border-radius:99px;height:8px;overflow:hidden">

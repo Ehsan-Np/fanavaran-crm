@@ -81,9 +81,9 @@
     @if($cert->include_salary && $lastSlip)
     <tr>
       <th>حقوق و مزایای ماهانه (ناخالص)</th>
-      <td>{{ number_format((float) $lastSlip->total_earnings) }} ریال<br><small style="color:#0f766e">{{ \App\Services\Money::toman($lastSlip->total_earnings) }} تومان — {{ \App\Services\Money::tomanWords($lastSlip->total_earnings) }}</small></td>
+      <td>{{ \App\Services\Money::rial($lastSlip->total_earnings) }} ریال<br><small style="color:#0f766e">({{ \App\Services\Money::rialWords($lastSlip->total_earnings) }})</small></td>
       <th>خالص پرداختی آخرین ماه</th>
-      <td>{{ number_format((float) $lastSlip->net_pay) }} ریال<br><small style="color:#0f766e">{{ \App\Services\Money::toman($lastSlip->net_pay) }} تومان — {{ \App\Services\Money::tomanWords($lastSlip->net_pay) }}</small></td>
+      <td>{{ \App\Services\Money::rial($lastSlip->net_pay) }} ریال<br><small style="color:#0f766e">({{ \App\Services\Money::rialWords($lastSlip->net_pay) }})</small></td>
     </tr>
     @endif
   </table>

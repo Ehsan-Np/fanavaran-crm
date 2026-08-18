@@ -176,7 +176,7 @@ class ChildAllowanceController extends Controller
         \App\Services\AuditLogger::created($debt);
 
         return back()->with('ok', 'بدهی استرداد اضافه‌پرداخت حق اولاد به مبلغ ' . number_format($total)
-            . ' ریال (' . \App\Services\Money::toman($total) . ' تومان) برای '
+            . ' ریال برای '
             . ($child->personnel->full_name ?? '') . ' ثبت شد — با قسط ماهانه '
             . number_format($installment) . ' ریال از فیش‌های بعدی کسر می‌شود (سقف ¼ مزد، ماده ۴۴ رعایت می‌گردد).');
     }

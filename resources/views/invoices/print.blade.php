@@ -171,7 +171,7 @@
       @endif
     </table>
     <div style="font-size:11.5px;margin:1.5mm 0 2.5mm"><strong>مبلغ به حروف:</strong> {{ \App\Services\NumberToWords::toWords((int)$inv->grand_total) }} ریال
-      <span style="color:#0f766e">(معادل {{ \App\Services\Money::tomanWords((int)$inv->grand_total) }} تومان)</span></div>
+</div>
 
     @if($inv->terms)
     <div style="border:1px dashed #999;border-radius:6px;padding:2mm 3mm;font-size:11px;margin-bottom:2.5mm"><strong>توضیحات:</strong> {{ $inv->terms }}</div>

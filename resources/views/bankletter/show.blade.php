@@ -52,7 +52,7 @@
         <tr style="background:#eef2f7;font-weight:800">
           <td colspan="5">جمع کل مبلغ قابل پرداخت</td>
           <td class="money">{{ number_format($letter->totalAmount()) }}</td>
-          <td colspan="2">{{ \App\Services\Money::tomanWords($letter->totalAmount()) }} تومان</td>
+          <td colspan="2">{{ \App\Services\Money::rialWords($letter->totalAmount()) }}</td>
         </tr>
       </table>
     </div>

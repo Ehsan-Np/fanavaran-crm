@@ -104,7 +104,7 @@
             <span class="money" style="font-size:20px;font-weight:800">{{ number_format($slip->net_pay) }} ریال</span>
           </div>
           <div style="text-align:left;font-size:13px;color:#a7f3d0;margin-top:6px">
-            {{ \App\Services\Money::toman($slip->net_pay) }} تومان — حقوق خالص شما {{ \App\Services\Money::tomanWords($slip->net_pay) }} می‌باشد
+            حقوق خالص شما {{ \App\Services\Money::rialWords($slip->net_pay) }} می‌باشد
           </div>
         </div>
         <div style="margin-top:10px;font-size:12px;color:var(--muted)">

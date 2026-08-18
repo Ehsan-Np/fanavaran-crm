@@ -22,13 +22,13 @@
   <tr>
     <th>مبلغ درخواستی</th>
     <td class="money-cell" colspan="3"><strong>{{ number_format((float)$req->amount) }} ریال</strong>
-      <small>{{ \App\Services\Money::toman($req->amount) }} تومان — {{ \App\Services\Money::tomanWords($req->amount) }}</small></td>
+      <small>({{ \App\Services\Money::rialWords($req->amount) }})</small></td>
   </tr>
   @if($req->type === 'loan')
   <tr>
     <th>تعداد اقساط</th><td>{{ $req->installments }} قسط ماهانه</td>
     <th>مبلغ هر قسط (تقریبی)</th>
-    <td class="money-cell">{{ number_format((float)$req->amount / max(1, (int)$req->installments)) }} ریال<small>{{ \App\Services\Money::toman((float)$req->amount / max(1, (int)$req->installments)) }} تومان</small></td>
+    <td class="money-cell">{{ \App\Services\Money::rial((float)$req->amount / max(1, (int)$req->installments)) }} ریال</td>
   </tr>
   @endif
   <tr>

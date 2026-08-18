@@ -210,15 +210,14 @@
         <tr style="background:#1e3a5f;color:#fff">
           <th colspan="2" style="background:#1e3a5f;color:#fff">خالص پرداختی</th>
           <th class="num" style="background:#1e3a5f;color:#fff;font-size:11px">
-            {{ \App\Services\Money::toman($slip->net_pay) }} تومان
-            <div style="font-weight:400;font-size:7.6px;color:#a7bcd6">({{ number_format((int)$slip->net_pay) }} ریال)</div>
+            {{ \App\Services\Money::rial($slip->net_pay) }} ریال
           </th>
         </tr>
       </table>
-      {{-- سرجمع نهایی: «تومان» مبنای اعلام + معادل ریالی --}}
+      {{-- سرجمع نهایی — تمام‌ریالی --}}
       <div style="font-size:8.5px;color:#334155;margin-top:1mm;border:1px dashed #94a3b8;border-radius:3px;padding:1.5mm 2mm;line-height:2">
-        <strong>حقوق خالص شما {{ \App\Services\Money::tomanWords($slip->net_pay) }} می‌باشد</strong>
-        — {{ \App\Services\Money::toman($slip->net_pay) }} تومان (معادل {{ number_format((int)$slip->net_pay) }} ریال)<br>
+        <strong>حقوق خالص شما {{ \App\Services\Money::rialWords($slip->net_pay) }} می‌باشد</strong>
+        ({{ \App\Services\Money::rial($slip->net_pay) }} ریال)<br>
         واریز به حساب <strong>{{ $slip->personnel->bank_account ?? '—' }}</strong>{{ $slip->personnel->bank_name ? ' ' . $slip->personnel->bank_name : '' }} بنام <strong>{{ $slip->personnel->full_name }}</strong>
       </div>
     </div>
@@ -377,7 +376,7 @@
         <tr><th>جمع مالیات</th><td class="num">{{ number_format((int)$ytd->t) }} ریال</td></tr>
         <tr style="background:#e6f4ea"><th>جمع خالص دریافتی</th>
           <td class="num" style="font-weight:800">{{ number_format((int)$ytd->n) }} ریال<br>
-            <span style="font-weight:400;color:#0f766e;font-size:7.6px">{{ \App\Services\Money::toman($ytd->n) }} تومان — {{ \App\Services\Money::tomanWords($ytd->n) }}</span>
+            <span style="font-weight:400;color:#0f766e;font-size:7.6px">({{ \App\Services\Money::rialWords($ytd->n) }})</span>
           </td></tr>
       </table>
     </div>

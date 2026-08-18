@@ -32,9 +32,9 @@
   </tr>
   <tr>
     <th>فوق‌العاده روزانه</th>
-    <td class="money-cell">{{ number_format((float)$mission->daily_allowance) }} ریال<small>{{ \App\Services\Money::toman($mission->daily_allowance) }} تومان</small></td>
+    <td class="money-cell">{{ \App\Services\Money::rial($mission->daily_allowance) }} ریال</td>
     <th>علی‌الحساب دریافتی</th>
-    <td class="money-cell">{{ number_format((float)$mission->advance_amount) }} ریال<small>{{ \App\Services\Money::toman($mission->advance_amount) }} تومان</small></td>
+    <td class="money-cell">{{ \App\Services\Money::rial($mission->advance_amount) }} ریال</td>
   </tr>
 </table>
 
@@ -50,13 +50,13 @@
     <td style="text-align:center">{{ $i + 1 }}</td>
     <td>{{ $e->title }}</td>
     <td>{{ $e->jdate }}</td>
-    <td class="money-cell">{{ number_format((float)$e->amount) }}<small>{{ \App\Services\Money::toman($e->amount) }} ت</small></td>
+    <td class="money-cell">{{ \App\Services\Money::rial($e->amount) }}</td>
     <td>{{ ['approved'=>'✓ تاییدشده','pending'=>'در انتظار','rejected'=>'✗ ردشده'][$e->review_status] ?? $e->review_status }}</td>
   </tr>
   @endforeach
   <tr style="background:#eef4fb;font-weight:800">
     <td colspan="3">جمع هزینه‌ها</td>
-    <td colspan="2">{{ number_format((float)$mission->expenses->sum('amount')) }} ریال — {{ \App\Services\Money::tomanWords($mission->expenses->sum('amount')) }}</td>
+    <td colspan="2">{{ \App\Services\Money::rial($mission->expenses->sum('amount')) }} ریال — {{ \App\Services\Money::rialWords($mission->expenses->sum('amount')) }}</td>
   </tr>
 </table>
 @endif

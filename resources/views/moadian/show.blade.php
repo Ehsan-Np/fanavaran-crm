@@ -108,7 +108,7 @@
             <td class="money">{{ number_format((float)$inv->tdis) }}</td>
             <td></td>
             <td class="money">{{ number_format((float)$inv->tvam) }}</td>
-            <td class="money" style="color:var(--navy)">{{ number_format((float)$inv->tbill) }} ریال<br><small style="color:#0f766e;font-size:10px">{{ \App\Services\Money::toman($inv->tbill) }} تومان — {{ \App\Services\Money::tomanWords($inv->tbill) }}</small></td>
+            <td class="money" style="color:var(--navy)">{{ \App\Services\Money::rial($inv->tbill) }} ریال<br><small style="color:#0f766e;font-size:10px">({{ \App\Services\Money::rialWords($inv->tbill) }})</small></td>
           </tr>
         </table>
       </div>

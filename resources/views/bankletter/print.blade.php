@@ -142,7 +142,7 @@
   @if($pi === $totalPages - 1)
   <div class="words">
     <strong>جمع کل به حروف:</strong> {{ \App\Services\NumberToWords::toWords($total) }} ریال
-    <span style="color:#0f766e">(معادل {{ \App\Services\Money::tomanWords($total) }} تومان)</span>
+
   </div>
 
   {{-- ═══ تاکید اعتبار ═══ --}}
