@@ -2,6 +2,10 @@
 @section('title', 'سامانه جامع تجارت (NTSW)')
 @section('content')
 
+<div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap">
+  <a href="{{ route('ntsw.domestic.index') }}" class="btn btn-sm btn-outline">🏪 اسناد تجارت داخلی NTSW</a>
+</div>
+
 <div class="grid g4" style="margin-bottom:20px">
   <div class="stat gold"><div class="num">{{ $stats['open'] }}</div><div class="lbl">پرونده‌های باز</div></div>
   <div class="stat"><div class="num">{{ $stats['import'] }}</div><div class="lbl">پرونده واردات (ثبت سفارش)</div></div>
@@ -125,10 +129,15 @@
       </a>
       @endforeach
     </div>
-    <div style="margin-top:12px;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:10px 12px;font-size:12px;line-height:2">
-      💡 سامانه جامع تجارت وب‌سرویس عمومی برای اتصال مستقیم ارائه نمی‌دهد (ورود دومرحله‌ای دولتی)؛
-      این ماژول «پرونده دوقلوی داخلی» است: هر اقدامی که در NTSW انجام می‌دهید را اینجا ثبت کنید تا وضعیت پرونده‌ها،
-      مهلت‌ها (با هشدار خودکار انقضا)، تعهدات ارزی و مدارک همیشه یکجا در CRM رصد شود.
+    <div style="margin-top:12px;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:10px 12px;font-size:12px;line-height:2.1">
+      💡 <strong>وضعیت API سامانه جامع تجارت (نتیجه بررسی رسمی):</strong>
+      سامانه جامع تجارت <strong>API عمومی برای اشخاص ارائه نمی‌دهد</strong> — ارتباطات ماشینی آن فقط «سرویس‌های دولت‌به‌دولت (G2G)» بین
+      NTSW و گمرک (EPL)، بانک مرکزی (نیما)، سازمان امور مالیاتی (شناسه کالا/مودیان)، بهین‌یاب و سامانه انبارهاست و برای شرکت‌های خصوصی
+      فقط از مسیر «تفاهم‌نامه کارگزاری با مرکز توسعه تجارت الکترونیکی وزارت صمت» قابل دریافت است.
+      دو استثنای عمومی که همین حالا در CRM متصل‌اند: <strong>بانک شناسه کالای ۱۳ رقمی (stuffid)</strong> با بروزرسانی آنلاین و
+      <strong>ارسال صورتحساب الکترونیکی مودیان</strong>. سایر عملیات: این ماژول «پرونده دوقلوی داخلی» است — هر اقدام NTSW را اینجا ثبت کنید
+      تا وضعیت، مهلت‌ها (هشدار خودکار انقضا)، تعهد ارزی و اسناد همیشه در CRM رصد شوند.
+      در صورت دریافت دسترسی کارگزاری از وزارت صمت، ساختار داده این ماژول آماده اتصال مستقیم است.
     </div>
   </div>
 </div>

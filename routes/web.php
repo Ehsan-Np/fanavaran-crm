@@ -633,6 +633,15 @@ Route::prefix('ntsw')->name('ntsw.')->middleware('perm:commerce.view')->group(fu
     Route::delete('/{order}/currency/{op}', [\App\Http\Controllers\NtswController::class, 'removeCurrencyOp'])->name('currency.remove');
     Route::post('/{order}/customs', [\App\Http\Controllers\NtswController::class, 'addCustomsOp'])->name('customs.add');
     Route::delete('/{order}/customs/{op}', [\App\Http\Controllers\NtswController::class, 'removeCustomsOp'])->name('customs.remove');
+    Route::post('/{order}/settle-commitment', [\App\Http\Controllers\NtswController::class, 'settleCommitment'])->name('settle');
+});
+
+// تجارت داخلی NTSW (v5.10) — فاکتور الکترونیکی/انتقال مالکیت/انتقال مکان
+Route::prefix('ntsw-domestic')->name('ntsw.domestic.')->middleware('perm:commerce.view')->group(function () {
+    Route::get('/', [\App\Http\Controllers\NtswController::class, 'domestic'])->name('index');
+    Route::post('/', [\App\Http\Controllers\NtswController::class, 'storeDomestic'])->name('store');
+    Route::put('/{doc}/status', [\App\Http\Controllers\NtswController::class, 'updateDomesticStatus'])->name('status');
+    Route::delete('/{doc}', [\App\Http\Controllers\NtswController::class, 'destroyDomestic'])->name('destroy');
 });
 
 /* ================= مرکز پیام‌رسان‌ها + بانک پروکسی (v5.6) ================= */

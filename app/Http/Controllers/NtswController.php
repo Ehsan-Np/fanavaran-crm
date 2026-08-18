@@ -256,6 +256,80 @@ class NtswController extends Controller
         return back()->with('ok', 'عملیات گمرکی حذف شد.');
     }
 
+    /** ثبت رفع تعهد ارزی (بستن چرخه پرونده — الزام بانک مرکزی) */
+    public function settleCommitment(Request $r, NtswOrder $order)
+    {
+        $order->update([
+            'commitment_settled' => true,
+            'commitment_settled_jdate' => Jalalian::now()->format('Y/m/d'),
+            'status' => 'closed',
+        ]);
+        AuditLogger::created(new \App\Models\AppSetting(['key' => '__ntsw_settle_' . $order->id, 'value' => 'settled']));
+        return back()->with('ok', "رفع تعهد ارزی پرونده {$order->file_no} ثبت و پرونده مختومه شد.");
+    }
+
+    /* ---------------- تجارت داخلی NTSW (v5.10) ---------------- */
+
+    public function domestic(Request $r)
+    {
+        $q = \App\Models\NtswDomesticDoc::query();
+        if ($r->filled('kind')) $q->where('kind', $r->kind);
+        if ($r->filled('status')) $q->where('status', $r->status);
+        if ($r->filled('search')) {
+            $s = trim($r->search);
+            $q->where(fn ($w) => $w->where('doc_no', 'like', "%$s%")->orWhere('party_name', 'like', "%$s%")
+                ->orWhere('goods_desc', 'like', "%$s%")->orWhere('ntsw_ref', 'like', "%$s%"));
+        }
+        return view('ntsw.domestic', [
+            'docs' => $q->orderByDesc('id')->paginate(25)->withQueryString(),
+            'nextNo' => \App\Models\NtswDomesticDoc::nextDocNo(),
+            'stats' => [
+                'total' => \App\Models\NtswDomesticDoc::count(),
+                'registered' => \App\Models\NtswDomesticDoc::whereIn('status', ['registered', 'confirmed'])->count(),
+                'month_amount' => (int) \App\Models\NtswDomesticDoc::where('jdate', 'like', Jalalian::now()->format('Y/m') . '%')->sum('amount'),
+            ],
+        ]);
+    }
+
+    public function storeDomestic(Request $r)
+    {
+        $d = $r->validate([
+            'kind' => 'required|in:sale_invoice,ownership_transfer,location_transfer,purchase_confirm',
+            'ntsw_ref' => 'nullable|string|max:40',
+            'party_name' => 'nullable|string|max:180',
+            'party_national_id' => 'nullable|string|max:14',
+            'goods_desc' => 'required|string|max:300',
+            'stuff_code' => 'nullable|digits:13',
+            'qty' => 'nullable|numeric|min:0',
+            'unit' => 'nullable|string|max:30',
+            'amount' => 'nullable|numeric|min:0',
+            'warehouse' => 'nullable|string|max:150',
+            'jdate' => 'nullable|string|max:12',
+            'status' => 'required|in:draft,registered,confirmed,rejected',
+            'notes' => 'nullable|string|max:1000',
+        ], [], ['goods_desc' => 'شرح کالا']);
+        $d['doc_no'] = \App\Models\NtswDomesticDoc::nextDocNo();
+        $d['jdate'] = $this->normJdate($d['jdate'] ?? null) ?: Jalalian::now()->format('Y/m/d');
+        $d['created_by'] = $r->user()?->id;
+        $doc = \App\Models\NtswDomesticDoc::create($d);
+        AuditLogger::created($doc);
+        return back()->with('ok', "سند تجارت داخلی {$doc->doc_no} ({$doc->kindLabel()}) ثبت شد.");
+    }
+
+    public function updateDomesticStatus(Request $r, \App\Models\NtswDomesticDoc $doc)
+    {
+        $r->validate(['status' => 'required|in:draft,registered,confirmed,rejected']);
+        $doc->update(['status' => $r->status, 'ntsw_ref' => $r->input('ntsw_ref', $doc->ntsw_ref)]);
+        return back()->with('ok', 'وضعیت سند به «' . $doc->statusLabel() . '» تغییر کرد.');
+    }
+
+    public function destroyDomestic(\App\Models\NtswDomesticDoc $doc)
+    {
+        AuditLogger::deleted($doc);
+        $doc->delete();
+        return back()->with('ok', 'سند تجارت داخلی حذف شد.');
+    }
+
     /* ---------------- helpers ---------------- */
 
     private function validated(Request $r): array
@@ -273,10 +347,20 @@ class NtswController extends Controller
             'target_customs' => 'nullable|string|max:120',
             'register_jdate' => 'nullable|string|max:12',
             'expire_jdate' => 'nullable|string|max:12',
+            // v5.10 — انطباق کامل NTSW: پروفرما + فروشنده خارجی + اینکوترمز + مهلت رفع تعهد
+            'proforma_no' => 'nullable|string|max:40',
+            'proforma_jdate' => 'nullable|string|max:12',
+            'seller_name' => 'nullable|string|max:180',
+            'seller_id_ntsw' => 'nullable|string|max:10',
+            'seller_country' => 'nullable|string|max:80',
+            'incoterm' => 'nullable|in:EXW,FCA,FOB,CFR,CIF,CPT,CIP,DAP,DPU,DDP',
+            'commitment_deadline_jdate' => 'nullable|string|max:12',
             'notes' => 'nullable|string|max:3000',
         ], [], ['goods_summary' => 'شرح کالا', 'kind' => 'نوع پرونده']);
         $data['register_jdate'] = $this->normJdate($data['register_jdate'] ?? null);
         $data['expire_jdate'] = $this->normJdate($data['expire_jdate'] ?? null);
+        $data['proforma_jdate'] = $this->normJdate($data['proforma_jdate'] ?? null);
+        $data['commitment_deadline_jdate'] = $this->normJdate($data['commitment_deadline_jdate'] ?? null);
         return $data;
     }
 

@@ -38,7 +38,7 @@ return new class extends Migration
     ];
 
     /** نام فایل‌های unified نسخه‌های قبلی — اگر ثبت شده باشند یعنی همه بخش‌های آن نسخه اجرا شده‌اند */
-    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema'];
+    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema'];
 
     /** آیا این بخش قبلاً (به هر شکلی) اجرا شده است؟ */
     private function legacyRan(string $section): bool
@@ -66,6 +66,7 @@ return new class extends Migration
         if (!$this->legacyRan('V55LetterViewsAndSigns')) $this->upV55LetterViewsAndSigns();
         if (!$this->legacyRan('V56BankPayrollLetters')) $this->upV56BankPayrollLetters();
         $this->upNtswTradeModule();    // 🌐 ماژول سامانه جامع تجارت v5.8 (گارد hasTable — همیشه امن)
+        $this->upNtswComplianceV510(); // 🌐 تکمیل انطباق NTSW v5.10 (پروفرما/فروشنده خارجی/تجارت داخلی/رفع تعهد)
         $this->upPerformanceIndexes(); // ⚡ ایندکس‌های کارایی v5.7 (همیشه — idempotent)
     }
 
@@ -161,6 +162,54 @@ return new class extends Migration
         }
     }
 
+    /* ═══ v5.10 — تکمیل انطباق NTSW: پروفرما، فروشنده خارجی، تجارت داخلی، رفع تعهد ═══ */
+    private function upNtswComplianceV510(): void
+    {
+        // ستون‌های جدید پرونده: پروفرما + فروشنده خارجی + رفع تعهد ارزی
+        if (Schema::hasTable('ntsw_orders')) {
+            Schema::table('ntsw_orders', function (Blueprint $t) {
+                if (!Schema::hasColumn('ntsw_orders', 'proforma_no'))      $t->string('proforma_no', 40)->nullable();      // شماره پیش‌فاکتور (پروفرما)
+                if (!Schema::hasColumn('ntsw_orders', 'proforma_jdate'))   $t->string('proforma_jdate', 10)->nullable();   // تاریخ پروفرما
+                if (!Schema::hasColumn('ntsw_orders', 'seller_name'))      $t->string('seller_name', 180)->nullable();     // فروشنده خارجی
+                if (!Schema::hasColumn('ntsw_orders', 'seller_id_ntsw'))   $t->string('seller_id_ntsw', 10)->nullable();   // شناسه ۱۰ رقمی فروشنده خارجی NTSW
+                if (!Schema::hasColumn('ntsw_orders', 'seller_country'))   $t->string('seller_country', 80)->nullable();
+                if (!Schema::hasColumn('ntsw_orders', 'incoterm'))         $t->string('incoterm', 10)->nullable();         // FOB/CFR/CIF/EXW...
+                if (!Schema::hasColumn('ntsw_orders', 'commitment_settled'))     $t->boolean('commitment_settled')->default(false); // رفع تعهد ارزی انجام شد
+                if (!Schema::hasColumn('ntsw_orders', 'commitment_settled_jdate')) $t->string('commitment_settled_jdate', 10)->nullable();
+                if (!Schema::hasColumn('ntsw_orders', 'commitment_deadline_jdate')) $t->string('commitment_deadline_jdate', 10)->nullable(); // مهلت رفع تعهد
+            });
+        }
+
+        // تجارت داخلی NTSW: فاکتور الکترونیکی / انتقال مالکیت / انتقال مکان
+        if (!Schema::hasTable('ntsw_domestic_docs')) {
+            Schema::create('ntsw_domestic_docs', function (Blueprint $t) {
+                $t->id();
+                $t->string('doc_no', 30)->unique();           // شماره داخلی: TD-1405-0001
+                $t->string('kind', 20)->default('sale_invoice'); // sale_invoice | ownership_transfer | location_transfer | purchase_confirm
+                $t->string('ntsw_ref', 40)->nullable();       // کد رهگیری سند در سامانه تجارت داخلی
+                $t->string('party_name', 180)->nullable();    // طرف معامله (خریدار/فروشنده داخلی)
+                $t->string('party_national_id', 14)->nullable();
+                $t->string('goods_desc', 300);
+                $t->string('stuff_code', 13)->nullable();     // شناسه کالای ۱۳ رقمی
+                $t->decimal('qty', 15, 3)->default(0);
+                $t->string('unit', 30)->nullable();
+                $t->decimal('amount', 18, 0)->default(0);     // مبلغ ریالی
+                $t->string('warehouse', 150)->nullable();     // انبار مبدا/مقصد (سامانه جامع انبارها)
+                $t->string('jdate', 10)->nullable();
+                $t->string('status', 15)->default('draft');   // draft | registered | confirmed | rejected
+                $t->text('notes')->nullable();
+                $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+                $t->timestamps();
+                $t->index(['kind', 'status']);
+            });
+        }
+    }
+
+    private function downNtswComplianceV510(): void
+    {
+        Schema::dropIfExists('ntsw_domestic_docs');
+    }
+
     private function downNtswTradeModule(): void
     {
         Schema::dropIfExists('ntsw_customs_ops');
@@ -190,6 +239,7 @@ return new class extends Migration
 
     public function down(): void
     {
+        $this->downNtswComplianceV510();
         $this->downNtswTradeModule();
         $this->downV56BankPayrollLetters();
         $this->downV55LetterViewsAndSigns();

@@ -333,7 +333,8 @@
             ['fisherfinance.monthly', 'fisherfinance.monthly', '📊 بستانکاری ماهانه', 'fisherfinance.view'],
           ]],
           ['id' => 'biz', 'icon' => '🛒', 'title' => 'بازرگانی و فروش', 'items' => [
-            ['ntsw.index', 'ntsw.*', '🌐 سامانه جامع تجارت (NTSW)', 'commerce.view'],
+            ['ntsw.index', 'ntsw.index|ntsw.show', '🌐 سامانه جامع تجارت (NTSW)', 'commerce.view'],
+            ['ntsw.domestic.index', 'ntsw.domestic.*', '🏪 تجارت داخلی NTSW', 'commerce.view'],
             ['customers.index', 'customers.*', '🛒 مشتریان', 'commerce.view'],
             ['shipments.index', 'shipments.*', '🚚 صورتجلسات حمل', 'commerce.view'],
             ['companies.index', 'companies.*', '🏢 شرکت‌های همکار', 'commerce.view'],

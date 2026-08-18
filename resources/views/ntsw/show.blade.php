@@ -246,6 +246,23 @@
               <div><label>تاریخ ثبت سفارش</label><input name="register_jdate" value="{{ $order->register_jdate }}" style="direction:ltr;text-align:center"></div>
               <div><label>انقضای اعتبار</label><input name="expire_jdate" value="{{ $order->expire_jdate }}" style="direction:ltr;text-align:center"></div>
             </div>
+            {{-- v5.10 — پروفرما و فروشنده خارجی (الزامات ثبت سفارش NTSW) --}}
+            <div style="border-top:1px dashed var(--border);padding-top:8px;font-weight:700;font-size:12px;color:var(--navy)">📄 پیش‌فاکتور (پروفرما) و فروشنده خارجی</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <div><label>شماره پروفرما</label><input name="proforma_no" value="{{ $order->proforma_no }}" style="direction:ltr;text-align:center"></div>
+              <div><label>تاریخ پروفرما</label><input name="proforma_jdate" value="{{ $order->proforma_jdate }}" style="direction:ltr;text-align:center"></div>
+            </div>
+            <div><label>نام فروشنده خارجی</label><input name="seller_name" value="{{ $order->seller_name }}"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+              <div><label>شناسه فروشنده NTSW (۱۰ رقمی)</label><input name="seller_id_ntsw" value="{{ $order->seller_id_ntsw }}" maxlength="10" style="direction:ltr;text-align:center"></div>
+              <div><label>کشور فروشنده</label><input name="seller_country" value="{{ $order->seller_country }}"></div>
+              <div><label>اینکوترمز</label>
+                <select name="incoterm"><option value="">—</option>
+                  @foreach(['EXW','FCA','FOB','CFR','CIF','CPT','CIP','DAP','DPU','DDP'] as $ic)<option value="{{ $ic }}" @selected($order->incoterm===$ic)>{{ $ic }}</option>@endforeach
+                </select>
+              </div>
+            </div>
+            <div><label>مهلت رفع تعهد ارزی (شمسی)</label><input name="commitment_deadline_jdate" value="{{ $order->commitment_deadline_jdate }}" style="direction:ltr;text-align:center" placeholder="1406/02/01"></div>
             <div><label>یادداشت</label><textarea name="notes" rows="3">{{ $order->notes }}</textarea></div>
             <button class="btn btn-primary">💾 ذخیره</button>
           </div>
@@ -261,9 +278,31 @@
         مجوزهای صادرشده: {{ $order->licenses->where('status', 'issued')->count() }} از {{ $order->licenses->count() }}<br>
         ارز تامین‌شده: {{ \App\Services\Money::smart($order->currencyOps->where('status', 'done')->sum('amount')) }} از {{ \App\Services\Money::smart($order->total_value) }} {{ $order->currency }}<br>
         حقوق ورودی پرداختی: {{ number_format($order->customsOps->sum('duties_amount')) }} ریال<br>
-        تمدیدها: {{ $order->extensions }} بار
+        تمدیدها: {{ $order->extensions }} بار<br>
+        رفع تعهد ارزی:
+        @if($order->commitment_settled)
+          <span class="badge b-green">✓ انجام شد — {{ $order->commitment_settled_jdate }}</span>
+        @else
+          <span class="badge b-gold">در تعهد</span>
+          @if($order->commitment_deadline_jdate)<span style="font-size:11px;color:var(--muted)"> (مهلت: {{ $order->commitment_deadline_jdate }})</span>@endif
+        @endif
       </div>
     </div>
+
+    @if(!$order->commitment_settled)
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-h">✅ رفع تعهد ارزی</div>
+      <div class="card-b">
+        <div style="font-size:12px;color:var(--muted);line-height:2;margin-bottom:10px">
+          پس از ارائه اسناد ترخیص/برگشت ارز به بانک و تایید رفع تعهد در سامانه، اینجا ثبت کنید — پرونده مختومه می‌شود.
+        </div>
+        <form method="POST" action="{{ route('ntsw.settle', $order) }}" onsubmit="return confirm('رفع تعهد ارزی پرونده {{ $order->file_no }} ثبت و پرونده مختومه شود؟')">
+          @csrf
+          <button class="btn btn-gold" style="width:100%">✅ ثبت رفع تعهد ارزی و اختتام پرونده</button>
+        </form>
+      </div>
+    </div>
+    @endif
 
     <div class="card">
       <div class="card-h">🗑 حذف پرونده</div>
