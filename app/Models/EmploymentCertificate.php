@@ -43,7 +43,9 @@ class EmploymentCertificate extends Model
     {
         $prefix = 'گ-' . Jalalian::now()->getYear() . '-';
         $last = static::where('cert_no', 'like', $prefix . '%')->orderByDesc('id')->first();
-        $n = $last ? ((int) substr($last->cert_no, mb_strlen($prefix))) + 1 : 1;
+        // مهم: پیشوند حرف فارسی دارد — طول باید «بایتی» (strlen) باشد چون substr بایتی می‌بُرد؛
+        // ترکیب mb_strlen + substr شماره تکراری تولید می‌کرد (باگ رفع‌شده v5.3)
+        $n = $last ? ((int) substr($last->cert_no, strlen($prefix))) + 1 : 1;
         return $prefix . str_pad($n, 4, '0', STR_PAD_LEFT);
     }
 

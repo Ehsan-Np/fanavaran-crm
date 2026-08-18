@@ -1,0 +1,570 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Personnel;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
+use Morilog\Jalali\Jalalian;
+
+/**
+ * ═══════════════════════════════════════════════════════════════
+ *  سیدر تکمیلی دمو — پوشش ۱۰۰٪ بخش‌های سامانه برای تست جامع
+ * ═══════════════════════════════════════════════════════════════
+ *  بخش‌هایی که در دموی پایه خالی/کم بودند را پر می‌کند:
+ *  درخواست‌های وام/مساعده در گردش تایید، مرخصی‌های همه انواع قانونی،
+ *  ماموریت با هزینه، تنخواه (شارژ + هزینه در همه وضعیت‌ها)، تسک‌ها،
+ *  یادداشت‌ها، نامه رسمی سربرگ‌دار + امضا، کارتابل داخلی غنی،
+ *  فاکتور معمولی/رسمی + زنجیره مودیان، گواهی اشتغال، تعمیرات دستگاه،
+ *  کاردکس انبار، واریزی صیادان، ترددهای GPS (سالم + مشکوک)،
+ *  گفتگوهای چت چندنفره، مشتریان و صورتجلسات حمل متعدد.
+ *
+ *  idempotent: اجرای دوباره داده تکراری نمی‌سازد (کلیدهای یکتا/شرط وجود).
+ */
+class DemoFullSeeder extends Seeder
+{
+    private int $jy;
+    private int $jm;
+    private $now;
+
+    public function run(): void
+    {
+        $this->now = Jalalian::now();
+        $this->jy = $this->now->getYear();
+        $this->jm = $this->now->getMonth();
+
+        $this->moneyRequests();
+        $this->leaveAllTypes();
+        $this->missions();
+        $this->pettyCash();
+        $this->tasksAndNotes();
+        $this->officialLetters();
+        $this->correspondence();
+        $this->invoicesAndMoadian();
+        $this->certificates();
+        $this->machineRepairs();
+        $this->warehouseKardex();
+        $this->fishermanPayments();
+        $this->gpsCheckins();
+        $this->chatConversations();
+        $this->customersAndShipments();
+
+        $this->command?->info('✓ DemoFullSeeder — دیتای کامل تست همه بخش‌ها ساخته شد.');
+    }
+
+    private function p(int $skip = 0): ?Personnel
+    {
+        return Personnel::where('status', 'active')->orderByRaw('CAST(code AS INTEGER) ASC')->skip($skip)->first();
+    }
+
+    private function jdate(int $daysAgo = 0): string
+    {
+        return Jalalian::fromCarbon(now()->subDays($daysAgo))->format('Y/m/d');
+    }
+
+    /* ═══ ۱) درخواست‌های وام/مساعده در همه وضعیت‌های گردش ═══ */
+    private function moneyRequests(): void
+    {
+        if (\App\Models\MoneyRequest::count() > 0) return;
+        $rows = [
+            // [skip پرسنل, نوع, مبلغ, اقساط, وضعیت, علت]
+            [4, 'loan', 300_000_000, 10, 'pending', 'خرید لوازم منزل — در انتظار شروع گردش تایید'],
+            [7, 'loan', 500_000_000, 12, 'in_approval', 'ودیعه مسکن'],
+            [9, 'advance', 80_000_000, 1, 'approved', 'هزینه درمان — تاییدشده، در صف واریز'],
+            [11, 'advance', 50_000_000, 1, 'referred_finance', 'شهریه دانشگاه فرزند'],
+            [13, 'loan', 200_000_000, 6, 'rejected', 'درخواست دوم در همان سال — رد شد'],
+            [15, 'advance', 60_000_000, 1, 'paid', 'تعمیر خودرو — واریزشده'],
+        ];
+        foreach ($rows as [$skip, $type, $amount, $inst, $status, $reason]) {
+            $p = $this->p($skip);
+            if (!$p) continue;
+            $req = \App\Models\MoneyRequest::create([
+                'type' => $type, 'personnel_id' => $p->id, 'amount' => $amount,
+                'installments' => $inst, 'reason' => $reason,
+                'request_date' => now()->subDays(20 - $skip)->toDateString(),
+                'request_jdate' => $this->jdate(20 - $skip),
+                'status' => $status, 'current_step' => $status === 'in_approval' ? 1 : 0,
+            ]);
+            if ($status === 'paid') {
+                $req->update([
+                    'paid_at' => now()->subDays(3), 'paid_jdate' => $this->jdate(3),
+                    'paid_amount' => $amount, 'payment_reference' => 'FT-14050500' . $req->id,
+                    'finance_note' => 'واریز به شبای ثبت‌شده پرونده',
+                ]);
+            }
+        }
+    }
+
+    /* ═══ ۲) مرخصی‌های همه انواع قانونی (م۷۳/۷۴/جوانی جمعیت) ═══ */
+    private function leaveAllTypes(): void
+    {
+        if (\App\Models\LeaveRequest::count() >= 8) return;
+        $rows = [
+            [3, 'daily', 'سفر خانوادگی', 'approved', 5, 3],
+            [5, 'hourly', 'مراجعه به بانک', 'approved', 2, 2],
+            [6, 'sick', 'سرماخوردگی — گواهی پزشک پیوست', 'approved', 8, 6],
+            [8, 'marriage', 'ازدواج دائم — ۳ روز با مزد (ماده ۷۳)', 'approved', 12, 10],
+            [10, 'bereavement', 'فوت پدر — ۳ روز با مزد (ماده ۷۳)', 'approved', 15, 13],
+            [12, 'paternity', 'تولد فرزند (ق. جوانی جمعیت)', 'in_approval', 1, 0],
+            [14, 'unpaid', 'امور شخصی — بدون حقوق (ماده ۷۲)', 'pending', 0, 0],
+        ];
+        foreach ($rows as [$skip, $type, $reason, $status, $fromAgo, $toAgo]) {
+            $p = $this->p($skip);
+            if (!$p) continue;
+            \App\Models\LeaveRequest::firstOrCreate(
+                ['personnel_id' => $p->id, 'type' => $type],
+                [
+                    'from_date' => now()->subDays($fromAgo)->toDateString(),
+                    'to_date' => now()->subDays($toAgo)->toDateString(),
+                    'from_time' => $type === 'hourly' ? '10:00' : null,
+                    'to_time' => $type === 'hourly' ? '12:30' : null,
+                    'reason' => $reason, 'status' => $status,
+                    'flow_status' => $status, 'current_step' => $status === 'in_approval' ? 1 : 0,
+                ]
+            );
+        }
+    }
+
+    /* ═══ ۳) ماموریت کاری با هزینه‌ها ═══ */
+    private function missions(): void
+    {
+        if (\App\Models\Mission::count() > 0) return;
+        $p = $this->p(2);
+        $boss = $this->p(0);
+        if (!$p || !$boss) return;
+
+        $m = \App\Models\Mission::create([
+            'title' => 'پیگیری قرارداد فروش — شهرکرد',
+            'objective' => 'جلسه با شرکت فرادانه، تحویل نمونه پودر ماهی و توافق قیمت محموله جدید',
+            'personnel_id' => $p->id, 'assigned_by' => $boss->id,
+            'origin' => 'کارخانه بندرجاسک', 'destination' => 'شهرکرد — شهرک صنعتی',
+            'start_date' => now()->subDays(6)->toDateString(), 'start_jdate' => $this->jdate(6),
+            'end_date' => now()->subDays(4)->toDateString(), 'end_jdate' => $this->jdate(4),
+            'start_time' => '06:30', 'vehicle' => 'خودرو شرکت', 'vehicle_plate' => '63ن594-84',
+            'daily_allowance' => 15_000_000, 'advance_amount' => 50_000_000,
+            'accommodation_provided' => false, 'status' => 'reported',
+            'accepted_at' => now()->subDays(6),
+            'final_report' => 'جلسه برگزار شد؛ توافق ۲۷ تن پودر با فی ۹۱۸,۰۰۰ ریال. صورتجلسه حمل صادر گردید.',
+            'report_at' => now()->subDays(3),
+        ]);
+        foreach ([
+            ['fuel', 'سوخت رفت و برگشت', 18_000_000, 'approved'],
+            ['food', 'غذا — ۳ روز', 9_000_000, 'approved'],
+            ['lodging', 'اقامت مهمان‌پذیر — ۲ شب', 24_000_000, 'pending'],
+        ] as [$cat, $title, $amount, $review]) {
+            \App\Models\MissionExpense::create([
+                'mission_id' => $m->id, 'category' => $cat, 'title' => $title,
+                'amount' => $amount, 'date' => now()->subDays(5)->toDateString(),
+                'jdate' => $this->jdate(5), 'review_status' => $review,
+            ]);
+        }
+        $m2 = \App\Models\Mission::create([
+            'title' => 'خرید قطعات یدکی — بندرعباس',
+            'objective' => 'خرید بلبرینگ و تسمه برای خط تولید ۲',
+            'personnel_id' => $this->p(16)->id, 'assigned_by' => $boss->id,
+            'origin' => 'کارخانه بندرجاسک', 'destination' => 'بندرعباس',
+            'start_date' => now()->addDays(2)->toDateString(), 'start_jdate' => Jalalian::fromCarbon(now()->addDays(2))->format('Y/m/d'),
+            'end_date' => now()->addDays(3)->toDateString(), 'end_jdate' => Jalalian::fromCarbon(now()->addDays(3))->format('Y/m/d'),
+            'daily_allowance' => 12_000_000, 'status' => 'assigned',
+        ]);
+    }
+
+    /* ═══ ۴) تنخواه: شارژ + هزینه‌ها در همه وضعیت‌ها ═══ */
+    private function pettyCash(): void
+    {
+        $fund = \App\Models\PettyCashFund::first();
+        if (!$fund || $fund->expenses()->count() > 0) return;
+
+        \App\Models\PettyCashCharge::create([
+            'fund_id' => $fund->id, 'amount' => 200_000_000,
+            'date' => now()->subDays(15)->toDateString(), 'jdate' => $this->jdate(15),
+            'payment_reference' => 'FT-1405-CHG-001', 'charged_by' => $this->p(0)?->id,
+            'notes' => 'شارژ اولیه ماه',
+        ]);
+        foreach ([
+            ['خرید ملزومات دفتری', 'اداری', 4_500_000, 'approved', 12, 'web'],
+            ['تعویض روغن خودرو شرکت', 'نقلیه', 12_000_000, 'approved', 9, 'web'],
+            ['پذیرایی جلسه مشتری فرادانه', 'پذیرایی', 6_800_000, 'pending', 4, 'telegram'],
+            ['خرید ابزار دستی کارگاه', 'فنی', 15_500_000, 'pending', 2, 'bale'],
+            ['فاکتور بدون تاریخ معتبر', 'متفرقه', 3_000_000, 'rejected', 7, 'web'],
+        ] as [$title, $cat, $amount, $review, $ago, $via]) {
+            \App\Models\PettyCashExpense::create([
+                'fund_id' => $fund->id, 'title' => $title, 'category' => $cat,
+                'amount' => $amount, 'date' => now()->subDays($ago)->toDateString(),
+                'jdate' => $this->jdate($ago), 'vendor' => 'فروشگاه محلی جاسک',
+                'invoice_no' => 'F-' . rand(1000, 9999), 'review_status' => $review,
+                'review_note' => $review === 'rejected' ? 'فاکتور معتبر نیست — ماده ۱۴۷ ق.م.م' : null,
+                'via' => $via,
+            ]);
+        }
+        $fund->recalcBalance();
+    }
+
+    /* ═══ ۵) تسک‌ها + یادداشت‌ها ═══ */
+    private function tasksAndNotes(): void
+    {
+        if (\App\Models\Task::count() === 0) {
+            foreach ([
+                ['پیگیری لیست بیمه مرداد', 'ارسال DSKKAR به شعبه تا پایان ماه (ماده ۳۹ ق.ت.ا)', 5, 1, 'high', 'in_progress'],
+                ['سرویس دوره‌ای خشک‌کن ۲', 'تعویض یاتاقان طبق برنامه PM', 16, 2, 'medium', 'todo'],
+                ['تمدید بیمه‌نامه آتش‌سوزی انبار', 'استعلام از ۳ شرکت بیمه', 3, 0, 'high', 'todo'],
+                ['بایگانی توافق‌نامه‌های م۴۵', 'اسکن و پیوست به پرونده بدهی‌ها', 1, 0, 'low', 'done'],
+            ] as [$title, $desc, $toSkip, $bySkip, $prio, $status]) {
+                \App\Models\Task::create([
+                    'title' => $title, 'description' => $desc,
+                    'assigned_to' => $this->p($toSkip)?->id, 'assigned_by' => $this->p($bySkip)?->id,
+                    'priority' => $prio, 'status' => $status,
+                    'due_date' => now()->addDays(rand(1, 10))->toDateString(),
+                    'due_jdate' => Jalalian::fromCarbon(now()->addDays(3))->format('Y/m/d'),
+                    'completed_at' => $status === 'done' ? now()->subDay() : null,
+                ]);
+            }
+        }
+        if (\App\Models\Note::count() === 0) {
+            foreach ([
+                [5, 'شماره‌های ضروری', "اداره کار جاسک: 076-4252\nشعبه تامین اجتماعی: 076-4257", 'yellow', true],
+                [5, 'یادآوری قرارداد فرادانه', 'سررسید تحویل محموله دوم: ۱۵ ماه بعد', 'blue', false],
+            ] as [$skip, $title, $body, $color, $pin]) {
+                \App\Models\Note::create([
+                    'personnel_id' => $this->p($skip)?->id, 'title' => $title,
+                    'body' => $body, 'color' => $color, 'is_pinned' => $pin,
+                ]);
+            }
+        }
+    }
+
+    /* ═══ ۶) نامه رسمی سربرگ‌دار + امضای دیجیتال ═══ */
+    private function officialLetters(): void
+    {
+        if (\App\Models\Letter::count() > 0) return;
+        $lh = \App\Models\Letterhead::first();
+        if (!$lh) return;
+
+        // امضای مدیرعامل (بدون فایل تصویر — ثبت رکورد)
+        $sig = \App\Models\Signature::firstOrCreate(
+            ['personnel_id' => $this->p(0)?->id, 'title' => 'مدیرعامل'],
+            ['image_path' => 'signatures/demo-sign.png', 'active' => true]
+        );
+
+        $l1 = \App\Models\Letter::create([
+            'letter_no' => $this->jy . '/001',
+            'subject' => 'اعلام آمادگی فروش پودر ماهی — سه‌ماهه پاییز',
+            'recipient' => 'شرکت خوراک دام و طیور فرادانه — جناب آقای دکتر عرب',
+            'body' => "با سلام و احترام؛\nپیرو مذاکرات جلسه مورخ اخیر، بدین‌وسیله آمادگی این شرکت برای تامین ماهانه ۵۰ تن پودر ماهی ساردین درجه یک (پروتئین ۶۵٪) اعلام می‌گردد. خواهشمند است برنامه تحویل سه‌ماهه را جهت هماهنگی حمل ابلاغ فرمایید.",
+            'attachment_note' => 'آنالیز آزمایشگاهی — ۲ برگ',
+            'letterhead_id' => $lh->id, 'signature_id' => $sig->id,
+            'created_by_personnel' => $this->p(5)?->id,
+            'date' => now()->subDays(4)->toDateString(), 'jdate' => $this->jdate(4),
+            'status' => 'approved', 'approved_by' => $this->p(0)?->id, 'approved_at' => now()->subDays(4),
+            'public_token' => Str::random(48),
+        ]);
+        $l1->update(['verify_hash' => hash('sha256', $l1->id . $l1->subject . $l1->body)]);
+
+        \App\Models\Letter::create([
+            'letter_no' => $this->jy . '/002',
+            'subject' => 'درخواست استعلام قیمت کیسه بسته‌بندی',
+            'recipient' => 'شرکت کیسه‌بافی خلیج فارس',
+            'body' => "با سلام؛\nخواهشمند است قیمت ۱۰,۰۰۰ عدد کیسه پلی‌پروپیلن ۵۰ کیلویی با چاپ دورنگ را اعلام فرمایید.",
+            'attachment_note' => 'ندارد',
+            'letterhead_id' => $lh->id, 'created_by_personnel' => $this->p(7)?->id,
+            'date' => now()->subDay()->toDateString(), 'jdate' => $this->jdate(1),
+            'status' => 'pending_approval', 'public_token' => Str::random(48),
+        ]);
+    }
+
+    /* ═══ ۷) کارتابل داخلی غنی‌تر (پاسخ + ارجاع + رونوشت) ═══ */
+    private function correspondence(): void
+    {
+        if (\App\Models\InternalLetter::count() >= 4) return;
+        $sender = $this->p(9);
+        $to = $this->p(1);
+        $cc = $this->p(5);
+        if (!$sender || !$to) return;
+
+        $root = \App\Models\InternalLetter::create([
+            'indicator_no' => \App\Models\InternalLetter::nextIndicator(),
+            'subject' => 'گزارش افت فشار بویلر خط ۱',
+            'body' => "با سلام؛\nفشار بویلر خط ۱ از دیروز حدود ۱۵٪ افت داشته است. درخواست بازدید فوری تیم فنی را دارم.",
+            'category' => 'report', 'priority' => 'urgent',
+            'from_personnel_id' => $sender->id,
+            'jdate' => $this->now->format('Y/m/d H:i'),
+        ]);
+        \App\Models\InternalLetterRecipient::create(['letter_id' => $root->id, 'personnel_id' => $to->id, 'kind' => 'to', 'read_at' => now()]);
+        if ($cc) \App\Models\InternalLetterRecipient::create(['letter_id' => $root->id, 'personnel_id' => $cc->id, 'kind' => 'cc']);
+        \App\Models\InternalLetterRecipient::create([
+            'letter_id' => $root->id, 'personnel_id' => $this->p(16)->id, 'kind' => 'ref',
+            'referred_by' => $to->id, 'ref_note' => 'بازدید و اعلام نتیجه تا فردا ظهر',
+        ]);
+        $reply = \App\Models\InternalLetter::create([
+            'indicator_no' => \App\Models\InternalLetter::nextIndicator(),
+            'subject' => 'پاسخ: گزارش افت فشار بویلر خط ۱',
+            'body' => 'بازدید انجام شد — نشتی از شیر اطمینان است؛ قطعه سفارش داده شد و فردا تعویض می‌شود.',
+            'category' => 'report', 'priority' => 'urgent',
+            'from_personnel_id' => $this->p(16)->id, 'parent_id' => $root->id,
+            'jdate' => $this->now->format('Y/m/d H:i'),
+        ]);
+        \App\Models\InternalLetterRecipient::create(['letter_id' => $reply->id, 'personnel_id' => $sender->id, 'kind' => 'to']);
+    }
+
+    /* ═══ ۸) فاکتورها + زنجیره کامل مودیان ═══ */
+    private function invoicesAndMoadian(): void
+    {
+        if (\App\Models\Invoice::count() >= 6) return;
+        $customer = \App\Models\Customer::first();
+        // برای ارسال به مودیان، خریدار مشخص باید شماره اقتصادی/شناسه ملی داشته باشد
+        if ($customer && !$customer->economic_code) {
+            $customer->update(['economic_code' => '14002233445', 'national_id' => '10102030405']);
+            $customer->refresh();
+        }
+
+        // فاکتور رسمی ارسال‌شده به مودیان (شبیه‌سازی)
+        $inv1 = $this->makeInvoice('official', $customer, [
+            ['2710000123456', 'پودر ماهی ۶۵٪ پروتئین', '164', 27230, 918000, 0, 10],
+        ], 'issued');
+        if ($inv1 && !$inv1->dispatch()->exists()) {
+            \App\Services\Moadian\MoadianDispatcher::send($inv1);
+        }
+
+        // فاکتور رسمی ویرایش‌شده (نیازمند اصلاحیه — برای تست چرخه)
+        $inv2 = $this->makeInvoice('official', $customer, [
+            ['2710000765432', 'روغن ماهی صنعتی', '164', 5000, 800000, 100000000, 10],
+        ], 'issued');
+        if ($inv2 && !$inv2->dispatch()->exists()) {
+            \App\Services\Moadian\MoadianDispatcher::send($inv2);
+            $item = $inv2->items()->first();
+            $item->qty = 4500;
+            $item->computeAmounts();
+            $item->save();
+            $inv2->recalcTotals();
+            \App\Services\Moadian\MoadianDispatcher::refreshStatus($inv2);
+        }
+
+        // فاکتور معمولی تسویه‌شده + پیش‌نویس رسمی
+        $this->makeInvoice('normal', null, [
+            [null, 'روغن ماهی — بشکه ۲۰ لیتری', '1639', 8, 15_000_000, 2_000_000, 0],
+        ], 'paid', 'آقای احمدی — خرده‌فروشی');
+        $this->makeInvoice('official', $customer, [
+            ['2300001234567', 'خوراک آبزیان', '164', 12000, 350000, 0, 1],
+        ], 'issued');
+    }
+
+    private function makeInvoice(string $kind, $customer, array $items, string $status, ?string $buyerName = null): ?\App\Models\Invoice
+    {
+        $inv = \App\Models\Invoice::create([
+            'kind' => $kind, 'invoice_no' => \App\Models\Invoice::nextNumber($kind),
+            'date' => now()->subDays(rand(1, 8))->toDateString(), 'jdate' => $this->jdate(rand(1, 8)),
+            'customer_id' => $customer?->id,
+            'buyer_name' => $buyerName ?? ($customer ? ($customer->company_name ?: $customer->name) : null),
+            'tob' => $customer ? 2 : 1, 'tinb' => $customer?->economic_code, 'bid' => $customer?->national_id,
+            'buyer_phone' => $customer?->mobile ?: '09131815285',
+            'buyer_address' => $customer?->address,
+            'setm' => 1, 'status' => $status,
+            'terms' => 'اعتبار قیمت: ۱۰ روز — تسویه نقدی هنگام بارگیری',
+            'public_token' => \App\Models\Invoice::newToken(),
+            'created_by' => $this->p(5)?->id,
+        ]);
+        foreach ($items as [$sstid, $title, $mu, $qty, $fee, $dis, $vra]) {
+            $item = new \App\Models\InvoiceItem([
+                'invoice_id' => $inv->id, 'sstid' => $sstid, 'title' => $title,
+                'mu' => $mu, 'qty' => $qty, 'fee' => $fee, 'dis' => $dis, 'vra' => $vra,
+            ]);
+            $item->computeAmounts();
+            $item->save();
+        }
+        $inv->recalcTotals();
+        return $inv;
+    }
+
+    /* ═══ ۹) گواهی اشتغال در وضعیت‌های مختلف ═══ */
+    private function certificates(): void
+    {
+        if (\App\Models\EmploymentCertificate::count() > 0) return;
+        foreach ([
+            [6, 'bank_loan', 'بانک ملت — شعبه مرکزی شیراز', true, 'issued'],
+            [11, 'embassy', 'سفارت عمان — بخش روادید', false, 'pending'],
+            [18, 'guarantee', 'بانک صادرات — شعبه جاسک', true, 'rejected'],
+        ] as [$skip, $purpose, $addressed, $salary, $status]) {
+            $p = $this->p($skip);
+            if (!$p) continue;
+            $cert = \App\Models\EmploymentCertificate::create([
+                'cert_no' => \App\Models\EmploymentCertificate::nextNumber(),
+                'personnel_id' => $p->id, 'purpose' => $purpose,
+                'addressed_to' => $addressed, 'include_salary' => $salary,
+                'include_insurance' => true, 'validity_months' => '2',
+                'status' => $status, 'jdate' => $this->jdate(rand(2, 9)),
+                'public_token' => \App\Models\EmploymentCertificate::newToken(),
+                'reject_reason' => $status === 'rejected' ? 'قرارداد جاری کمتر از ۶ ماه اعتبار دارد' : null,
+            ]);
+            if ($status === 'issued') {
+                $cert->update([
+                    'approved_by' => $this->p(0)?->id, 'approved_at' => now()->subDays(2),
+                    'issue_jdate' => $this->jdate(2),
+                ]);
+            }
+        }
+    }
+
+    /* ═══ ۱۰) تعمیرات دستگاه‌ها ═══ */
+    private function machineRepairs(): void
+    {
+        if (\App\Models\MachineRepair::count() > 0) return;
+        $machines = \App\Models\Machine::limit(3)->get();
+        $tech = $this->p(16);
+        foreach ($machines as $i => $m) {
+            \App\Models\MachineRepair::create([
+                'machine_id' => $m->id,
+                'date' => now()->subDays(10 - $i * 3)->toDateString(),
+                'jdate' => $this->jdate(10 - $i * 3),
+                'title' => ['تعویض یاتاقان اصلی', 'سرویس گیربکس + روغن', 'تعمیر تابلو برق'][$i],
+                'description' => 'طبق برنامه نگهداری پیشگیرانه (PM) انجام شد.',
+                'technician_id' => $tech?->id, 'reported_by' => $this->p(1)?->id,
+                'cost' => [45_000_000, 18_000_000, 22_000_000][$i],
+                'downtime_minutes' => [240, 90, 150][$i],
+                'quality_rating' => 5 - $i,
+            ]);
+        }
+    }
+
+    /* ═══ ۱۱) کاردکس انبار (ورود/خروج) ═══ */
+    private function warehouseKardex(): void
+    {
+        if (\App\Models\StockTransaction::count() > 0) return;
+        $items = \App\Models\WarehouseItem::limit(4)->get();
+        $machine = \App\Models\Machine::first();
+        foreach ($items as $i => $item) {
+            \App\Models\StockTransaction::create([
+                'item_id' => $item->id, 'type' => 'in', 'quantity' => 20 + $i * 5,
+                'date' => now()->subDays(12)->toDateString(), 'jdate' => $this->jdate(12),
+                'supplier' => 'بازرگانی قطعات جنوب', 'unit_price' => 5_000_000 + $i * 1_000_000,
+                'registered_by' => $this->p(19)?->id, 'notes' => 'خرید دوره‌ای',
+            ]);
+            \App\Models\StockTransaction::create([
+                'item_id' => $item->id, 'type' => 'out', 'quantity' => 2 + $i,
+                'date' => now()->subDays(5)->toDateString(), 'jdate' => $this->jdate(5),
+                'taken_by' => $this->p(16)?->id, 'machine_id' => $machine?->id,
+                'old_part_fate' => $i % 2 ? 'اسقاط' : 'قابل تعمیر',
+                'registered_by' => $this->p(19)?->id,
+            ]);
+        }
+    }
+
+    /* ═══ ۱۲) واریزی صیادان ═══ */
+    private function fishermanPayments(): void
+    {
+        if (\App\Models\FishermanPayment::count() > 0) return;
+        $fishermen = \App\Models\Fisherman::limit(5)->get();
+        foreach ($fishermen as $i => $f) {
+            \App\Models\FishermanPayment::create([
+                'fisherman_id' => $f->id, 'amount' => (500 + $i * 150) * 1_000_000,
+                'date' => now()->subDays(8 - $i)->toDateString(), 'jdate' => $this->jdate(8 - $i),
+                'time' => sprintf('%02d:%02d', 9 + $i, 15 * $i % 60),
+                'bank_name' => ['ملت', 'ملی', 'صادرات', 'تجارت', 'ملت'][$i],
+                'reference_no' => 'FT-' . (140500100 + $i),
+                'source' => $i < 3 ? 'sms' : 'manual',
+                'registered_by' => $this->p(5)?->id,
+            ]);
+        }
+    }
+
+    /* ═══ ۱۳) ترددهای GPS (سالم + مشکوک برای تست ضدتقلب) ═══ */
+    private function gpsCheckins(): void
+    {
+        if (\App\Models\GpsCheckin::count() > 0) return;
+        $site = \App\Models\WorkSite::first();
+        if (!$site) return;
+        $lat = (float) $site->latitude;
+        $lng = (float) $site->longitude;
+
+        foreach (range(0, 5) as $i) {
+            $p = $this->p($i + 8);
+            if (!$p) continue;
+            // ورود سالم داخل محدوده
+            \App\Models\GpsCheckin::create([
+                'personnel_id' => $p->id, 'work_site_id' => $site->id, 'kind' => 'in',
+                'latitude' => $lat + 0.0002 * $i, 'longitude' => $lng + 0.0001 * $i,
+                'accuracy_m' => 8 + $i, 'distance_m' => 20 + $i * 5, 'inside_fence' => 1,
+                'status' => 'ok', 'date' => now()->toDateString(),
+                'jdate' => $this->jdate(0), 'time' => sprintf('06:%02d', 30 + $i),
+                'device_id' => 'dev-' . $p->id,
+            ]);
+        }
+        // نمونه مشکوک: دقت پایین + دستگاه مشترک
+        $p1 = $this->p(20);
+        if ($p1) {
+            \App\Models\GpsCheckin::create([
+                'personnel_id' => $p1->id, 'work_site_id' => $site->id, 'kind' => 'in',
+                'latitude' => $lat, 'longitude' => $lng, 'accuracy_m' => 250,
+                'distance_m' => 30, 'inside_fence' => 1, 'status' => 'flagged',
+                'flag_reason' => 'دقت GPS پایین (۲۵۰ متر — بیش از آستانه ۱۰۰)',
+                'date' => now()->toDateString(), 'jdate' => $this->jdate(0),
+                'time' => '06:45', 'device_id' => 'dev-' . $this->p(8)?->id,
+            ]);
+        }
+    }
+
+    /* ═══ ۱۴) گفتگوهای چت غنی‌تر ═══ */
+    private function chatConversations(): void
+    {
+        if (\App\Models\ChatMessage::count() >= 6) return;
+        $room = \App\Models\ChatRoom::where('type', 'group')->first() ?: \App\Models\ChatRoom::first();
+        if (!$room) return;
+        $msgs = [
+            [1, 'سلام به همه — لطفاً گزارش تولید دیروز رو تا ظهر بفرستید.'],
+            [9, 'خط ۱: ۱۸ تن پودر، خط ۲: ۱۲ تن. جزئیات در فرم روزانه ثبت شد.'],
+            [16, 'بویلر خط ۱ افت فشار داشت که رفع شد — گزارش کامل در کارتابل.'],
+            [1, 'ممنون. جلسه هماهنگی فردا ساعت ۱۰ دفتر کارخانه.'],
+            [5, 'لیست بیمه مرداد آماده ارسال است ✅'],
+        ];
+        foreach ($msgs as $i => [$skip, $body]) {
+            $p = $this->p($skip);
+            if (!$p) continue;
+            \App\Models\ChatMessage::create([
+                'room_id' => $room->id, 'sender_id' => $p->id,
+                'body' => $body, 'created_at' => now()->subMinutes(90 - $i * 15),
+            ]);
+        }
+    }
+
+    /* ═══ ۱۵) مشتریان و صورتجلسات حمل بیشتر ═══ */
+    private function customersAndShipments(): void
+    {
+        $customers = [
+            ['فرادانه', 'شرکت خوراک دام و طیور فرادانه', 'خوراک دام', '14003778990', 'شهرکرد، شهرک صنعتی، انتهای خیابان کوشش غربی', '09131815285'],
+            ['هوورراش', 'شرکت هوورراش جنوب', 'آبزی‌پروری', '14007766554', 'بندرعباس، بلوار امام خمینی', '09173612244'],
+            ['خوراک طلایی', 'تعاونی خوراک طلایی کرمان', 'خوراک طیور', '14005544332', 'کرمان، جاده تهران، کیلومتر ۵', '09133411567'],
+        ];
+        foreach ($customers as [$name, $company, $field, $eco, $addr, $mobile]) {
+            \App\Models\Customer::firstOrCreate(['name' => $name], [
+                'company_name' => $company, 'business_field' => $field,
+                'economic_code' => $eco, 'address' => $addr, 'mobile' => $mobile,
+                'city' => explode('،', $addr)[0], 'active' => 1,
+            ]);
+        }
+
+        if (\App\Models\ShipmentReport::count() >= 3) return;
+        $driver = \App\Models\Driver::first();
+        foreach ([
+            ['هوورراش', 'پودر ماهی ساردین درجه یک', 24500, 630, 905000, 'بندرعباس، بلوار امام خمینی', 5],
+            ['خوراک طلایی', 'روغن ماهی صنعتی', 8200, 41, 780000, 'کرمان، جاده تهران کیلومتر ۵', 2],
+        ] as [$custName, $product, $kg, $bags, $fee, $dest, $ago]) {
+            $cust = \App\Models\Customer::where('name', $custName)->first();
+            if (!$cust) continue;
+            $s = \App\Models\ShipmentReport::create([
+                'number' => \App\Models\ShipmentReport::nextNumber(),
+                'customer_id' => $cust->id,
+                'ship_date' => now()->subDays($ago)->toDateString(),
+                'product_name' => $product, 'weight_kg' => $kg, 'bags_count' => $bags,
+                'unit_price' => $fee, 'total_price' => (int) ($kg * $fee),
+                'vehicle_plate' => $driver?->plate ?: '98979-54',
+                'driver_name' => $driver?->name ?: 'حسین علی کارگر',
+                'driver_phone' => $driver?->phone ?: '09134182360',
+                'origin' => 'کارخانه فن آوران دریا — بندرجاسک', 'destination' => $dest,
+                'receiver_name' => 'انباردار شرکت', 'load_time' => '16:30',
+                'vehicle_type' => 'تریلی لبه‌دار', 'weighbridge_no' => (string) rand(6000, 7000),
+                'goods_value' => (int) ($kg * $fee), 'order_by' => 'واحد بازرگانی',
+                'token' => Str::random(48),
+            ]);
+            $s->update(['hash' => $s->computeHash()]);
+        }
+    }
+}
