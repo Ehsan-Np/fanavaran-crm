@@ -66,6 +66,7 @@ Route::prefix('holidays')->name('holidays.')->middleware('perm:attendance.view')
     Route::get('/', [HolidayController::class, 'index'])->name('index');
     Route::post('/', [HolidayController::class, 'store'])->name('store');
     Route::post('/fetch-timeir', [HolidayController::class, 'fetchTimeIr'])->name('fetch-timeir');
+    Route::post('/rebuild-official', [HolidayController::class, 'rebuildOfficial'])->name('rebuild-official');
     Route::post('/import', [HolidayController::class, 'import'])->name('import');
     Route::put('/{holiday}', [HolidayController::class, 'update'])->name('update');
     Route::delete('/{holiday}', [HolidayController::class, 'destroy'])->name('destroy');
@@ -362,6 +363,9 @@ Route::prefix('requests')->name('requests.')->group(function () {
     Route::get('/leaves', [MoneyRequestController::class, 'leaves'])->name('leaves');
     Route::post('/leaves', [MoneyRequestController::class, 'storeLeave'])->name('leaves.store');
     Route::post('/leaves/{leave}/act', [MoneyRequestController::class, 'actLeave'])->name('leaves.act');
+    /* چاپ فرم‌های درخواست (A4 با گردش تایید و مبانی قانونی) */
+    Route::get('/money/{moneyRequest}/print', [MoneyRequestController::class, 'printMoney'])->name('money.print');
+    Route::get('/leaves/{leave}/print', [MoneyRequestController::class, 'printLeave'])->name('leaves.print');
     // تنظیم زنجیره‌های تایید (مدیر CRM)
     Route::get('/flows', [MoneyRequestController::class, 'flows'])->name('flows');
     Route::post('/flows', [MoneyRequestController::class, 'saveFlow'])->name('flows.save');
@@ -489,6 +493,7 @@ Route::prefix('letters')->name('letters.')->middleware('perm:letters.view')->gro
     Route::get('/letterheads/{letterhead}/calibrate', [LetterController::class, 'calibrate'])->name('letterheads.calibrate');
     Route::get('/signatures', [LetterController::class, 'signatures'])->name('signatures');
     Route::post('/signatures', [LetterController::class, 'storeSignature'])->name('signatures.store');
+    Route::put('/signatures/{signature}', [LetterController::class, 'updateSignature'])->name('signatures.update');
     Route::delete('/signatures/{signature}', [LetterController::class, 'destroySignature'])->name('signatures.destroy');
     Route::get('/{letter}', [LetterController::class, 'show'])->name('show');
     Route::put('/{letter}', [LetterController::class, 'update'])->name('update');
@@ -667,6 +672,7 @@ Route::prefix('updates')->name('updates.')->middleware(['auth', 'perm:system.man
 /* ================= تنخواه‌گردان ================= */
 
 Route::prefix('pettycash')->name('pettycash.')->middleware('auth')->group(function () {
+    Route::get('/{fund}/print', [\App\Http\Controllers\PettyCashController::class, 'printStatement'])->name('print');
     Route::get('/', [\App\Http\Controllers\PettyCashController::class, 'index'])->name('index');
     Route::post('/funds', [\App\Http\Controllers\PettyCashController::class, 'storeFund'])->name('funds.store');
     Route::get('/{fund}', [\App\Http\Controllers\PettyCashController::class, 'show'])->name('show');
@@ -693,6 +699,9 @@ Route::prefix('missions')->name('missions.')->middleware(['auth', 'perm:missions
     Route::get('/', [\App\Http\Controllers\MissionController::class, 'index'])->name('index');
     Route::post('/', [\App\Http\Controllers\MissionController::class, 'store'])->name('store');
     Route::get('/{mission}', [\App\Http\Controllers\MissionController::class, 'show'])->name('show');
+    Route::get('/{mission}/print', function (\App\Models\Mission $mission) {
+        return view('missions.print', ['mission' => $mission->load('personnel.jobTitle', 'assigner', 'expenses')]);
+    })->name('print');
     Route::delete('/{mission}', [\App\Http\Controllers\MissionController::class, 'destroy'])->name('destroy');
     Route::post('/{mission}/respond', [\App\Http\Controllers\MissionController::class, 'respond'])->name('respond');
     Route::post('/{mission}/start', [\App\Http\Controllers\MissionController::class, 'start'])->name('start');

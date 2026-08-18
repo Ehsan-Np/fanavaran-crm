@@ -83,6 +83,7 @@
                 @endforeach
               </span>
             @endif
+            <a class="btn btn-sm btn-outline" href="{{ route('requests.leaves.print', $req) }}" target="_blank" style="margin-top:4px">🖨 چاپ</a>
           </td>
         </tr>
         @empty

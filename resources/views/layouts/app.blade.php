@@ -15,6 +15,9 @@
   }
   * { margin: 0; padding: 0; box-sizing: border-box; font-family: Vazirmatn, Vazir, Tahoma, sans-serif; }
   body { background: var(--bg); color: var(--text); font-size: 14px; }
+  /* آیکون‌های ایموجی (🗄🗑 و...) با فونت رنگی سیستم و اندازه یکنواخت رندر شوند */
+  .emoji, .icon-emoji { font-family: "Segoe UI Emoji", "Noto Color Emoji", "Apple Color Emoji", sans-serif; font-size: 1.15em; line-height: 1; vertical-align: -0.1em; }
+  button .emoji { font-size: 1.2em; }
   .layout { display: flex; min-height: 100vh; }
 
   /* ---------- Sidebar ---------- */
@@ -346,7 +349,7 @@
           ['id' => 'sys', 'icon' => '⚙️', 'title' => 'سیستم', 'items' => [
             ['roles.index', 'roles.*', '🔐 نقش‌ها و سطوح دسترسی', 'users.manage'],
             ['settings.index', 'settings.*', '🎨 تنظیمات و شخصی‌سازی', 'system.manage'],
-            ['backups.index', 'backups.*', '🗄 بک‌آپ‌گیری', 'system.manage'],
+            ['backups.index', 'backups.*', '🗄️ بک‌آپ‌گیری', 'system.manage'],
             ['updates.index', 'updates.*', '⬆ بروزرسانی سامانه', 'system.manage'],
             ['profile', 'profile', '👤 پروفایل و رمز عبور', null],
           ]],

@@ -7,7 +7,11 @@
   * { margin:0; padding:0; box-sizing:border-box; font-family:Vazirmatn,Tahoma,sans-serif; }
   @page { size:A4 portrait; margin:0; }
   body { background:#e2e8f0; }
-  .sheet { width:210mm; min-height:297mm; background:#fff; margin:8px auto; padding:7mm 8mm; display:flex; flex-direction:column; font-size:10px; }
+  /* ابعاد دقیق ISO A4 (210×297mm) — فیش «همیشه» تک‌صفحه:
+     height ثابت + overflow:hidden؛ اسکریپت پایین در صورت سرریز محتوا،
+     مقیاس داخلی را خودکار کوچک می‌کند تا همه‌چیز در یک برگ جا شود. */
+  .sheet { width:210mm; height:297mm; background:#fff; margin:8px auto; padding:7mm 8mm; display:flex; flex-direction:column; font-size:10px; overflow:hidden; page-break-inside:avoid; }
+  .sheet-inner { flex:1; display:flex; flex-direction:column; transform-origin:top right; }
   /* جداول از وسط نشکنند؛ در صورت طولانی‌شدن، تمیز به صفحه بعد بروند */
   table { page-break-inside:auto; }
   tr { page-break-inside:avoid; }
@@ -74,6 +78,7 @@
 @endif
 
 <div class="sheet">
+<div class="sheet-inner" id="sheetInner">
   {{-- سربرگ --}}
   <div class="head">
     <div style="display:flex;gap:4mm;align-items:center">
@@ -201,13 +206,18 @@
           <tr><td style="padding-right:4mm">↳ {{ $d->title }}</td><td style="font-size:8px">{{ $d->note ?? 'کسر دستی' }}</td><td class="num">{{ number_format($d->amount) }}</td></tr>
         @endforeach
         <tr style="background:#fde8e8"><th colspan="2">جمع کسورات</th><th class="num">{{ number_format($slip->total_deductions) }}</th></tr>
-        <tr style="background:#1e3a5f;color:#fff"><th colspan="2" style="background:#1e3a5f;color:#fff">خالص پرداختی</th><th class="num" style="background:#1e3a5f;color:#fff;font-size:11px">{{ number_format($slip->net_pay) }}</th></tr>
+        <tr style="background:#1e3a5f;color:#fff">
+          <th colspan="2" style="background:#1e3a5f;color:#fff">خالص پرداختی</th>
+          <th class="num" style="background:#1e3a5f;color:#fff;font-size:11px">
+            {{ \App\Services\Money::toman($slip->net_pay) }} تومان
+            <div style="font-weight:400;font-size:7.6px;color:#a7bcd6">({{ number_format((int)$slip->net_pay) }} ریال)</div>
+          </th>
+        </tr>
       </table>
-      {{-- مبلغ به حروف (ریال + تومان) + حساب واریز --}}
+      {{-- سرجمع نهایی: «تومان» مبنای اعلام + معادل ریالی --}}
       <div style="font-size:8.5px;color:#334155;margin-top:1mm;border:1px dashed #94a3b8;border-radius:3px;padding:1.5mm 2mm;line-height:2">
-        <strong>خالص پرداختی:</strong> {{ number_format((int)$slip->net_pay) }} ریال ({{ \App\Services\Money::toman($slip->net_pay) }} تومان)<br>
-        <strong>به حروف:</strong> حقوق خالص شما {{ \App\Services\Money::tomanWords($slip->net_pay) }} می‌باشد
-        ({{ \App\Services\NumberToWords::toWords((int)$slip->net_pay) }} ریال)<br>
+        <strong>حقوق خالص شما {{ \App\Services\Money::tomanWords($slip->net_pay) }} می‌باشد</strong>
+        — {{ \App\Services\Money::toman($slip->net_pay) }} تومان (معادل {{ number_format((int)$slip->net_pay) }} ریال)<br>
         واریز به حساب <strong>{{ $slip->personnel->bank_account ?? '—' }}</strong>{{ $slip->personnel->bank_name ? ' ' . $slip->personnel->bank_name : '' }} بنام <strong>{{ $slip->personnel->full_name }}</strong>
       </div>
     </div>
@@ -392,6 +402,37 @@
     <div class="sign">حسابداری</div>
     <div class="sign">مدیریت</div>
   </div>
+</div>{{-- /sheet-inner --}}
 </div>
+
+<script>
+/* ═══ تضمین تک‌صفحه A4 ═══
+ * اگر ارتفاع محتوا از فضای مفید برگ (297mm − padding) بیشتر شد،
+ * کل محتوا با transform:scale خودکار کوچک می‌شود (فونت‌ها نسبتاً ریزتر)
+ * تا فیش دقیقاً در یک برگ ISO A4 چاپ شود — بدون تغییر ابعاد کاغذ. */
+(function fitOnePage() {
+  const inner = document.getElementById('sheetInner');
+  const sheet = inner.parentElement;
+  const avail = sheet.clientHeight - parseFloat(getComputedStyle(sheet).paddingTop) - parseFloat(getComputedStyle(sheet).paddingBottom);
+  const need = inner.scrollHeight;
+  if (need > avail) {
+    const scale = Math.max(0.55, avail / need); // حداکثر ۴۵٪ کوچک‌سازی
+    inner.style.transform = 'scale(' + scale.toFixed(4) + ')';
+    inner.style.width = (100 / scale).toFixed(2) + '%';
+  }
+})();
+window.addEventListener('beforeprint', () => {
+  const inner = document.getElementById('sheetInner');
+  const sheet = inner.parentElement;
+  inner.style.transform = ''; inner.style.width = '';
+  const avail = sheet.clientHeight - parseFloat(getComputedStyle(sheet).paddingTop) - parseFloat(getComputedStyle(sheet).paddingBottom);
+  const need = inner.scrollHeight;
+  if (need > avail) {
+    const scale = Math.max(0.55, avail / need);
+    inner.style.transform = 'scale(' + scale.toFixed(4) + ')';
+    inner.style.width = (100 / scale).toFixed(2) + '%';
+  }
+});
+</script>
 </body>
 </html>

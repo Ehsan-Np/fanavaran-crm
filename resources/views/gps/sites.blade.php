@@ -149,7 +149,7 @@ async function convertUtm() {
       <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;font-size:12px">
         <span style="background:#eef4fb;border-radius:6px;padding:6px 10px">👆 روی نقشه کلیک کنید تا نقاط محدوده اضافه شود (حداقل ۳ نقطه) — نقشه: OpenStreetMap</span>
         <button type="button" class="btn btn-sm btn-outline" onclick="undoPoint()">↩ حذف آخرین نقطه</button>
-        <button type="button" class="btn btn-sm btn-outline" onclick="clearPoints()">🗑 پاک‌کردن همه</button>
+        <button type="button" class="btn btn-sm btn-outline" onclick="clearPoints()">🗑️ پاک‌کردن همه</button>
         <span id="ptCount" style="padding:6px 10px;color:var(--muted)">۰ نقطه</span>
       </div>
       <div id="map" style="height:440px;border-radius:10px;border:1px solid var(--border)"></div>

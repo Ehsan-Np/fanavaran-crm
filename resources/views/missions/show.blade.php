@@ -13,7 +13,7 @@
   <div>
     {{-- مشخصات --}}
     <div class="card">
-      <div class="card-h">مشخصات ماموریت</div>
+      <div class="card-h">مشخصات ماموریت <a class="btn btn-sm btn-gold" href="{{ route('missions.print', $mission) }}" target="_blank">🖨 چاپ فرم ماموریت</a></div>
       <div class="card-b">
         <table>
           <tr><td style="color:var(--muted)">مامور</td><td><strong>{{ $mission->personnel->full_name ?? '' }}</strong></td>

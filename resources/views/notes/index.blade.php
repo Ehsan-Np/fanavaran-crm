@@ -121,7 +121,7 @@
 
     <div class="card">
       <div class="card-h">یادداشت‌های من ({{ $notes->count() }})
-        <a href="?archived={{ request()->boolean('archived') ? 0 : 1 }}" style="font-size:12px;font-weight:400">{{ request()->boolean('archived') ? '← فعال‌ها' : '🗄 بایگانی' }}</a>
+        <a href="?archived={{ request()->boolean('archived') ? 0 : 1 }}" style="font-size:12px;font-weight:400">{{ request()->boolean('archived') ? '← فعال‌ها' : '🗄️ بایگانی' }}</a>
       </div>
       <div class="card-b" style="max-height:620px;overflow-y:auto">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -131,8 +131,8 @@
               <strong style="font-size:13.5px">{{ $note->is_pinned ? '📌 ' : '' }}{{ $note->title }}</strong>
               <div style="white-space:nowrap">
                 <form method="POST" action="{{ route('notes.pin', $note) }}" style="display:inline">@csrf<button style="background:none;border:none;cursor:pointer" title="سنجاق">📌</button></form>
-                <form method="POST" action="{{ route('notes.archive', $note) }}" style="display:inline">@csrf<button style="background:none;border:none;cursor:pointer" title="بایگانی">🗄</button></form>
-                <form method="POST" action="{{ route('notes.destroy', $note) }}" style="display:inline" onsubmit="return confirm('حذف؟')">@csrf @method('DELETE')<button style="background:none;border:none;cursor:pointer" title="حذف">🗑</button></form>
+                <form method="POST" action="{{ route('notes.archive', $note) }}" style="display:inline">@csrf<button style="background:none;border:none;cursor:pointer" title="بایگانی">🗄️</button></form>
+                <form method="POST" action="{{ route('notes.destroy', $note) }}" style="display:inline" onsubmit="return confirm('حذف؟')">@csrf @method('DELETE')<button style="background:none;border:none;cursor:pointer" title="حذف">🗑️</button></form>
               </div>
             </div>
             @if($note->body)<div style="font-size:12.5px;margin-top:6px;white-space:pre-wrap;line-height:1.9">{{ Str::limit($note->body, 220) }}</div>@endif

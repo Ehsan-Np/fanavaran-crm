@@ -43,7 +43,7 @@
 
   @if($canManage && (!$d || $d->status === 'none'))
   <form method="POST" action="{{ route('invoices.destroy', $inv) }}" style="display:inline" onsubmit="return confirm('فاکتور حذف شود؟')">
-    @csrf @method('DELETE')<button class="btn btn-sm btn-outline" style="color:var(--red)">🗑 حذف</button>
+    @csrf @method('DELETE')<button class="btn btn-sm btn-outline" style="color:var(--red)">🗑️ حذف</button>
   </form>
   @endif
 </div>

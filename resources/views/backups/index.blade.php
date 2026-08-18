@@ -12,7 +12,7 @@
   <div>
     {{-- بک‌آپ دستی --}}
     <div class="card">
-      <div class="card-h">🗄 بک‌آپ دستی فوری</div>
+      <div class="card-h">🗄️ بک‌آپ دستی فوری</div>
       <div class="card-b">
         <form method="POST" action="{{ route('backups.create') }}">
           @csrf
@@ -22,7 +22,7 @@
             <label style="display:flex;gap:5px;align-items:center;margin:0;font-weight:400;font-size:13px"><input type="checkbox" name="channels[]" value="bale" style="width:auto"> 🟢 بله</label>
             <label style="display:flex;gap:5px;align-items:center;margin:0;font-weight:400;font-size:13px"><input type="checkbox" name="channels[]" value="rubika" style="width:auto"> 🟣 روبیکا</label>
           </div>
-          <button class="btn btn-gold" style="width:100%">🗄 ساخت بک‌آپ کامل الان</button>
+          <button class="btn btn-gold" style="width:100%">🗄️ ساخت بک‌آپ کامل الان</button>
         </form>
         <div style="margin-top:10px;font-size:12px;color:var(--muted);line-height:1.9">
           محتوا: کل دیتابیس (SQL + کپی باینری) + همه فایل‌های آپلودی (عکس‌ها، رسیدها، امضاها، سربرگ‌ها، فایل‌های چت) + manifest با checksum

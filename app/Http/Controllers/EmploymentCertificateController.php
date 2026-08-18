@@ -131,7 +131,7 @@ class EmploymentCertificateController extends Controller
 
         // سابقه بیمه (جمع روزهای شمرده‌شده)
         $insuranceDays = $certificate->include_insurance
-            ? (int) \App\Models\InsuranceHistory::where('personnel_id', $p->id)->where('counted', 1)->sum('days')
+            ? (int) \App\Models\InsuranceHistory::where('personnel_id', $p->id)->where('counted', 1)->sum('total_days')
             : 0;
 
         $qrOptions = new QROptions(['outputBase64' => true, 'scale' => 4, 'quietzoneSize' => 1]);

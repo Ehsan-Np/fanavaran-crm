@@ -224,4 +224,47 @@ class PettyCashController extends Controller
         return back()->with('ok', 'هزینه ویرایش شد — تغییرات در «🕐 تاریخچه» ثبت گردید'
             . ($original['review_status'] !== 'pending' && $expense->review_status === 'pending' ? ' و برای بررسی مجدد به صف حسابداری برگشت.' : '.'));
     }
+
+    /* ═══ چاپ صورت وضعیت تنخواه (فرم رسمی شرکت) ═══
+     * دریافت‌ها (شارژ) و پرداخت‌ها (هزینه) در یک جدول زمانی — قابل فیلتر بازه */
+    public function printStatement(Request $r, PettyCashFund $fund)
+    {
+        $me = optional($r->user())->personnel;
+        $isFinance = $r->user()?->hasPermission('pettycash.manage') || $r->user()?->hasPermission('finance.view');
+        abort_unless($me && ($fund->holder_id === $me->id || $isFinance), 403);
+
+        $from = $r->query('from'); // شمسی Y/m/d اختیاری
+        $to = $r->query('to');
+        $j2g = function (?string $j) {
+            $j = \App\Services\AttendanceImportService::normalizeDigits(trim((string) $j));
+            if (!preg_match('#^(\d{4})/(\d{1,2})/(\d{1,2})$#', $j, $m)) return null;
+            try { return (new \Morilog\Jalali\Jalalian((int)$m[1], (int)$m[2], (int)$m[3]))->toCarbon()->toDateString(); } catch (\Throwable) { return null; }
+        };
+        $fromG = $j2g($from);
+        $toG = $j2g($to);
+
+        $charges = $fund->charges()
+            ->when($fromG, fn ($q) => $q->where('date', '>=', $fromG))
+            ->when($toG, fn ($q) => $q->where('date', '<=', $toG))->get()
+            ->map(fn ($c) => ['kind' => 'charge', 'date' => $c->date, 'jdate' => $c->jdate,
+                'title' => 'شارژ تنخواه' . ($c->payment_reference ? ' — ' . $c->payment_reference : ''),
+                'invoice_no' => null, 'amount' => (int) $c->amount, 'status' => 'approved']);
+        $expenses = $fund->expenses()->where('review_status', '!=', 'rejected')
+            ->when($fromG, fn ($q) => $q->where('date', '>=', $fromG))
+            ->when($toG, fn ($q) => $q->where('date', '<=', $toG))->get()
+            ->map(fn ($e) => ['kind' => 'expense', 'date' => $e->date, 'jdate' => $e->jdate,
+                'title' => $e->title . ($e->vendor ? ' — ' . $e->vendor : ''),
+                'invoice_no' => $e->invoice_no, 'amount' => (int) $e->amount, 'status' => $e->review_status]);
+
+        $rows = $charges->concat($expenses)->sortBy('date')->values();
+
+        return view('pettycash.print', [
+            'fund' => $fund->load('holder'),
+            'rows' => $rows,
+            'totalCharges' => (int) $charges->sum('amount'),
+            'totalExpenses' => (int) $expenses->sum('amount'),
+            'fromJ' => $from ?: ($rows->first()['jdate'] ?? '—'),
+            'toJ' => $to ?: \Morilog\Jalali\Jalalian::now()->format('Y/m/d'),
+        ]);
+    }
 }

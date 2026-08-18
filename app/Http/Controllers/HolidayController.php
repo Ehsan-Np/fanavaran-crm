@@ -103,4 +103,16 @@ class HolidayController extends Controller
         $holiday->delete();
         return back()->with('ok', 'حذف شد.');
     }
+
+    /** بازسازی تعطیلات سال از «تقویم رسمی مصوب» (جدول دقیق داخل سامانه) —
+     * جایگزین ردیف‌های محاسباتی/دریافتی؛ ثبت‌های دستی کاربر دست‌نخورده می‌مانند. */
+    public function rebuildOfficial(Request $r)
+    {
+        $year = (int) $r->input('year', \Morilog\Jalali\Jalalian::now()->getYear());
+        $n = \App\Services\IranHolidayService::seedOfficialYear($year);
+        if ($n === 0) {
+            return back()->with('err', "برای سال {$year} جدول تقویم رسمی دقیق در سامانه موجود نیست — از دریافت time.ir یا ثبت دستی استفاده کنید. (جدول رسمی فعلاً برای: " . implode('، ', array_keys(\App\Services\IranHolidayService::OFFICIAL)) . ")");
+        }
+        return back()->with('ok', "تعطیلات رسمی سال {$year} از تقویم مصوب کشور بازسازی شد — {$n} روز تعطیل دقیق ثبت گردید (ردیف‌های نادرست قبلی حذف شدند).");
+    }
 }

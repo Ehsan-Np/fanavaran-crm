@@ -147,7 +147,7 @@
         <a href="{{ route('payroll.settings') }}">💰 تنظیمات حقوق و دستمزد</a> ·
         <a href="{{ route('chat.settings') }}">🎛 تنظیمات آپلود چت</a> ·
         <a href="{{ route('letters.letterheads') }}">📄 سربرگ‌ها و مختصات چاپ</a> ·
-        <a href="{{ route('backups.index') }}">🗄 زمان‌بندی بک‌آپ</a> ·
+        <a href="{{ route('backups.index') }}">🗄️ زمان‌بندی بک‌آپ</a> ·
         <a href="{{ route('updates.index') }}">⬆ بروزرسانی سامانه</a> ·
         <a href="{{ route('users.index') }}">🔐 کاربران و نقش‌ها</a> ·
         <a href="{{ route('requests.flows') }}">🔀 گردش‌های تایید</a> ·

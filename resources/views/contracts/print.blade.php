@@ -18,7 +18,8 @@
 </style>
 </head>
 <body>
-<div class="toolbar"><button onclick="window.print()">🖨 چاپ</button> A4 | Scale=100%</div>
+<div class="toolbar"><button onclick="window.print()">🖨 چاپ</button>
+  <span style="font-size:12px;color:#475569"> — برای دریافت PDF: در پنجره چاپ، مقصد را «Save as PDF / ذخیره به‌عنوان PDF» انتخاب کنید</span> A4 | Scale=100%</div>
 {!! $contract->is_html ? $contract->body : nl2br(e($contract->body)) !!}
 
 @if($contract->arbitrator_name)

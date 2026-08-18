@@ -13,7 +13,7 @@
   <div>
     @if($isHolder || $isFinance)
     <div class="card">
-      <div class="card-h">💸 ثبت هزینه جدید (تنخواه‌دار)</div>
+      <div class="card-h">💸 ثبت هزینه جدید (تنخواه‌دار) <a class="btn btn-sm btn-gold" href="{{ route('pettycash.print', $fund) }}" target="_blank">🖨 چاپ صورت وضعیت</a></div>
       <div class="card-b">
         <form method="POST" action="{{ route('pettycash.expenses.store', $fund) }}" enctype="multipart/form-data">
           @csrf

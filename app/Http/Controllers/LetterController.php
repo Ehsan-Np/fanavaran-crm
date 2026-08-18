@@ -87,6 +87,26 @@ class LetterController extends Controller
         return back()->with('ok', 'امضای دیجیتال ثبت شد.');
     }
 
+    /** ویرایش امضای دیجیتال: عنوان/شخص/وضعیت + تعویض تصویر (اختیاری) */
+    public function updateSignature(Request $r, Signature $signature)
+    {
+        $r->validate([
+            'personnel_id' => 'required|exists:personnel,id',
+            'title' => 'required|string|max:100',
+            'image' => 'nullable|image|max:2048',
+        ]);
+        $data = [
+            'personnel_id' => $r->personnel_id,
+            'title' => $r->title,
+            'active' => $r->boolean('active', true),
+        ];
+        if ($r->hasFile('image')) {
+            $data['image_path'] = $r->file('image')->store('signatures', 'public');
+        }
+        $signature->update($data);
+        return back()->with('ok', 'امضای دیجیتال ویرایش شد' . ($r->hasFile('image') ? ' — تصویر جدید جایگزین گردید.' : '.'));
+    }
+
     public function destroySignature(Signature $signature)
     {
         $signature->delete();

@@ -37,7 +37,7 @@
           @endif
 
           @if($msg->is_deleted)
-            <em style="opacity:.6;font-size:12px">🗑 این پیام حذف شده است</em>
+            <em style="opacity:.6;font-size:12px">🗑️ این پیام حذف شده است</em>
           @else
             {{-- تاریخچه ویرایش: متن‌های قبلی خط‌خورده --}}
             @foreach($msg->revisions as $rev)
@@ -114,6 +114,7 @@
         <button type="button" class="btn btn-outline" onclick="toggleEmoji()" title="ایموجی" style="padding:8px 12px">😊</button>
         <textarea name="body" id="msgBody" rows="2" placeholder="پیام خود را بنویسید..." style="flex:1"></textarea>
         <label class="btn btn-outline" style="cursor:pointer;margin:0;padding:8px 12px" title="پیوست: عکس، ویدیو، صوت، فایل">📎<input type="file" name="attachment" id="attachInput" style="display:none" onchange="showAttach(this)"></label>
+        <button type="button" class="btn btn-outline" id="voiceCancelBtn" onclick="cancelVoice()" title="لغو ضبط" style="padding:8px 10px;display:none;color:var(--red)">✕</button>
         <button type="button" class="btn btn-outline" id="voiceBtn" onclick="toggleVoice()" title="پیام صوتی" style="padding:8px 12px">🎙</button>
         <button class="btn btn-gold">ارسال</button>
       </form>
@@ -182,7 +183,7 @@
     @if($iManage)
     <form method="POST" action="{{ route('chat.destroy', $room) }}" onsubmit="return confirm('بایگانی گفتگو؟ پیام‌ها حفظ می‌شوند.')">
       @csrf @method('DELETE')<input type="hidden" name="as" value="{{ $me->id }}">
-      <button class="btn btn-danger" style="width:100%">🗄 بایگانی گفتگو</button>
+      <button class="btn btn-danger" style="width:100%">🗄️ بایگانی گفتگو</button>
     </form>
     @endif
   </div>
@@ -245,58 +246,123 @@ function clearAttach() {
   document.getElementById('attachPreview').style.display = 'none';
 }
 
-/* ─── ضبط پیام صوتی با خروجی MP3 واقعی (lamejs — بدون CDN خارجی) ───
- * صدا با Web Audio API خام (PCM) گرفته و با انکودر MP3 محلی فشرده می‌شود.
- * نیازمند HTTPS (یا localhost) برای دسترسی میکروفن. */
-let audioCtx = null, micStream = null, micSource = null, micProcessor = null;
-let pcmChunks = [], recording = false, recStart = 0, recTimer = null;
+/* ─── ضبط پیام صوتی به سبک تلگرام ───
+ * ۱) MediaRecorder (استاندارد مدرن — خروجی webm/ogg/mp4 بسته به مرورگر)
+ * ۲) fallback: Web Audio + انکود MP3 محلی (lamejs) برای مرورگرهای قدیمی
+ * رفتار تلگرامی: با توقف ضبط، ویس «بلافاصله خودکار ارسال» می‌شود؛
+ * دکمه لغو ✕ حین ضبط برای انصراف. نیازمند HTTPS یا localhost. */
+let mediaRec = null, mediaChunks = [], micStream = null;
+let audioCtx = null, micSource = null, micProcessor = null, pcmChunks = [];
+let recording = false, recCancelled = false, recStart = 0, recTimer = null, useFallback = false;
+
+function recUI(on) {
+  const btn = document.getElementById('voiceBtn');
+  const cancel = document.getElementById('voiceCancelBtn');
+  if (on) {
+    btn.textContent = '⏺ 0:00';
+    btn.style.background = '#fecaca'; btn.style.borderColor = '#dc2626'; btn.style.color = '#991b1b';
+    btn.title = 'پایان ضبط و ارسال';
+    cancel.style.display = '';
+    recTimer = setInterval(() => {
+      const t = Math.floor((Date.now() - recStart) / 1000);
+      btn.textContent = '⏺ ' + Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+    }, 500);
+  } else {
+    clearInterval(recTimer);
+    btn.textContent = '🎙'; btn.style.background = ''; btn.style.borderColor = ''; btn.style.color = '';
+    btn.title = 'پیام صوتی'; btn.disabled = false;
+    cancel.style.display = 'none';
+  }
+}
 
 async function toggleVoice() {
-  const btn = document.getElementById('voiceBtn');
   if (!recording) {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      alert('مرورگر شما از ضبط صدا پشتیبانی نمی‌کند یا صفحه روی HTTPS نیست.\nراهکار: سامانه را با https باز کنید (روی هاست، SSL رایگان فعال کنید).');
+      return;
+    }
     try {
-      micStream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+    } catch (e) {
+      alert('دسترسی به میکروفن رد شد: ' + e.message + '\n(از آیکون قفل کنار آدرس، مجوز میکروفن را بدهید)');
+      return;
+    }
+    recording = true; recCancelled = false; recStart = Date.now();
+
+    // مسیر ۱: MediaRecorder استاندارد
+    useFallback = typeof MediaRecorder === 'undefined';
+    if (!useFallback) {
+      const mimes = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/webm', 'audio/mp4', ''];
+      const mime = mimes.find(m => m === '' || MediaRecorder.isTypeSupported(m)) ?? '';
+      try {
+        mediaRec = mime ? new MediaRecorder(micStream, { mimeType: mime, audioBitsPerSecond: 64000 })
+                        : new MediaRecorder(micStream);
+        mediaChunks = [];
+        mediaRec.ondataavailable = e => { if (e.data.size) mediaChunks.push(e.data); };
+        mediaRec.onstop = () => finishVoice();
+        mediaRec.start(250);
+      } catch (e) { useFallback = true; }
+    }
+    // مسیر ۲: fallback — PCM خام + انکود MP3 با lamejs
+    if (useFallback) {
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       micSource = audioCtx.createMediaStreamSource(micStream);
       micProcessor = audioCtx.createScriptProcessor(4096, 1, 1);
       pcmChunks = [];
-      micProcessor.onaudioprocess = e => {
-        if (recording) pcmChunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
-      };
+      micProcessor.onaudioprocess = e => { if (recording) pcmChunks.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
       micSource.connect(micProcessor);
       micProcessor.connect(audioCtx.destination);
-      recording = true;
-      recStart = Date.now();
-      btn.textContent = '⏹ 0:00'; btn.style.background = '#fecaca';
-      recTimer = setInterval(() => {
-        const s = Math.floor((Date.now() - recStart) / 1000);
-        btn.textContent = '⏹ ' + Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
-      }, 500);
-    } catch (e) { alert('دسترسی به میکروفن ممکن نیست (نیازمند HTTPS): ' + e.message); }
+    }
+    recUI(true);
   } else {
-    recording = false;
-    clearInterval(recTimer);
-    btn.textContent = '⏳'; btn.disabled = true;
-    micProcessor.disconnect(); micSource.disconnect();
-    micStream.getTracks().forEach(t => t.stop());
-    const sampleRate = audioCtx.sampleRate;
-    audioCtx.close();
-    // انکود MP3 در پس‌زمینه کوتاه
-    setTimeout(() => {
-      try {
-        const mp3Blob = encodeMp3(pcmChunks, sampleRate);
-        const file = new File([mp3Blob], 'voice-' + Date.now() + '.mp3', { type: 'audio/mpeg' });
-        const dt = new DataTransfer();
-        dt.items.add(file);
-        document.getElementById('attachInput').files = dt.files;
-        showAttach(document.getElementById('attachInput'));
-      } catch (e) { alert('خطای تبدیل MP3: ' + e.message); }
-      btn.textContent = '🎙'; btn.style.background = ''; btn.disabled = false;
-    }, 60);
+    stopVoice(false);
   }
 }
 
-/* تبدیل PCM Float32 به MP3 با lamejs (mono 64kbps — کیفیت مناسب ویس) */
+function cancelVoice() { stopVoice(true); }
+
+function stopVoice(cancelled) {
+  recording = false; recCancelled = cancelled;
+  document.getElementById('voiceBtn').disabled = true;
+  if (!useFallback && mediaRec && mediaRec.state !== 'inactive') {
+    mediaRec.stop(); // → onstop → finishVoice
+  } else {
+    finishVoice();
+  }
+}
+
+function finishVoice() {
+  try { micStream?.getTracks().forEach(t => t.stop()); } catch (e) {}
+  let blob = null, ext = 'webm';
+  if (!recCancelled) {
+    if (!useFallback && mediaChunks.length) {
+      const mime = mediaRec?.mimeType || 'audio/webm';
+      blob = new Blob(mediaChunks, { type: mime });
+      ext = mime.includes('ogg') ? 'ogg' : (mime.includes('mp4') ? 'm4a' : 'webm');
+    } else if (useFallback && pcmChunks.length) {
+      const sr = audioCtx?.sampleRate || 44100;
+      try { blob = encodeMp3(pcmChunks, sr); ext = 'mp3'; } catch (e) { alert('خطای تبدیل MP3: ' + e.message); }
+    }
+  }
+  if (useFallback) {
+    try { micProcessor?.disconnect(); micSource?.disconnect(); audioCtx?.close(); } catch (e) {}
+  }
+  mediaRec = null; mediaChunks = []; pcmChunks = [];
+  recUI(false);
+
+  if (recCancelled || !blob || blob.size < 500) return; // لغو یا ضبط خیلی کوتاه
+
+  // رفتار تلگرامی: ارسال خودکار بلافاصله
+  const file = new File([blob], 'voice-' + Date.now() + '.' + ext, { type: blob.type });
+  const dt = new DataTransfer();
+  dt.items.add(file);
+  const input = document.getElementById('attachInput');
+  input.files = dt.files;
+  showAttach(input);
+  document.getElementById('chatForm').submit();
+}
+
+/* تبدیل PCM Float32 به MP3 با lamejs (mono 64kbps) — fallback مرورگرهای قدیمی */
 function encodeMp3(chunks, sampleRate) {
   const total = chunks.reduce((n, c) => n + c.length, 0);
   const pcm = new Int16Array(total);

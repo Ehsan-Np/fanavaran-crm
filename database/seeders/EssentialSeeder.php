@@ -152,5 +152,16 @@ class EssentialSeeder extends Seeder
 
         /* ---------- فرم‌های استخدام پیش‌فرض (۱۱ موقعیت شغلی) ---------- */
         (new JobPositionSeeder())->run();
+
+        /* ---------- بانک پایه شناسه کالا/خدمت (تا ۱۴۰۵/۰۵/۲۵) ----------
+         * برای جستجوی شناسه ۱۳ رقمی در فاکتور/مودیان — دکمه بروزرسانی در حالت
+         * واقعی فهرست کامل را از stuffid.tax.gov.ir می‌گیرد. */
+        $ref = new \ReflectionClass(\App\Http\Controllers\StuffIdController::class);
+        $base = $ref->getConstant('BASE_SET');
+        foreach ($base as $code => [$title, $vat, $unit]) {
+            \App\Models\StuffId::updateOrCreate(['code' => $code], [
+                'title' => $title, 'vat_rate' => $vat, 'unit' => $unit, 'source' => 'import',
+            ]);
+        }
     }
 }

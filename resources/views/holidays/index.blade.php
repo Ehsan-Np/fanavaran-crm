@@ -38,6 +38,12 @@
           <button class="btn btn-primary">ثبت</button>
         </div>
       </form>
+      <form method="POST" action="{{ route('holidays.rebuild-official') }}" style="margin-top:12px" onsubmit="return confirm('تعطیلات سال {{ $year }} از تقویم رسمی مصوب بازسازی شود؟ ردیف‌های محاسباتی/نادرست قبلی این سال حذف و تاریخ‌های دقیق جایگزین می‌شوند (ثبت‌های دستی شما حفظ می‌شوند).')">
+        @csrf
+        <input type="hidden" name="year" value="{{ $year }}">
+        <button class="btn btn-gold" style="width:100%">📅 بازسازی دقیق تعطیلات {{ $year }} از تقویم رسمی</button>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px">تاریخ‌های مصوب کشور (منبع: تقویم رسمی) — دقیق‌تر از محاسبه قمری و time.ir</div>
+      </form>
       <div style="margin-top:14px;padding:10px;background:#f8fafc;border-radius:6px;font-size:12px;color:var(--muted)">
         این ماه <strong>{{ $daysInMonth }}</strong> روز دارد. جمعه‌ها به صورت خودکار در موتور حقوق به عنوان تعطیل هفتگی (جمعه‌کاری) محاسبه می‌شوند و نیازی به ثبت ندارند.
       </div>

@@ -211,6 +211,24 @@ class MoneyRequestController extends Controller
         return back()->with('ok', 'زنجیره تایید «' . ApprovalFlow::typeLabel($r->request_type) . '» با ' . count($r->steps) . ' مرحله ذخیره شد.');
     }
 
+    /* ═══ چاپ فرم درخواست وام/مساعده (A4 با گردش تایید) ═══ */
+    public function printMoney(\App\Models\MoneyRequest $moneyRequest)
+    {
+        $me = optional(auth()->user())->personnel;
+        $isManager = auth()->user()?->hasPermission('requests.approve') || auth()->user()?->hasPermission('requests.manage');
+        abort_unless($me && ($moneyRequest->personnel_id === $me->id || $isManager), 403);
+        return view('requests.print-money', ['req' => $moneyRequest->load('personnel.jobTitle', 'personnel.department', 'approvals.approver')]);
+    }
+
+    /* ═══ چاپ فرم درخواست مرخصی ═══ */
+    public function printLeave(\App\Models\LeaveRequest $leave)
+    {
+        $me = optional(auth()->user())->personnel;
+        $isManager = auth()->user()?->hasPermission('requests.approve') || auth()->user()?->hasPermission('requests.manage');
+        abort_unless($me && ($leave->personnel_id === $me->id || $isManager), 403);
+        return view('requests.print-leave', ['leave' => $leave->load('personnel.jobTitle', 'personnel.department', 'approvals.approver')]);
+    }
+
     private function jToC(?string $j)
     {
         if (!$j) return null;

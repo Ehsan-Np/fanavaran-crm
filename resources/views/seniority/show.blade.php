@@ -93,7 +93,7 @@
             <td style="white-space:nowrap">
               <button class="btn btn-sm btn-outline" style="padding:4px 8px" onclick="editRow({{ $h->id }}, {{ json_encode(array_merge([$h->jyear, $h->record_type, $h->branch_name, $h->workshop_code, $h->workshop_name], array_values($h->monthDays()), [$h->counted ? 1 : 0]), JSON_HEX_APOS|JSON_HEX_QUOT) }})">✏</button>
               <form method="POST" action="{{ route('seniority.row.destroy', $h) }}" style="display:inline" onsubmit="return confirm('حذف سطر سال {{ $h->jyear }}؟')">
-                @csrf @method('DELETE')<button class="btn btn-sm btn-danger" style="padding:4px 8px">🗑</button>
+                @csrf @method('DELETE')<button class="btn btn-sm btn-danger" style="padding:4px 8px">🗑️</button>
               </form>
             </td>
           </tr>

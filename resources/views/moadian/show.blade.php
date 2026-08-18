@@ -37,7 +37,7 @@
   @endif
   @if($canManage && $inv->status === 'draft')
   <form method="POST" action="{{ route('moadian.destroy', $inv) }}" style="display:inline" onsubmit="return confirm('پیش‌نویس حذف شود؟')">
-    @csrf @method('DELETE')<button class="btn btn-sm btn-outline" style="color:var(--red)">🗑 حذف پیش‌نویس</button>
+    @csrf @method('DELETE')<button class="btn btn-sm btn-outline" style="color:var(--red)">🗑️ حذف پیش‌نویس</button>
   </form>
   @endif
 </div>

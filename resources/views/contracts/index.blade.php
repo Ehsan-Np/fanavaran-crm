@@ -55,6 +55,7 @@
             </td>
             <td style="white-space:nowrap">
               <a class="btn btn-sm btn-gold" href="{{ route('contracts.show', $c) }}">✍️ ویرایشگر</a>
+              <a class="btn btn-sm btn-primary" href="{{ route('contracts.print', $c) }}" target="_blank" title="نسخه چاپی / ذخیره PDF">🖨 چاپ / PDF</a>
               <form method="POST" action="{{ route('contracts.physical-sign', $c) }}" enctype="multipart/form-data" style="display:inline" onsubmit="return confirm('{{ $c->physical_signed ? 'برداشتن علامت امضای فیزیکی قرارداد؟' : 'تایید می‌کنید پرسنل نسخه چاپی قرارداد را امضا کرده است؟' }}')">
                 @csrf
                 @unless($c->physical_signed)<input type="file" name="signed_scan" accept=".pdf,.jpg,.jpeg,.png" style="width:140px;font-size:10px" title="اسکن نسخه امضاشده">@endunless

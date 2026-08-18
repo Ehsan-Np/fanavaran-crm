@@ -8,7 +8,9 @@
   @page { size:A4 portrait; margin:0; }
   body { background:#e2e8f0; }
   .sheet { width:210mm; min-height:297mm; background:#fff; margin:8px auto; padding:12mm 13mm 10mm; position:relative; page-break-after:always; display:flex; flex-direction:column; }
-  .copy-tag { position:absolute; top:11mm; left:13mm; border:1.8px solid #1e3a5f; color:#1e3a5f; border-radius:7px; padding:3px 13px; font-size:12px; font-weight:800; background:#f0f6ff; }
+  .copy-bar { display:flex; justify-content:space-between; align-items:center; margin-bottom:3mm; }
+  .copy-tag { border:1.8px solid #1e3a5f; color:#1e3a5f; border-radius:7px; padding:2px 12px; font-size:11.5px; font-weight:800; background:#f0f6ff; }
+  .copy-note { font-size:9.5px; color:#94a3b8; }
 
   /* ── سربرگ ── */
   .head { display:flex; justify-content:space-between; align-items:center; border-bottom:3px double #1e3a5f; padding-bottom:4mm; }
@@ -51,7 +53,11 @@
 
 @foreach($copies as $key => $label)
 <div class="sheet">
-  <span class="copy-tag">نسخه مخصوص {{ $label }}</span>
+  {{-- نوار نسخه — جدا از سربرگ تا با تاریخ/شماره تداخل نکند --}}
+  <div class="copy-bar">
+    <span class="copy-tag">نسخه مخصوص {{ $label }}</span>
+    <span class="copy-note">{{ \App\Services\Branding::get('company_name') }}</span>
+  </div>
 
   {{-- ═══ سربرگ با لوگو ═══ --}}
   <div class="head">

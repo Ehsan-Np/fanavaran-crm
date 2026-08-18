@@ -75,6 +75,7 @@
                   <div>{{ $ap->step_order }}. {{ $ap->step_title }}: <span style="color:{{ $ap->action=='approved'?'var(--green)':'var(--red)' }}">{{ $ap->action=='approved'?'تایید':'رد' }}</span> — {{ $ap->approver->full_name ?? '' }}</div>
                 @endforeach
                 @if($req->status === 'paid')<div style="color:var(--green)">💰 واریز: {{ $req->paid_jdate }} — {{ number_format((float)$req->paid_amount) }} ریال @if($req->receipt_path)| <a href="{{ \App\Services\Media::url($req->receipt_path) }}" target="_blank">رسید</a>@endif</div>@endif
+                <a class="btn btn-sm btn-outline" href="{{ route('requests.money.print', $req) }}" target="_blank" style="margin-top:4px">🖨 چاپ فرم درخواست</a>
               </div>
             @else — @endif
           </td>
