@@ -37,12 +37,23 @@ class ChatController extends Controller
         return $p;
     }
 
-    /** آیا این شخص مدیر گروه یا مدیر سامانه است؟ */
+    /** (v5.14) مدیریت گفتگو فقط توسط «شخص ایجادکننده» یا مدیر سامانه —
+     * نقش admin عضویت دیگر کافی نیست (درخواست صریح کارفرما) */
     private function canManageRoom(Request $r, ChatRoom $room, Personnel $me): bool
     {
         if ($r->user()?->hasPermission('*')) return true;
+        // سازنده گفتگو: created_by یا نقش owner
+        if ((int) $room->created_by === (int) $me->id) return true;
         $member = $room->members()->where('personnel_id', $me->id)->first();
-        return $member && in_array($member->role, ['owner', 'admin']);
+        return $member && $member->role === 'owner';
+    }
+
+    /** (v5.14) آیا کاربر مجاز به «ساخت گروه جدید» است؟ فقط مدیران (نه پرسنل عادی) */
+    private function canCreateGroup(Request $r): bool
+    {
+        $u = $r->user();
+        return $u && ($u->hasPermission('*') || $u->hasPermission('chat.manage')
+            || $u->hasPermission('personnel.manage') || $u->hasPermission('users.manage'));
     }
 
     public function index(Request $r)
@@ -53,6 +64,7 @@ class ChatController extends Controller
             ->where('active', 1)->latest('updated_at')->get();
 
         return view('chat.index', [
+            'canCreateGroup' => $this->canCreateGroup($r),
             'me' => $me,
             'rooms' => $rooms,
             'allPersonnel' => Personnel::where('status', 'active')->orderByRaw('CAST(code AS INTEGER) ASC')->get(),
@@ -80,6 +92,7 @@ class ChatController extends Controller
     public function storeGroup(Request $r)
     {
         $me = $this->viewer($r);
+        abort_unless($this->canCreateGroup($r), 403, 'فقط مدیران می‌توانند گروه گفتگو بسازند.');
         $r->validate(['name' => 'required|string|max:150', 'member_ids' => 'required|array|min:1']);
         $room = ChatRoom::create([
             'type' => 'group', 'name' => $r->name,

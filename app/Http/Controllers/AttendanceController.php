@@ -62,7 +62,7 @@ class AttendanceController extends Controller
         $start = (new Jalalian($year, $month, 1))->toCarbon();
         $end = (new Jalalian($year, $month, $daysInMonth))->toCarbon()->endOfDay();
 
-        $records = AttendanceRecord::where('personnel_id', $person->id)
+        $records = AttendanceRecord::with('sessions')->where('personnel_id', $person->id)
             ->whereBetween('date', [$start, $end])->get()
             ->keyBy(fn ($rec) => (int) explode('/', $rec->jdate)[2]);
 
@@ -117,18 +117,66 @@ class AttendanceController extends Controller
 
         $existing = AttendanceRecord::where('personnel_id', $p->id)->whereDate('date', $date)->first();
         $original = $existing?->getOriginal();
+
+        /* ═══ (v5.14) بازه‌های چندگانه ورود/خروج (مرخصی ساعتی وسط شیفت) ═══
+         * sessions[] = [{in, out, gap_reason}, ...] — اگر چند بازه ارسال شود:
+         *  - check_in = اولین ورود، check_out = آخرین خروج
+         *  - جمع دقایق «فاصله‌های با علت مرخصی ساعتی» → hourly_leave_minutes خودکار
+         *  - کارکرد واقعی = جمع بازه‌ها (موتور از hourly_leave کسر می‌کند) */
+        $sessions = collect((array) $r->input('sessions', []))
+            ->map(fn ($s) => [
+                'in' => AttendanceImportService::normalizeTime($s['in'] ?? ''),
+                'out' => AttendanceImportService::normalizeTime($s['out'] ?? ''),
+                'gap_reason' => in_array($s['gap_reason'] ?? '', ['hourly_leave', 'mission', 'break', 'other']) ? $s['gap_reason'] : null,
+            ])
+            ->filter(fn ($s) => $s['in'] || $s['out'])
+            ->values();
+
+        $checkIn = AttendanceImportService::normalizeTime($r->check_in);
+        $checkOut = AttendanceImportService::normalizeTime($r->check_out);
+        $hourlyLeave = (int) $r->input('hourly_leave_minutes', 0);
+
+        if ($sessions->count() >= 2) {
+            // چند بازه: اولین ورود و آخرین خروج + محاسبه خودکار مرخصی ساعتی از گپ‌ها
+            $checkIn = $sessions->first()['in'] ?: $checkIn;
+            $checkOut = $sessions->last()['out'] ?: $checkOut;
+            $gapLeave = 0;
+            for ($i = 0; $i < $sessions->count() - 1; $i++) {
+                $outT = $sessions[$i]['out']; $inNext = $sessions[$i + 1]['in'];
+                if ($outT && $inNext && ($sessions[$i]['gap_reason'] ?? '') === 'hourly_leave') {
+                    $gapLeave += max(0, (strtotime($inNext) - strtotime($outT)) / 60);
+                }
+            }
+            if ($gapLeave > 0) $hourlyLeave = (int) round($gapLeave);
+        } elseif ($sessions->count() === 1) {
+            $checkIn = $sessions[0]['in'] ?: $checkIn;
+            $checkOut = $sessions[0]['out'] ?: $checkOut;
+        }
+
         $rec = ShiftEngine::upsertAttendance($p, $date, [
             'day_type' => $r->day_type,
-            'check_in' => AttendanceImportService::normalizeTime($r->check_in),
-            'check_out' => AttendanceImportService::normalizeTime($r->check_out),
+            'check_in' => $checkIn,
+            'check_out' => $checkOut,
             'check_out_next_day' => $r->boolean('check_out_next_day'),
-            'hourly_leave_minutes' => (int)$r->input('hourly_leave_minutes', 0),
+            'hourly_leave_minutes' => $hourlyLeave,
             'note' => $r->note,
             'source' => 'manual',
         ]);
+
+        // ذخیره بازه‌ها (جایگزینی کامل — idempotent)
+        \App\Models\AttendanceSession::where('attendance_record_id', $rec->id)->delete();
+        foreach ($sessions as $i => $s) {
+            \App\Models\AttendanceSession::create([
+                'attendance_record_id' => $rec->id, 'seq' => $i + 1,
+                'in_time' => $s['in'] ?: null, 'out_time' => $s['out'] ?: null,
+                'gap_reason' => $i < $sessions->count() - 1 ? $s['gap_reason'] : null,
+            ]);
+        }
+
         if ($original) \App\Services\AuditLogger::updated($rec, $original);
         else \App\Services\AuditLogger::created($rec);
-        return back()->with('ok', $original ? 'رکورد حضور ویرایش شد — تغییرات در تاریخچه ثبت گردید.' : 'رکورد حضور ثبت شد.');
+        return back()->with('ok', ($original ? 'رکورد حضور ویرایش شد' : 'رکورد حضور ثبت شد')
+            . ($sessions->count() >= 2 ? ' — ' . $sessions->count() . ' بازه ورود/خروج و ' . $hourlyLeave . ' دقیقه مرخصی ساعتی خودکار محاسبه شد.' : '.'));
     }
 
     public function destroy(AttendanceRecord $record)

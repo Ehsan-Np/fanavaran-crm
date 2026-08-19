@@ -52,7 +52,8 @@
                 @elseif($msg->attachment_type === 'video')
                   <video src="{{ \App\Services\Media::url($msg->attachment_path) }}" controls style="max-width:250px;border-radius:8px"></video>
                 @elseif($msg->attachment_type === 'audio')
-                  <audio src="{{ \App\Services\Media::url($msg->attachment_path) }}" controls style="max-width:230px;height:36px"></audio>
+                  <audio src="{{ \App\Services\Media::url($msg->attachment_path) }}" controls preload="metadata" style="width:230px;max-width:62vw;height:38px"></audio>
+                  <div style="font-size:9.5px;opacity:.6">🎙 پیام صوتی{{ $msg->attachment_size_kb ? ' — ' . ($msg->attachment_size_kb < 1024 ? $msg->attachment_size_kb . 'KB' : round($msg->attachment_size_kb/1024, 1) . 'MB') : '' }}</div>
                   <div style="font-size:10px;opacity:.7">🎵 {{ $msg->attachment_name }}</div>
                 @else
                   <a href="{{ \App\Services\Media::url($msg->attachment_path) }}" target="_blank" style="color:{{ $mine ? '#ffd97a' : 'var(--navy)' }}">📎 {{ $msg->attachment_name }}</a>
@@ -114,8 +115,11 @@
         <button type="button" class="btn btn-outline" onclick="toggleEmoji()" title="ایموجی" style="padding:8px 12px">😊</button>
         <textarea name="body" id="msgBody" rows="2" placeholder="پیام خود را بنویسید..." style="flex:1"></textarea>
         <label class="btn btn-outline" style="cursor:pointer;margin:0;padding:8px 12px" title="پیوست: عکس، ویدیو، صوت، فایل">📎<input type="file" name="attachment" id="attachInput" style="display:none" onchange="showAttach(this)"></label>
+        @php $chatS = \App\Models\ChatSetting::get(); @endphp
+        @if($chatS->voice_enabled)
         <button type="button" class="btn btn-outline" id="voiceCancelBtn" onclick="cancelVoice()" title="لغو ضبط" style="padding:8px 10px;display:none;color:var(--red)">✕</button>
-        <button type="button" class="btn btn-outline" id="voiceBtn" onclick="toggleVoice()" title="پیام صوتی" style="padding:8px 12px">🎙</button>
+        <button type="button" class="btn btn-outline" id="voiceBtn" onclick="toggleVoice()" title="پیام صوتی" style="padding:8px 12px;min-width:44px">🎙</button>
+        @endif
         <button class="btn btn-gold">ارسال</button>
       </form>
     </div>
@@ -292,10 +296,13 @@ async function toggleVoice() {
     // مسیر ۱: MediaRecorder استاندارد
     useFallback = typeof MediaRecorder === 'undefined';
     if (!useFallback) {
-      const mimes = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/webm', 'audio/mp4', ''];
+      /* (v5.14) فرمت بهینه: Opus 32kbps — کمترین حجم با کیفیت عالی گفتار
+         (~240KB بر دقیقه؛ نصف قبلی). ترتیب: ogg/opus (فایرفاکس/کروم)،
+         webm/opus (کروم/اج/اندروید)، mp4/aac (سافاری iOS). */
+      const mimes = ['audio/ogg;codecs=opus', 'audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', ''];
       const mime = mimes.find(m => m === '' || MediaRecorder.isTypeSupported(m)) ?? '';
       try {
-        mediaRec = mime ? new MediaRecorder(micStream, { mimeType: mime, audioBitsPerSecond: 64000 })
+        mediaRec = mime ? new MediaRecorder(micStream, { mimeType: mime, audioBitsPerSecond: 32000 })
                         : new MediaRecorder(micStream);
         mediaChunks = [];
         mediaRec.ondataavailable = e => { if (e.data.size) mediaChunks.push(e.data); };
@@ -373,7 +380,7 @@ function encodeMp3(chunks, sampleRate) {
       pcm[off++] = v < 0 ? v * 0x8000 : v * 0x7FFF;
     }
   }
-  const enc = new lamejs.Mp3Encoder(1, sampleRate, 64);
+  const enc = new lamejs.Mp3Encoder(1, sampleRate, 32); // 32kbps mono — کم‌حجم با کیفیت گفتار عالی
   const out = [];
   const block = 1152;
   for (let i = 0; i < pcm.length; i += block) {

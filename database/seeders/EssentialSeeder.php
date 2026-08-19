@@ -35,8 +35,8 @@ class EssentialSeeder extends Seeder
             ['key' => 'finance', 'name' => 'مسئول حسابداری', 'permissions' => ['*']],
             ['key' => 'hr', 'name' => 'منابع انسانی', 'permissions' => ['personnel.*', 'attendance.*', 'payroll.*', 'requests.*', 'contracts.*', 'letters.*', 'correspondence.own', 'chat.*', 'missions.*', 'tasks.*', 'gps.checkin', 'notifications.send']],
             ['key' => 'supervisor', 'name' => 'سرپرست', 'permissions' => ['requests.own', 'requests.approve', 'attendance.view', 'tasks.*', 'chat.*', 'machines.*', 'warehouse.*', 'gps.checkin', 'correspondence.own']],
-            ['key' => 'staff', 'name' => 'پرسنل', 'permissions' => ['requests.own', 'chat.*', 'gps.checkin', 'tasks.own', 'contracts.own', 'correspondence.own']],
-            ['key' => 'pettycash', 'name' => 'تنخواه‌دار', 'permissions' => ['pettycash.own', 'chat.*', 'requests.own', 'gps.checkin', 'tasks.own', 'contracts.own', 'correspondence.own']],
+            ['key' => 'staff', 'name' => 'پرسنل', 'permissions' => ['requests.own', 'chat.own', 'gps.checkin', 'tasks.own', 'contracts.own', 'correspondence.own']],
+            ['key' => 'pettycash', 'name' => 'تنخواه‌دار', 'permissions' => ['pettycash.own', 'chat.own', 'requests.own', 'gps.checkin', 'tasks.own', 'contracts.own', 'correspondence.own']],
         ];
         foreach ($roles as $r) {
             Role::updateOrCreate(['key' => $r['key']], ['name' => $r['name'], 'permissions' => $r['permissions']]);

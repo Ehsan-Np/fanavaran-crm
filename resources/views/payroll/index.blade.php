@@ -108,9 +108,24 @@
       <label style="display:flex;gap:4px;align-items:center;margin:0;font-weight:400;font-size:12px"><input type="checkbox" onclick="document.querySelectorAll('.slipSel').forEach(x => x.checked = this.checked)" style="width:16px;height:16px"> انتخاب همه</label>
     </div>
   </form>
+  @if(auth()->user()->hasPermission('payroll.manage') && $slips->count())
+  <div class="card-b" style="border-top:1px dashed var(--border);display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <form method="POST" action="{{ route('payroll.bulk-finalize') }}" style="display:inline" onsubmit="return confirm('همه فیش‌های پیش‌نویس {{ \App\Models\Payslip::monthName($month) }} {{ $year }} نهایی شوند؟ (لازمه صدور نامه بانکی و لیست بیمه)')">
+      @csrf
+      <input type="hidden" name="year" value="{{ $year }}"><input type="hidden" name="month" value="{{ $month }}">
+      <button class="btn btn-sm btn-gold">✔✔ نهایی‌سازی گروهی همه فیش‌های این ماه ({{ $slips->where('status','draft')->count() }} پیش‌نویس)</button>
+    </form>
+    <form method="POST" action="{{ route('payroll.bulk-unfinalize') }}" style="display:inline" onsubmit="return confirm('همه فیش‌های نهایی این ماه به پیش‌نویس برگردند؟')">
+      @csrf
+      <input type="hidden" name="year" value="{{ $year }}"><input type="hidden" name="month" value="{{ $month }}">
+      <button class="btn btn-sm btn-outline">↩ بازگشت گروهی به پیش‌نویس</button>
+    </form>
+    <span style="font-size:11.5px;color:var(--muted)">فیش نهایی‌شده در «نامه بانکی واریز حقوق»، «لیست بیمه» و «سند حسابداری» استفاده می‌شود.</span>
+  </div>
+  @endif
   <div class="card-b" style="padding:0;overflow-x:auto">
     <table>
-      <tr><th style="width:34px"></th><th>کد</th><th>نام</th><th>کارکرد</th><th>دستمزد ماهیانه</th><th>اضافه‌کار</th><th>شب‌کاری</th><th>نوبت‌کاری</th><th>جمع مزایا</th><th>بیمه</th><th>جمع کسورات</th><th>خالص پرداختی</th><th>امضای فیزیکی</th><th>مودیان</th><th></th></tr>
+      <tr><th style="width:34px"></th><th>کد</th><th>نام</th><th>کارکرد</th><th>دستمزد ماهیانه</th><th>اضافه‌کار</th><th>شب‌کاری</th><th>نوبت‌کاری</th><th>جمع مزایا</th><th>بیمه</th><th>جمع کسورات</th><th>خالص پرداختی</th><th>امضای فیزیکی</th><th>مودیان</th><th>وضعیت</th><th></th></tr>
       @forelse($slips->sortBy(fn ($x) => (int) $x->personnel->code)->values() as $s)
       <tr>
         <td><input type="checkbox" name="ids[]" value="{{ $s->personnel_id }}" class="slipSel" form="bonusForm" style="width:18px;height:18px"></td>
@@ -142,13 +157,69 @@
           </form>
           @endif
         </td>
+        <td style="white-space:nowrap">
+          @php $stLabels = ['draft' => ['پیش‌نویس', 'b-gray'], 'final' => ['نهایی', 'b-blue'], 'paid' => ['پرداخت‌شده', 'b-green']]; @endphp
+          <span class="badge {{ $stLabels[$s->status][1] ?? 'b-gray' }}" style="font-size:10px">{{ $stLabels[$s->status][0] ?? $s->status }}</span>
+        </td>
         <td style="white-space:nowrap"><a class="btn btn-sm btn-outline" href="{{ route('payroll.show', $s) }}">فیش</a>
-          <a class="btn btn-sm btn-primary" href="{{ route('payroll.print', $s) }}" target="_blank">🖨</a></td>
+          <a class="btn btn-sm btn-primary" href="{{ route('payroll.print', $s) }}" target="_blank">🖨</a>
+          @if(auth()->user()->hasPermission('payroll.manage'))
+            @if($s->status === 'draft')
+            <form method="POST" action="{{ route('payroll.slip-status', $s) }}" style="display:inline">@csrf
+              <input type="hidden" name="status" value="final">
+              <button class="btn btn-sm btn-gold" title="نهایی‌سازی این فیش">✔ نهایی</button>
+            </form>
+            @elseif($s->status === 'final')
+            <form method="POST" action="{{ route('payroll.slip-status', $s) }}" style="display:inline">@csrf
+              <input type="hidden" name="status" value="draft">
+              <button class="btn btn-sm btn-outline" title="بازگشت به پیش‌نویس برای اصلاح">↩</button>
+            </form>
+            @endif
+            @if(auth()->user()->canDelete('payroll'))
+            <form method="POST" action="{{ route('payroll.slip-destroy', $s) }}" style="display:inline" onsubmit="return confirm('فیش {{ $s->personnel->full_name }} حذف شود؟ اقساط متصل آزاد می‌شوند.')">
+              @csrf @method('DELETE')<button class="btn btn-sm btn-danger" title="حذف فیش">🗑</button>
+            </form>
+            @endif
+          @endif
+        </td>
       </tr>
       @empty
-      <tr><td colspan="14" style="text-align:center;color:var(--muted);padding:26px">فیشی محاسبه نشده — دکمه «محاسبه حقوق» را بزنید</td></tr>
+      <tr><td colspan="15" style="text-align:center;color:var(--muted);padding:26px">فیشی محاسبه نشده — دکمه «محاسبه حقوق» را بزنید</td></tr>
       @endforelse
     </table>
   </div>
 </div>
+
+{{-- ═══ (v5.14) آرشیو آکاردئونی فیش‌های ماه‌های گذشته ═══ --}}
+@if(count($archiveMonths ?? []))
+<div class="card" style="margin-top:16px">
+  <div class="card-h">🗂 آرشیو فیش‌های حقوقی ({{ count($archiveMonths) }} ماه)</div>
+  <div class="card-b">
+    @foreach($archiveMonths as $am)
+    <details style="border:1px solid var(--border);border-radius:10px;margin-bottom:8px" @if($am->year == $year && $am->month == $month) open @endif>
+      <summary style="padding:11px 14px;cursor:pointer;font-weight:700;display:flex;gap:10px;align-items:center;flex-wrap:wrap;list-style:none">
+        <span>📅 {{ \App\Models\Payslip::monthName($am->month) }} {{ $am->year }}</span>
+        <span class="badge b-gray">{{ $am->n }} فیش</span>
+        @if($am->drafts)<span class="badge b-gray" style="background:#fef3c7;color:#92400e">{{ $am->drafts }} پیش‌نویس</span>@endif
+        @if($am->finals)<span class="badge b-blue">{{ $am->finals }} نهایی</span>@endif
+        @if($am->paids)<span class="badge b-green">{{ $am->paids }} پرداخت‌شده</span>@endif
+        <span style="margin-right:auto;font-size:12px;color:var(--muted)">جمع خالص: <strong class="money">{{ number_format($am->total_net) }}</strong> ریال</span>
+      </summary>
+      <div style="padding:0 14px 12px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="btn btn-sm btn-primary" href="{{ route('payroll.index', ['year' => $am->year, 'month' => $am->month]) }}">📂 باز کردن فیش‌های این ماه</a>
+          <a class="btn btn-sm btn-outline" href="{{ route('payroll.export', ['year' => $am->year, 'month' => $am->month]) }}">⬇ اکسل</a>
+          @if(auth()->user()->hasPermission('payroll.manage') && $am->drafts > 0)
+          <form method="POST" action="{{ route('payroll.bulk-finalize') }}" style="display:inline">@csrf
+            <input type="hidden" name="year" value="{{ $am->year }}"><input type="hidden" name="month" value="{{ $am->month }}">
+            <button class="btn btn-sm btn-gold">✔✔ نهایی‌سازی {{ $am->drafts }} پیش‌نویس</button>
+          </form>
+          @endif
+        </div>
+      </div>
+    </details>
+    @endforeach
+  </div>
+</div>
+@endif
 @endsection

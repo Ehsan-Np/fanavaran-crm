@@ -132,7 +132,64 @@ class PersonnelController extends Controller
     public function show(Personnel $person)
     {
         $person->load(['dependents', 'department', 'jobTitle', 'shiftAssignments.pattern', 'payslips']);
-        return view('personnel.show', ['person' => $person, 'patterns' => ShiftPattern::where('active', 1)->get()]);
+        return view('personnel.show', [
+            'person' => $person,
+            'patterns' => ShiftPattern::where('active', 1)->get(),
+            'dossier' => $this->buildDossier($person), // (v5.14) پرونده جامع ۳۶۰ درجه
+        ]);
+    }
+
+    /**
+     * (v5.14) پرونده جامع پرسنل — تجمیع همه اطلاعات مرتبط با فرد از سراسر سامانه:
+     * فیش‌ها، وام/مساعده، مرخصی‌ها، ماموریت‌ها، تنخواه، قراردادها، تسویه، گواهی‌ها،
+     * تسک‌ها، نامه‌های کارتابل، امضاها و ترددهای GPS — بدون نیاز به مراجعه به چند بخش.
+     */
+    private function buildDossier(Personnel $p): array
+    {
+        $d = [];
+        // فیش‌های حقوقی (۱۲ ماه اخیر)
+        $d['payslips'] = \App\Models\Payslip::where('personnel_id', $p->id)
+            ->orderByDesc('year')->orderByDesc('month')->limit(12)->get();
+        // وام و مساعده (دفتر بدهی + درخواست‌ها)
+        $d['debts'] = \App\Models\PersonnelDebt::where('personnel_id', $p->id)->orderByDesc('id')->get();
+        $d['money_requests'] = \App\Models\MoneyRequest::where('personnel_id', $p->id)->orderByDesc('id')->limit(15)->get();
+        // مرخصی‌ها
+        $d['leaves'] = \App\Models\LeaveRequest::where('personnel_id', $p->id)->orderByDesc('id')->limit(15)->get();
+        // ماموریت‌ها
+        $d['missions'] = \App\Models\Mission::where('personnel_id', $p->id)->orderByDesc('id')->limit(10)->get();
+        // تنخواه (اگر تنخواه‌دار است)
+        $d['petty_funds'] = \App\Models\PettyCashFund::where('holder_id', $p->id)->get();
+        $d['petty_expenses_month'] = $d['petty_funds']->isNotEmpty()
+            ? \App\Models\PettyCashExpense::whereIn('fund_id', $d['petty_funds']->pluck('id'))
+                ->where('jdate', 'like', \Morilog\Jalali\Jalalian::now()->format('Y/m') . '%')->count()
+            : 0;
+        // قراردادها و تسویه
+        $d['contracts'] = \App\Models\Contract::where('personnel_id', $p->id)->orderByDesc('id')->limit(5)->get();
+        $d['settlements'] = \App\Models\Settlement::where('personnel_id', $p->id)->orderByDesc('id')->get();
+        // گواهی اشتغال
+        $d['certificates'] = \App\Models\EmploymentCertificate::where('personnel_id', $p->id)->orderByDesc('id')->limit(5)->get();
+        // تسک‌ها
+        $d['tasks'] = \App\Models\Task::where('assigned_to', $p->id)->orderByDesc('id')->limit(10)->get();
+        // کارتابل نامه‌ها
+        $d['letters_sent'] = \App\Models\InternalLetter::where('from_personnel_id', $p->id)->whereNull('parent_id')->count();
+        $d['letters_received'] = \App\Models\InternalLetterRecipient::where('personnel_id', $p->id)->count();
+        // GPS ماه جاری
+        try {
+            $d['gps_month'] = \App\Models\GpsCheckin::where('personnel_id', $p->id)
+                ->where('jdate', 'like', \Morilog\Jalali\Jalalian::now()->format('Y/m') . '%')->count();
+        } catch (\Throwable) { $d['gps_month'] = 0; }
+        // کارت مرخصی سال جاری
+        try {
+            $d['leave_card'] = \App\Services\LeaveBalanceService::card($p, \Morilog\Jalali\Jalalian::now()->getYear());
+        } catch (\Throwable) { $d['leave_card'] = null; }
+        // خلاصه مالی
+        $d['totals'] = [
+            'debt_remaining' => (int) $d['debts']->sum('remaining'),
+            'last_net' => (int) ($d['payslips']->first()->net_pay ?? 0),
+            'ytd_net' => (int) \App\Models\Payslip::where('personnel_id', $p->id)
+                ->where('year', \Morilog\Jalali\Jalalian::now()->getYear())->sum('net_pay'),
+        ];
+        return $d;
     }
 
     public function edit(Personnel $person)

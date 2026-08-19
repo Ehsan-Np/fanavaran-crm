@@ -6,6 +6,8 @@ class AttendanceRecord extends Model {
     protected $guarded = [];
     protected $casts = ['date' => 'date', 'check_out_next_day' => 'boolean'];
     public function personnel() { return $this->belongsTo(Personnel::class); }
+    /** (v5.14) بازه‌های چندگانه ورود/خروج روز (مرخصی ساعتی وسط شیفت) */
+    public function sessions() { return $this->hasMany(AttendanceSession::class, 'attendance_record_id')->orderBy('seq'); }
 
     public static function dayTypeLabel(?string $t): string {
         return [

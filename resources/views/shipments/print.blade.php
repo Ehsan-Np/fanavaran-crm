@@ -38,12 +38,13 @@
   /* ── امضاها ── */
   .sign-row { display:flex; gap:3.5mm; margin-top:auto; padding-top:5mm; }
   .sign { flex:1; border:1px solid #94a3b8; border-radius:7px; height:24mm; padding:2mm 3mm; font-size:11px; font-weight:700; color:#334155; text-align:center; }
-  /* بارکد: بدون هیچ قاب و خط‌چین — فقط خود بارکد */
-  .qr-box { position:absolute; bottom:9mm; left:13mm; text-align:center; font-size:8.5px; color:#64748b; border:none; }
-  .qr-box img { width:20mm; height:20mm; border:none; }
+  /* بارکد: بدون هیچ قاب و خط‌چین — بالای صفحه کنار متن اعتبار */
+  .qr-box { text-align:center; font-size:8px; color:#64748b; border:none; flex-shrink:0; }
+  .qr-box img { width:19mm; height:19mm; border:none; display:block; margin:0 auto; }
 
-  .validity { border:1px solid #b45309; background:#fffbeb; color:#92400e; border-radius:6px;
-              padding:1.8mm 4mm; font-size:10.5px; font-weight:700; text-align:center; margin-top:2.5mm; line-height:1.9; }
+  .validity-row { display:flex; gap:3mm; align-items:center; margin-top:2.5mm; }
+  .validity { flex:1; border:1px solid #b45309; background:#fffbeb; color:#92400e; border-radius:6px;
+              padding:1.8mm 4mm; font-size:10.5px; font-weight:700; text-align:center; line-height:1.9; }
 
   .pub-status { max-width:210mm; margin:8px auto 0; padding:10px 16px; border-radius:10px; text-align:center; font-weight:800; font-size:14px; }
   .pub-valid { background:#e6f4ea; color:#276749; border:1px solid #86efac; }
@@ -91,10 +92,16 @@
 
   <div class="doc-title"><h2>{{ $cfg['shipment_doc_title'] ?: 'صورتجلسه حمل کالا' }}</h2></div>
 
-  {{-- ═══ تاکید اعتبار نسخه‌ها (قابل شخصی‌سازی از تنظیمات صورتجلسه) ═══ --}}
-  @if(trim($cfg['shipment_validity_note'] ?? ''))
-  <div class="validity">⚠ {{ $cfg['shipment_validity_note'] }}</div>
-  @endif
+  {{-- ═══ (v5.14) بارکد بالای صفحه کنار متن اعتبار — نه پایین روی امضاها ═══ --}}
+  <div class="validity-row">
+    @if(trim($cfg['shipment_validity_note'] ?? ''))
+    <div class="validity">⚠ {{ $cfg['shipment_validity_note'] }}</div>
+    @endif
+    <div class="qr-box">
+      <img src="{{ $qr }}" alt="QR">
+      <div>اسکن = نسخه گیرنده</div>
+    </div>
+  </div>
 
   {{-- ═══ ۱) اطلاعات فرستنده (از تنظیمات اختصاصی + fallback پروژه) ═══ --}}
   <div class="sec">
@@ -209,10 +216,7 @@
     <div class="sign">گیرنده</div>
   </div>
 
-  <div class="qr-box">
-    <img src="{{ $qr }}" alt="QR">
-    <div>اسکن بارکد = نمایش عین نسخه گیرنده + اصالت‌سنجی</div>
-  </div>
+
 </div>
 @endforeach
 </body>

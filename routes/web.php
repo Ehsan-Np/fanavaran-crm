@@ -77,6 +77,10 @@ Route::prefix('holidays')->name('holidays.')->middleware('perm:attendance.view')
 Route::prefix('payroll')->name('payroll.')->middleware('perm:payroll.view')->group(function () {
     Route::get('/', [PayrollController::class, 'index'])->name('index');
     Route::post('/calculate', [PayrollController::class, 'calculate'])->name('calculate');
+    Route::post('/{payslip}/status', [PayrollController::class, 'setStatus'])->middleware('perm:payroll.manage')->name('slip-status');
+    Route::post('/bulk-finalize', [PayrollController::class, 'bulkFinalize'])->middleware('perm:payroll.manage')->name('bulk-finalize');
+    Route::post('/bulk-unfinalize', [PayrollController::class, 'bulkUnfinalize'])->middleware('perm:payroll.manage')->name('bulk-unfinalize');
+    Route::delete('/{payslip}', [PayrollController::class, 'destroy'])->middleware(['perm:payroll.manage', 'act:payroll,delete'])->name('slip-destroy');
     Route::get('/export', [PayrollController::class, 'export'])->name('export');
     Route::get('/{payslip}/print', [PayrollController::class, 'printSlip'])->name('print');
     Route::post('/{payslip}/deduct-debt', [PayrollController::class, 'deductDebt'])->name('deduct-debt');

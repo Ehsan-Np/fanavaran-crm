@@ -19,6 +19,7 @@
 
 <div class="grid g2" style="grid-template-columns: 380px 1fr">
   <div>
+    @if($canCreateGroup ?? false)
     <div class="card">
       <div class="card-h">گروه جدید</div>
       <div class="card-b">
@@ -45,6 +46,7 @@
         </form>
       </div>
     </div>
+    @endif
 
     <div class="card">
       <div class="card-h">چت خصوصی جدید</div>

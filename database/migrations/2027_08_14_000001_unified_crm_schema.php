@@ -38,7 +38,7 @@ return new class extends Migration
     ];
 
     /** نام فایل‌های unified نسخه‌های قبلی — اگر ثبت شده باشند یعنی همه بخش‌های آن نسخه اجرا شده‌اند */
-    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema', '2027_08_11_000001_unified_crm_schema', '2027_08_12_000001_unified_crm_schema'];
+    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema', '2027_08_11_000001_unified_crm_schema', '2027_08_12_000001_unified_crm_schema', '2027_08_13_000001_unified_crm_schema'];
 
     /** آیا این بخش قبلاً (به هر شکلی) اجرا شده است؟ */
     private function legacyRan(string $section): bool
@@ -69,7 +69,32 @@ return new class extends Migration
         $this->upNtswComplianceV510(); // 🌐 تکمیل انطباق NTSW v5.10 (پروفرما/فروشنده خارجی/تجارت داخلی/رفع تعهد)
         $this->upV512Compliance();     // ⚖ v5.12: مشاغل سخت + بیمه غذا + تایید مالیات + صندوق گفتگو (گاردشده)
         $this->upV513Enterprise();     // 🏢 v5.13: چندشرکتی + حسابداری دوبل + امضای مطمئن + کارگزاری NTSW
+        $this->upV514AttendanceSessions(); // ⏱ v5.14: چندین ورود/خروج در روز (مرخصی ساعتی)
         $this->upPerformanceIndexes(); // ⚡ ایندکس‌های کارایی v5.7 (همیشه — idempotent)
+    }
+
+    /* ═══════════ v514 — بازه‌های چندگانه ورود/خروج روزانه ═══════════ */
+    private function upV514AttendanceSessions(): void
+    {
+        // ورود/خروج‌های متعدد یک روز (مرخصی ساعتی وسط شیفت، ماموریت ساعتی...)
+        if (!Schema::hasTable('attendance_sessions')) {
+            Schema::create('attendance_sessions', function (Blueprint $t) {
+                $t->id();
+                $t->foreignId('attendance_record_id')->constrained('attendance_records')->cascadeOnDelete();
+                $t->unsignedTinyInteger('seq')->default(1);   // بازه ۱، ۲، ۳...
+                $t->time('in_time')->nullable();
+                $t->time('out_time')->nullable();
+                $t->boolean('out_next_day')->default(false);
+                $t->string('gap_reason', 30)->nullable();     // hourly_leave|mission|break|other — علت فاصله تا بازه بعد
+                $t->string('note', 200)->nullable();
+                $t->unique(['attendance_record_id', 'seq']);
+            });
+        }
+    }
+
+    private function downV514AttendanceSessions(): void
+    {
+        Schema::dropIfExists('attendance_sessions');
     }
 
     /* ═══════════ v513 — چندشرکتی + حسابداری دوبل + امضای مطمئن + کارگزاری ═══════════ */
@@ -399,6 +424,7 @@ return new class extends Migration
 
     public function down(): void
     {
+        $this->downV514AttendanceSessions();
         $this->downV513Enterprise();
         $this->downV512Compliance();
         $this->downNtswComplianceV510();

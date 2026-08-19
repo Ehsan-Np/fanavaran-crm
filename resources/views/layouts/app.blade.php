@@ -77,6 +77,9 @@
 
   label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
   input, select, textarea { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 6px; font-family: inherit; font-size: 13px; background: #fff; }
+  /* (v5.14) راست‌چین کامل selectها و گزینه‌ها در همه مرورگرها — رفع خالی‌ماندن سمت راست منوی آبشاری */
+  select { direction: rtl; text-align: right; text-align-last: right; }
+  select option { direction: rtl; text-align: right; }
   input:focus, select:focus, textarea:focus { outline: 2px solid rgba(30,58,95,.25); border-color: var(--navy); }
   .frm { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
   .frm .full { grid-column: 1 / -1; }

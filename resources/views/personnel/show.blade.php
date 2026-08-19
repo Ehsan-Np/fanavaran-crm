@@ -259,4 +259,137 @@
     </table>
   </div>
 </div>
+
+{{-- ═══════════ (v5.14) پرونده جامع ۳۶۰ درجه — همه اطلاعات فرد یکجا ═══════════ --}}
+@if(isset($dossier))
+<div class="card" style="margin-top:18px">
+  <div class="card-h">🗃 پرونده جامع — همه اطلاعات {{ $person->full_name }} در سراسر سامانه</div>
+  <div class="card-b">
+
+    {{-- خلاصه مالی و آماری --}}
+    <div class="grid g4" style="margin-bottom:14px">
+      <div class="stat gold"><div class="num" style="font-size:14px">{{ number_format($dossier['totals']['last_net']) }}</div><div class="lbl">آخرین خالص حقوق (ریال)</div></div>
+      <div class="stat"><div class="num" style="font-size:14px">{{ number_format($dossier['totals']['ytd_net']) }}</div><div class="lbl">جمع دریافتی سال جاری (ریال)</div></div>
+      <div class="stat"><div class="num" style="font-size:14px;color:{{ $dossier['totals']['debt_remaining'] > 0 ? 'var(--red)' : 'inherit' }}">{{ number_format($dossier['totals']['debt_remaining']) }}</div><div class="lbl">مانده بدهی وام/مساعده (ریال)</div></div>
+      <div class="stat"><div class="num">{{ $dossier['leave_card']['remaining'] ?? '—' }}</div><div class="lbl">مانده مرخصی سال (روز)</div></div>
+    </div>
+
+    {{-- فیش‌های حقوقی --}}
+    <details style="border:1px solid var(--border);border-radius:10px;margin-bottom:8px" open>
+      <summary style="padding:11px 14px;cursor:pointer;font-weight:700">💰 فیش‌های حقوقی ({{ $dossier['payslips']->count() }} ماه اخیر)</summary>
+      <div class="table-wrap" style="padding:0 12px 10px">
+        <table>
+          <tr><th>دوره</th><th>کارکرد</th><th>جمع مزایا</th><th>کسورات</th><th>خالص</th><th>وضعیت</th><th></th></tr>
+          @foreach($dossier['payslips'] as $ps)
+          <tr>
+            <td>{{ \App\Models\Payslip::monthName($ps->month) }} {{ $ps->year }}</td>
+            <td>{{ $ps->work_days }}</td>
+            <td class="money">{{ number_format($ps->total_earnings) }}</td>
+            <td class="money">{{ number_format($ps->total_deductions) }}</td>
+            <td class="money"><strong>{{ number_format($ps->net_pay) }}</strong></td>
+            <td><span class="badge {{ ['draft'=>'b-gray','final'=>'b-blue','paid'=>'b-green'][$ps->status] ?? 'b-gray' }}" style="font-size:10px">{{ ['draft'=>'پیش‌نویس','final'=>'نهایی','paid'=>'پرداخت‌شده'][$ps->status] ?? $ps->status }}</span></td>
+            <td><a class="btn btn-sm btn-outline" href="{{ route('payroll.print', $ps) }}" target="_blank">🖨</a></td>
+          </tr>
+          @endforeach
+        </table>
+      </div>
+    </details>
+
+    {{-- وام و مساعده --}}
+    <details style="border:1px solid var(--border);border-radius:10px;margin-bottom:8px">
+      <summary style="padding:11px 14px;cursor:pointer;font-weight:700">🏦 وام و مساعده — دفتر بدهی ({{ $dossier['debts']->count() }}) و درخواست‌ها ({{ $dossier['money_requests']->count() }})</summary>
+      <div class="table-wrap" style="padding:0 12px 10px">
+        <table style="margin-bottom:8px">
+          <tr><th>نوع</th><th>مبلغ کل</th><th>مانده</th><th>قسط ماهانه</th><th>وضعیت</th></tr>
+          @forelse($dossier['debts'] as $db)
+          <tr>
+            <td>{{ $db->kind === 'loan' ? '🏦 وام' : '💵 مساعده' }}</td>
+            <td class="money">{{ number_format($db->amount) }}</td>
+            <td class="money" style="color:{{ $db->remaining > 0 ? 'var(--red)' : 'var(--green)' }}">{{ number_format($db->remaining) }}</td>
+            <td class="money">{{ number_format($db->monthly_installment) }}</td>
+            <td>{{ $db->remaining <= 0 ? '✓ تسویه' : 'در حال کسر' }}</td>
+          </tr>
+          @empty
+          <tr><td colspan="5" style="color:var(--muted);text-align:center">بدهی ندارد</td></tr>
+          @endforelse
+        </table>
+        <div style="font-size:12px">
+          @foreach($dossier['money_requests']->take(6) as $mr)
+            <span class="badge b-gray" style="margin:2px">{{ $mr->type === 'loan' ? 'وام' : 'مساعده' }} {{ number_format($mr->amount) }} — {{ $mr->status }}</span>
+          @endforeach
+        </div>
+      </div>
+    </details>
+
+    {{-- مرخصی‌ها --}}
+    <details style="border:1px solid var(--border);border-radius:10px;margin-bottom:8px">
+      <summary style="padding:11px 14px;cursor:pointer;font-weight:700">🏖 مرخصی‌ها ({{ $dossier['leaves']->count() }} درخواست اخیر){{ $dossier['leave_card'] ? ' — مانده: ' . $dossier['leave_card']['remaining'] . ' روز' : '' }}</summary>
+      <div class="table-wrap" style="padding:0 12px 10px">
+        <table>
+          <tr><th>نوع</th><th>از</th><th>تا</th><th>مدت</th><th>وضعیت</th></tr>
+          @forelse($dossier['leaves'] as $lv)
+          <tr>
+            <td>{{ \App\Models\LeaveRequest::typeLabel($lv->type) }}</td>
+            <td class="money">{{ $lv->from_jdate }}</td>
+            <td class="money">{{ $lv->to_jdate ?? '—' }}</td>
+            <td>{{ $lv->days ?? $lv->hours ?? '—' }}</td>
+            <td><span class="badge {{ $lv->status === 'approved' ? 'b-green' : ($lv->status === 'rejected' ? 'b-red' : 'b-gray') }}" style="font-size:10px">{{ ['pending' => 'در انتظار', 'approved' => 'تایید', 'rejected' => 'رد'][$lv->status] ?? $lv->status }}</span></td>
+          </tr>
+          @empty
+          <tr><td colspan="5" style="color:var(--muted);text-align:center">درخواستی ندارد</td></tr>
+          @endforelse
+        </table>
+      </div>
+    </details>
+
+    {{-- ماموریت‌ها --}}
+    @if($dossier['missions']->count())
+    <details style="border:1px solid var(--border);border-radius:10px;margin-bottom:8px">
+      <summary style="padding:11px 14px;cursor:pointer;font-weight:700">🚗 ماموریت‌ها ({{ $dossier['missions']->count() }})</summary>
+      <div style="padding:0 14px 10px;font-size:12.5px;line-height:2.2">
+        @foreach($dossier['missions'] as $ms)
+          <div>• {{ $ms->destination }} — {{ $ms->from_jdate }} تا {{ $ms->to_jdate ?? '—' }} <span class="badge b-gray" style="font-size:10px">{{ $ms->status }}</span></div>
+        @endforeach
+      </div>
+    </details>
+    @endif
+
+    {{-- تنخواه (اگر تنخواه‌دار است) --}}
+    @if($dossier['petty_funds']->count())
+    <details style="border:1.5px solid var(--accent);border-radius:10px;margin-bottom:8px" open>
+      <summary style="padding:11px 14px;cursor:pointer;font-weight:700;background:#fffdf5">💼 تنخواه‌گردان — این فرد تنخواه‌دار است</summary>
+      <div class="table-wrap" style="padding:0 12px 10px">
+        <table>
+          <tr><th>تنخواه</th><th>مانده فعلی (ریال)</th><th>هزینه‌های ماه جاری</th><th></th></tr>
+          @foreach($dossier['petty_funds'] as $pf)
+          <tr>
+            <td><strong>{{ $pf->title ?? 'تنخواه' }}</strong></td>
+            <td class="money" style="color:{{ $pf->balance < 0 ? 'var(--red)' : 'var(--green)' }}"><strong>{{ number_format($pf->balance) }}</strong></td>
+            <td>{{ $dossier['petty_expenses_month'] }} سند</td>
+            <td><a class="btn btn-sm btn-primary" href="{{ route('pettycash.show', $pf) }}">صورتحساب کامل تنخواه</a></td>
+          </tr>
+          @endforeach
+        </table>
+      </div>
+    </details>
+    @endif
+
+    {{-- قرارداد/تسویه/گواهی/تسک/نامه/GPS — خلاصه --}}
+    <details style="border:1px solid var(--border);border-radius:10px;margin-bottom:8px">
+      <summary style="padding:11px 14px;cursor:pointer;font-weight:700">📎 سایر سوابق (قرارداد، گواهی، تسک، کارتابل، GPS)</summary>
+      <div style="padding:0 14px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;font-size:12.5px">
+        <div style="border:1px solid var(--border);border-radius:8px;padding:10px">📝 قراردادها: <strong>{{ $dossier['contracts']->count() }}</strong>
+          @if($dossier['contracts']->count())<a href="{{ route('contracts.index') }}" style="font-size:11px"> — مشاهده</a>@endif</div>
+        <div style="border:1px solid var(--border);border-radius:8px;padding:10px">🧾 تسویه‌حساب: <strong>{{ $dossier['settlements']->count() }}</strong></div>
+        <div style="border:1px solid var(--border);border-radius:8px;padding:10px">🎓 گواهی اشتغال: <strong>{{ $dossier['certificates']->count() }}</strong></div>
+        <div style="border:1px solid var(--border);border-radius:8px;padding:10px">✅ تسک‌های محول: <strong>{{ $dossier['tasks']->count() }}</strong>
+          ({{ $dossier['tasks']->whereIn('status', ['todo','in_progress'])->count() }} باز)</div>
+        <div style="border:1px solid var(--border);border-radius:8px;padding:10px">✉️ کارتابل: <strong>{{ $dossier['letters_sent'] }}</strong> ارسالی / <strong>{{ $dossier['letters_received'] }}</strong> دریافتی</div>
+        <div style="border:1px solid var(--border);border-radius:8px;padding:10px">📍 ترددهای GPS این ماه: <strong>{{ $dossier['gps_month'] }}</strong></div>
+      </div>
+    </details>
+
+  </div>
+</div>
+@endif
 @endsection

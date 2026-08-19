@@ -36,6 +36,7 @@ class PayrollController extends Controller
             ->orderBy('id')->get();
 
         return view('payroll.index', [
+            'archiveMonths' => self::archiveMonths(),
             'slips' => $slips, 'year' => $year, 'month' => $month,
             'personnel' => Personnel::where('status', 'active')->orderByRaw('CAST(code AS INTEGER) ASC')->get(),
             'settings' => PayrollSetting::forYear($year),
@@ -374,6 +375,64 @@ class PayrollController extends Controller
             return redirect(route('payroll.print', $slip) . '?edit=1')->with('ok', 'فیش ذخیره و محاسبه مجدد شد.');
         }
         return redirect()->route('payroll.show', $slip)->with('ok', 'فیش مجدداً محاسبه شد — تغییرات در تاریخچه ثبت گردید.');
+    }
+
+    /* ═══ (v5.14) نهایی‌سازی تکی/گروهی فیش‌ها + حذف ═══ */
+
+    /** تغییر وضعیت یک فیش: draft ↔ final (نهایی = قابل استفاده در نامه بانکی/لیست بیمه) */
+    public function setStatus(Request $r, Payslip $payslip)
+    {
+        $r->validate(['status' => 'required|in:draft,final,paid']);
+        $original = $payslip->getOriginal();
+        $payslip->update(['status' => $r->status]);
+        \App\Services\AuditLogger::updated($payslip, $original);
+        $labels = ['draft' => 'پیش‌نویس', 'final' => 'نهایی', 'paid' => 'پرداخت‌شده'];
+        return back()->with('ok', "فیش {$payslip->personnel->full_name} به وضعیت «{$labels[$r->status]}» تغییر کرد.");
+    }
+
+    /** نهایی‌سازی گروهی همه فیش‌های ماه (یا انتخاب‌شده‌ها) */
+    public function bulkFinalize(Request $r)
+    {
+        $r->validate(['year' => 'required|integer', 'month' => 'required|integer|min:1|max:12']);
+        $q = Payslip::where('year', $r->year)->where('month', $r->month)->where('status', 'draft');
+        if ($r->filled('slip_ids')) $q->whereIn('id', (array) $r->slip_ids);
+        $n = $q->count();
+        $q->update(['status' => 'final']);
+        $monthName = Payslip::monthName((int) $r->month);
+        return back()->with('ok', $n
+            ? "{$n} فیش {$monthName} {$r->year} نهایی شد — اکنون نامه بانکی و لیست بیمه قابل صدور است."
+            : 'فیش پیش‌نویسی برای نهایی‌سازی نبود (همه از قبل نهایی‌اند).');
+    }
+
+    /** بازگشت گروهی به پیش‌نویس (برای اصلاح مجدد) */
+    public function bulkUnfinalize(Request $r)
+    {
+        $r->validate(['year' => 'required|integer', 'month' => 'required|integer|min:1|max:12']);
+        $n = Payslip::where('year', $r->year)->where('month', $r->month)->where('status', 'final')->update(['status' => 'draft']);
+        return back()->with('ok', "{$n} فیش به پیش‌نویس برگشت — پس از اصلاح دوباره نهایی کنید.");
+    }
+
+    /** حذف کامل یک فیش (با آزادسازی اقساط متصل) */
+    public function destroy(Payslip $payslip)
+    {
+        // اقساط متصل به این فیش آزاد می‌شوند (به دفتر بدهی برمی‌گردند)
+        \App\Models\DebtInstallment::where('payslip_id', $payslip->id)->update(['payslip_id' => null, 'status' => 'pending']);
+        \App\Models\PayslipDeduction::where('payslip_id', $payslip->id)->delete();
+        \App\Services\AuditLogger::deleted($payslip);
+        $name = $payslip->personnel->full_name ?? '';
+        $payslip->delete();
+        return back()->with('ok', "فیش {$name} حذف شد — اقساط متصل آزاد و به دفتر بدهی برگشتند.");
+    }
+
+    /** (v5.14) آرشیو آکاردئونی: فهرست ماه‌های دارای فیش با شمارنده وضعیت */
+    public static function archiveMonths(): array
+    {
+        return Payslip::selectRaw("year, month, COUNT(*) n,
+                SUM(CASE WHEN status='draft' THEN 1 ELSE 0 END) drafts,
+                SUM(CASE WHEN status='final' THEN 1 ELSE 0 END) finals,
+                SUM(CASE WHEN status='paid' THEN 1 ELSE 0 END) paids,
+                SUM(net_pay) total_net")
+            ->groupBy('year', 'month')->orderByDesc('year')->orderByDesc('month')->get()->all();
     }
 
     public function export(Request $r)
