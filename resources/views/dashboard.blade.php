@@ -2,8 +2,29 @@
 @section('title', 'داشبورد مدیریتی')
 @section('content')
 
+{{-- ═══════════ شخصی‌سازی ویجت‌های داشبورد ═══════════ --}}
+<details style="margin-bottom:14px">
+  <summary class="btn btn-sm btn-outline" style="cursor:pointer;list-style:none">⚙️ شخصی‌سازی داشبورد من</summary>
+  <div class="card" style="margin-top:8px">
+    <div class="card-b">
+      <form method="POST" action="{{ route('dashboard.prefs') }}">
+        @csrf
+        <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px">
+          @foreach($widgetList as $wKey => $wLabel)
+          <label style="display:flex;align-items:center;gap:6px;margin:0;font-weight:400;cursor:pointer">
+            <input type="checkbox" name="w_{{ $wKey }}" value="1" @checked($widgetPrefs[$wKey]) style="width:auto"> {{ $wLabel }}
+          </label>
+          @endforeach
+        </div>
+        <button class="btn btn-sm btn-gold">💾 ذخیره چیدمان</button>
+        <small style="color:var(--muted);margin-inline-start:8px">فقط ویجت‌های تیک‌خورده در داشبورد شما نمایش داده می‌شوند.</small>
+      </form>
+    </div>
+  </div>
+</details>
+
 {{-- ═══════════ هشدارهای انطباق قانونی (گزارش انطباق — نمایش شفاف برای مدیر) ═══════════ --}}
-@if(!empty($legalAlerts))
+@if(!empty($legalAlerts) && ($widgetPrefs['legal'] ?? true))
 <div class="card" style="margin-bottom:20px;border-right:4px solid var(--red)">
   <div class="card-h">⚖ هشدارهای انطباق قانونی ({{ count($legalAlerts) }})</div>
   <div class="card-b" style="display:grid;gap:10px">
@@ -23,9 +44,11 @@
 @endif
 
 {{-- ═══════════ گفتگوی آنلاین + کارهای روزانه (دسترسی سریع) ═══════════ --}}
+@if(($widgetPrefs['chat'] ?? true) || ($widgetPrefs['todos'] ?? true))
 <div class="grid g2" style="margin-bottom:20px">
 
   {{-- ─── ویجت گفتگوی آنلاین ─── --}}
+  @if($widgetPrefs['chat'] ?? true)
   <div class="card" style="margin:0">
     <div class="card-h" style="display:flex;align-items:center;gap:8px">
       💬 گفتگوی آنلاین
@@ -71,7 +94,10 @@
     </div>
   </div>
 
+  @endif
+
   {{-- ─── ویجت کارهای روزانه ─── --}}
+  @if($widgetPrefs['todos'] ?? true)
   <div class="card" style="margin:0">
     <div class="card-h" style="display:flex;align-items:center;gap:8px">
       📝 کارهای روزانه من
@@ -137,8 +163,11 @@
       @endif
     </div>
   </div>
+  @endif
 </div>
+@endif
 
+@if($widgetPrefs['stats'] ?? true)
 <div class="grid g4" style="margin-bottom:20px">
   <div class="stat gold"><div class="num">{{ $stats['personnel_total'] }}</div><div class="lbl">پرسنل فعال</div></div>
   <div class="stat"><div class="num">{{ $stats['present_today'] }}</div><div class="lbl">حاضر امروز</div></div>
@@ -151,8 +180,10 @@
   <div class="stat"><div class="num">{{ $stats['payslips_this_month'] }}</div><div class="lbl">فیش حقوقی صادر شده ({{ \App\Models\Payslip::monthName($now->getMonth()) }})</div></div>
   <div class="stat"><div class="num">{{ $stats['holidays_this_month'] }}</div><div class="lbl">تعطیلات رسمی این ماه</div></div>
 </div>
+@endif
 
 <div class="grid g2">
+  @if($widgetPrefs['attendance'] ?? true)
   <div class="card">
     <div class="card-h">وضعیت حضور امروز</div>
     <div class="card-b" style="padding:0">
@@ -172,7 +203,9 @@
       </table>
     </div>
   </div>
+  @endif
 
+  @if($widgetPrefs['recent'] ?? true)
   <div class="card">
     <div class="card-h">آخرین پرسنل ثبت‌شده <a class="btn btn-sm btn-outline" href="{{ route('personnel.create') }}">+ پرسنل جدید</a></div>
     <div class="card-b" style="padding:0">
@@ -191,5 +224,6 @@
       </table>
     </div>
   </div>
+  @endif
 </div>
 @endsection

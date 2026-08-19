@@ -6,6 +6,12 @@
 <meta name="theme-color" content="{{ \App\Services\Branding::get('color_primary') }}">
 <title>@yield('title', 'داشبورد') | CRM {{ \App\Services\Branding::get('company_name') }}</title>
 <link rel="icon" type="image/png" href="{{ \App\Services\Branding::faviconUrl() }}">
+{{-- PWA: نصب روی صفحه اصلی گوشی (v5.16) --}}
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/pwa-icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CRM دریا">
 <style>
   @font-face { font-family: 'Vazir'; src: local('Vazirmatn'), local('Tahoma'); }
   :root {
@@ -261,6 +267,7 @@
     <b>@yield('title', 'داشبورد')</b>
     <small>{{ \App\Services\Branding::get('company_name') }} — {{ \Morilog\Jalali\Jalalian::now()->format('Y/m/d') }}</small>
   </div>
+  <a href="{{ route('global.search') }}" style="color:#fff;font-size:18px;text-decoration:none;padding:4px 8px" title="جستجوی سراسری">🔍</a>
 </header>
 <div class="backdrop" onclick="toggleMenu(false)"></div>
 
@@ -337,6 +344,7 @@
             ['fisherfinance.sms', 'fisherfinance.sms', '📲 مانیتور پیامک بانکی', 'fisherfinance.view'],
             ['fisherfinance.statement', 'fisherfinance.statement', '🧮 صورتحساب معلق صیاد', 'fisherfinance.view'],
             ['fisherfinance.monthly', 'fisherfinance.monthly', '📊 بستانکاری ماهانه', 'fisherfinance.view'],
+            ['fisherfinance.annual', 'fisherfinance.annual', '📆 گزارش سالانه + تسویه چاپی', 'fisherfinance.view'],
           ]],
           ['id' => 'biz', 'icon' => '🛒', 'title' => 'بازرگانی و فروش', 'items' => [
             ['ntsw.index', 'ntsw.index|ntsw.show', '🌐 سامانه جامع تجارت (NTSW)', 'commerce.view'],
@@ -446,7 +454,13 @@
           <a href="{{ route('companybook.index') }}" class="badge b-gold" style="font-size:11px;text-decoration:none;margin-right:8px" title="دفتر فعال — برای تغییر کلیک کنید">🏢 {{ $__activeCo->name }}</a>
         @endif
       </h2>
-      <span class="date">امروز: {{ \Morilog\Jalali\Jalalian::now()->format('%A، %d %B %Y') }}@if(\App\Services\Branding::get('date_show_gregorian') === '1') <span style="color:var(--muted);font-size:11px;direction:ltr;display:inline-block">({{ now()->format('Y-m-d') }})</span>@endif</span>
+      <span style="display:flex;gap:10px;align-items:center">
+        {{-- 🔍 جستجوی سراسری --}}
+        <form method="GET" action="{{ route('global.search') }}" style="display:flex;gap:4px" class="global-search">
+          <input name="q" value="{{ request()->routeIs('global.search') ? request('q') : '' }}" placeholder="🔍 جستجوی سراسری..." style="width:180px;padding:7px 10px;font-size:12px">
+        </form>
+        <span class="date">امروز: {{ \Morilog\Jalali\Jalalian::now()->format('%A، %d %B %Y') }}@if(\App\Services\Branding::get('date_show_gregorian') === '1') <span style="color:var(--muted);font-size:11px;direction:ltr;display:inline-block">({{ now()->format('Y-m-d') }})</span>@endif</span>
+      </span>
     </header>
     <main class="content">
       @if(session('ok'))<div class="alert alert-ok">✓ {{ session('ok') }}</div>@endif
@@ -523,6 +537,13 @@ document.addEventListener('DOMContentLoaded', () => {
     wrap.appendChild(t);
   });
 });
+
+/* PWA: ثبت Service Worker — نصب سامانه روی صفحه اصلی گوشی (فقط HTTPS/localhost) */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js').catch(function () {});
+  });
+}
 </script>
 </body>
 </html>

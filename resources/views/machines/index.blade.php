@@ -2,6 +2,32 @@
 @section('title', 'دستگاه‌های کارخانه')
 @section('content')
 
+{{-- ═══ هشدار سرویس‌های دوره‌ای سررسیدشده / نزدیک ═══ --}}
+@if(($dueServices ?? collect())->count())
+<div class="card" style="border-right:4px solid var(--red);margin-bottom:16px">
+  <div class="card-h">🔧 سرویس‌های دوره‌ای نیازمند اقدام ({{ $dueServices->count() }})</div>
+  <div class="card-b" style="padding:0;overflow-x:auto">
+    <table>
+      <tr><th>دستگاه</th><th>سرویس</th><th>سررسید</th><th>وضعیت</th><th></th></tr>
+      @foreach($dueServices as $svc)
+      @php $d = $svc->daysToDue(); @endphp
+      <tr>
+        <td><a href="{{ route('machines.show', $svc->machine) }}" style="color:var(--navy);font-weight:700">{{ $svc->machine->name ?? '—' }}</a></td>
+        <td>{{ $svc->title }} <small style="color:var(--muted)">(هر {{ $svc->interval_days }} روز)</small></td>
+        <td>{{ $svc->next_due_jdate }}</td>
+        <td>@if($d !== null && $d < 0)<span class="badge b-red">{{ abs($d) }} روز گذشته!</span>@elseif($d === 0)<span class="badge b-red">امروز</span>@else<span class="badge b-gold">{{ $d }} روز مانده</span>@endif</td>
+        <td>
+          <form method="POST" action="{{ route('machines.services.done', $svc) }}" style="display:inline">@csrf
+            <button class="btn btn-sm btn-gold">✔ انجام شد</button>
+          </form>
+        </td>
+      </tr>
+      @endforeach
+    </table>
+  </div>
+</div>
+@endif
+
 <div class="grid g2" style="grid-template-columns: 340px 1fr">
   <div class="card" style="align-self:flex-start">
     <div class="card-h">ثبت دستگاه جدید</div>

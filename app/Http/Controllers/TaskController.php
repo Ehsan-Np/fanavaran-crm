@@ -75,15 +75,22 @@ class TaskController extends Controller
             'title' => 'required|string|max:250',
             'assigned_to' => 'required|exists:personnel,id',
             'priority' => 'required|in:low,normal,high,urgent',
+            'repeat_interval' => 'nullable|in:daily,weekly,monthly',
         ]);
         $due = $this->jToC($r->due_jdate);
         $task = Task::create([
             'title' => $r->title, 'description' => $r->description,
             'assigned_to' => $r->assigned_to, 'assigned_by' => $r->assigned_by ?: null,
             'priority' => $r->priority, 'status' => 'todo',
+            'repeat_interval' => $r->repeat_interval ?: null,
             'due_date' => $due?->toDateString(),
             'due_jdate' => $due ? Jalalian::fromCarbon($due)->format('Y/m/d') : null,
         ]);
+
+        // چک‌لیست زیرکارها (هر خط یک آیتم)
+        foreach (array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', (string) $r->input('checklist', '')))) as $i => $line) {
+            \App\Models\TaskChecklistItem::create(['task_id' => $task->id, 'title' => $line, 'sort' => $i]);
+        }
         $task->updates()->create([
             'personnel_id' => $r->assigned_by ?: null, 'kind' => 'status_change',
             'body' => 'کار ایجاد و تخصیص داده شد.', 'new_status' => 'todo',
@@ -103,7 +110,7 @@ class TaskController extends Controller
     public function show(Task $task)
     {
         $this->authorizeTask($task);
-        $task->load(['assignee', 'assigner', 'updates.personnel']);
+        $task->load(['assignee', 'assigner', 'updates.personnel', 'checklist']);
         return view('tasks.show', [
             'task' => $task,
             'personnel' => Personnel::where('status', 'active')->orderByRaw('CAST(code AS INTEGER) ASC')->get(),
@@ -125,6 +132,10 @@ class TaskController extends Controller
                 'status' => $r->new_status,
                 'completed_at' => $r->new_status === 'done' ? now() : null,
             ]);
+            // تسک تکرارشونده: با انجام شدن، نسخه دوره بعد خودکار ساخته می‌شود
+            if ($r->new_status === 'done' && $task->repeat_interval) {
+                $this->spawnRecurring($task);
+            }
         }
         $task->updates()->create([
             'personnel_id' => $r->personnel_id ?: null,
@@ -175,6 +186,85 @@ class TaskController extends Controller
             'فقط مدیر یا سازنده تسک می‌تواند آن را حذف کند.');
         $task->delete();
         return redirect()->route('tasks.index')->with('ok', 'کار حذف شد.');
+    }
+
+    /** نمای کانبان: ستون‌های todo / in_progress / waiting / done */
+    public function kanban(Request $r)
+    {
+        $q = Task::with(['assignee', 'checklist']);
+        if (!$this->isTaskManager()) {
+            $pid = $this->myPersonnelId();
+            abort_unless($pid, 403);
+            $q->where(fn ($w) => $w->where('assigned_to', $pid)->orWhere('assigned_by', $pid));
+        }
+        if ($r->filled('assigned_to')) $q->where('assigned_to', $r->assigned_to);
+        $tasks = $q->orderByRaw("CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END")
+            ->orderBy('due_date')->take(300)->get();
+
+        return view('tasks.kanban', [
+            'cols' => [
+                'todo'        => ['label' => '📋 برای انجام',  'tasks' => $tasks->where('status', 'todo')->values()],
+                'in_progress' => ['label' => '⚙️ در حال انجام', 'tasks' => $tasks->where('status', 'in_progress')->values()],
+                'waiting'     => ['label' => '⏸ در انتظار',    'tasks' => $tasks->where('status', 'waiting')->values()],
+                'done'        => ['label' => '✅ انجام شده',    'tasks' => $tasks->where('status', 'done')->take(30)->values()],
+            ],
+            'personnel' => Personnel::where('status', 'active')->orderByRaw('CAST(code AS INTEGER) ASC')->get(),
+        ]);
+    }
+
+    /** تیک زدن/برداشتن آیتم چک‌لیست */
+    public function toggleChecklist(\App\Models\TaskChecklistItem $item)
+    {
+        $this->authorizeTask($item->task);
+        $item->update(['is_done' => !$item->is_done]);
+        return back();
+    }
+
+    /** افزودن آیتم چک‌لیست به تسک موجود */
+    public function addChecklistItem(Request $r, Task $task)
+    {
+        $this->authorizeTask($task);
+        $r->validate(['title' => 'required|string|max:300']);
+        \App\Models\TaskChecklistItem::create([
+            'task_id' => $task->id, 'title' => $r->title,
+            'sort' => (int) $task->checklist()->max('sort') + 1,
+        ]);
+        return back()->with('ok', 'آیتم چک‌لیست اضافه شد.');
+    }
+
+    public function destroyChecklistItem(\App\Models\TaskChecklistItem $item)
+    {
+        $this->authorizeTask($item->task);
+        $item->delete();
+        return back();
+    }
+
+    /** ساخت خودکار نسخه بعدی تسک تکرارشونده */
+    private function spawnRecurring(Task $task): void
+    {
+        $nextDue = null;
+        if ($task->due_date) {
+            $base = \Illuminate\Support\Carbon::parse($task->due_date);
+            $nextDue = match ($task->repeat_interval) {
+                'daily'   => $base->addDay(),
+                'weekly'  => $base->addWeek(),
+                'monthly' => $base->addMonth(),
+                default   => null,
+            };
+        }
+        $new = Task::create([
+            'title' => $task->title, 'description' => $task->description,
+            'assigned_to' => $task->assigned_to, 'assigned_by' => $task->assigned_by,
+            'priority' => $task->priority, 'status' => 'todo',
+            'repeat_interval' => $task->repeat_interval,
+            'due_date' => $nextDue?->toDateString(),
+            'due_jdate' => $nextDue ? Jalalian::fromCarbon($nextDue)->format('Y/m/d') : null,
+        ]);
+        // کپی چک‌لیست (همه تیک‌نخورده)
+        foreach ($task->checklist as $item) {
+            \App\Models\TaskChecklistItem::create(['task_id' => $new->id, 'title' => $item->title, 'sort' => $item->sort]);
+        }
+        $new->updates()->create(['kind' => 'status_change', 'body' => "ایجاد خودکار (تکرار {$task->repeatLabel()}) پس از انجام {$task->id}", 'new_status' => 'todo']);
     }
 
     private function jToC(?string $j)

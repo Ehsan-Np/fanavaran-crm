@@ -108,6 +108,20 @@
   @if($letter->status === 'approved')<img src="{{ asset('storage/' . $letter->signature->image_path) }}" alt="امضا">@endif
 </div>
 @endif
+@if($letter->signature2)
+
+<div class="sig-block" style="float:right; margin-right:6mm; {{ $lh->signature_y > 0 ? 'position:absolute; right:6mm; top:' . ($lh->signature_y - $lh->body_top) . 'mm;' : '' }}">
+  {{ $letter->signature2->title }}<br>{{ $letter->signature2->personnel->full_name ?? '' }}
+  @if($letter->status === 'approved')<img src="{{ asset('storage/' . $letter->signature2->image_path) }}" alt="امضای دوم">@endif
+</div>
+@endif
+@if($letter->cc_names)
+
+<div style="margin-top:8mm; font-size:0.85em; color:#333">رونوشت:
+@foreach(preg_split('/\r\n|\r|\n/', $letter->cc_names) as $cc)@if(trim($cc))
+— {{ trim($cc) }}@endif @endforeach
+</div>
+@endif
   </div>
 
   {{-- بارکد QR — فقط پس از تایید نهایی چاپ می‌شود (X = فاصله از لبه راست) --}}

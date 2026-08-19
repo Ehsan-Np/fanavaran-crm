@@ -64,12 +64,13 @@
         <tr><th>نام</th><th>حوزه فعالیت</th><th>موبایل</th><th>شهر</th><th>صورتجلسات حمل</th><th>عملیات</th></tr>
         @forelse($customers as $c)
         <tr>
-          <td><strong>{{ $c->name }}</strong>@if($c->company_name && $c->company_name !== $c->name)<div style="font-size:11px;color:var(--muted)">{{ $c->company_name }}</div>@endif</td>
+          <td><a href="{{ route('customers.show', $c) }}" style="color:var(--navy)"><strong>{{ $c->name }}</strong></a>@if($c->company_name && $c->company_name !== $c->name)<div style="font-size:11px;color:var(--muted)">{{ $c->company_name }}</div>@endif</td>
           <td>{{ $c->business_field ?? '—' }}</td>
           <td style="direction:ltr;text-align:right">{{ $c->mobile ?? ($c->phone ?? '—') }}</td>
           <td>{{ $c->city ?? '—' }}</td>
           <td><a href="{{ route('shipments.index', ['customer_id' => $c->id]) }}">{{ $c->shipments_count }}</a></td>
           <td style="white-space:nowrap">
+            <a class="btn btn-sm btn-gold" href="{{ route('customers.show', $c) }}">📂 پرونده</a>
             <button class="btn btn-sm btn-outline" onclick="editRow({{ $c->id }}, {{ json_encode([$c->name,$c->company_name,$c->business_field,$c->phone,$c->mobile,$c->economic_code,$c->national_id,$c->email,$c->city,$c->address,$c->notes], JSON_HEX_APOS|JSON_HEX_QUOT) }})">ویرایش</button>
             <button class="btn btn-sm btn-primary" onclick="smsRow({{ $c->id }}, '{{ $c->name }}')">پیام</button>
             <form method="POST" action="{{ route('customers.destroy', $c) }}" style="display:inline" onsubmit="return confirm('حذف {{ $c->name }}؟')">

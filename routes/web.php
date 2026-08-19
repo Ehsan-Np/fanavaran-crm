@@ -24,6 +24,8 @@ use App\Http\Controllers\WeighbridgeController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+Route::post('/dashboard/prefs', [DashboardController::class, 'savePrefs'])->name('dashboard.prefs'); // شخصی‌سازی ویجت‌ها
+Route::get('/search', [\App\Http\Controllers\GlobalSearchController::class, 'search'])->name('global.search'); // 🔍 جستجوی سراسری
 
 // ---------- پرسنل ----------
 Route::prefix('personnel')->name('personnel.')->middleware('perm:personnel.view')->group(function () {
@@ -225,6 +227,7 @@ Route::prefix('customers')->name('customers.')->middleware('perm:commerce.view')
     Route::get('/template', [\App\Http\Controllers\CustomerController::class, 'template'])->name('template');
     Route::post('/import', [\App\Http\Controllers\CustomerController::class, 'import'])->name('import');
     Route::get('/export', [\App\Http\Controllers\CustomerController::class, 'export'])->name('export');
+    Route::get('/{customer}', [\App\Http\Controllers\CustomerController::class, 'show'])->name('show'); // پرونده ۳۶۰ درجه
     Route::put('/{customer}', [\App\Http\Controllers\CustomerController::class, 'update'])->middleware('act:customers,edit')->name('update');
     Route::delete('/{customer}', [\App\Http\Controllers\CustomerController::class, 'destroy'])->middleware('act:customers,delete')->name('destroy');
     Route::post('/{customer}/sms', [\App\Http\Controllers\CustomerController::class, 'sms'])->name('sms');
@@ -268,6 +271,11 @@ Route::prefix('machines')->name('machines.')->middleware('perm:machines.view')->
     Route::post('/{machine}/repairs', [MachineController::class, 'storeRepair'])->name('repairs.store');
     Route::put('/repairs/{repair}', [MachineController::class, 'updateRepair'])->name('repairs.update');
     Route::delete('/repairs/{repair}', [MachineController::class, 'destroyRepair'])->name('repairs.destroy');
+    // سرویس دوره‌ای برنامه‌ریزی‌شده (PM)
+    Route::post('/{machine}/services', [MachineController::class, 'storeService'])->name('services.store');
+    Route::put('/services/{service}', [MachineController::class, 'updateService'])->name('services.update');
+    Route::post('/services/{service}/done', [MachineController::class, 'doneService'])->name('services.done');
+    Route::delete('/services/{service}', [MachineController::class, 'destroyService'])->name('services.destroy');
 });
 
 /* ================= فاز ۴ — انبار ================= */
@@ -277,6 +285,16 @@ Route::prefix('warehouse')->name('warehouse.')->middleware('perm:warehouse.view'
     Route::post('/', [WarehouseController::class, 'store'])->name('store');
     Route::get('/transactions', [WarehouseController::class, 'transactions'])->name('transactions');
     Route::delete('/transactions/{transaction}', [WarehouseController::class, 'destroyTransaction'])->name('transactions.destroy');
+    // چند انبار مجزا
+    Route::post('/warehouses', [WarehouseController::class, 'storeWarehouse'])->name('warehouses.store');
+    Route::put('/warehouses/{warehouse}', [WarehouseController::class, 'updateWarehouse'])->name('warehouses.update');
+    Route::delete('/warehouses/{warehouse}', [WarehouseController::class, 'destroyWarehouse'])->name('warehouses.destroy');
+    // انبارگردانی
+    Route::get('/stocktakings', [WarehouseController::class, 'stocktakings'])->name('stocktakings');
+    Route::post('/stocktakings', [WarehouseController::class, 'storeStocktaking'])->name('stocktakings.store');
+    Route::get('/stocktakings/{stocktaking}', [WarehouseController::class, 'showStocktaking'])->name('stocktakings.show');
+    Route::post('/stocktakings/{stocktaking}/counts', [WarehouseController::class, 'saveStocktakingCounts'])->name('stocktakings.counts');
+    Route::post('/stocktakings/{stocktaking}/close', [WarehouseController::class, 'closeStocktaking'])->name('stocktakings.close');
     Route::get('/{item}', [WarehouseController::class, 'show'])->name('show');
     Route::put('/{item}', [WarehouseController::class, 'update'])->name('update');
     Route::delete('/{item}', [WarehouseController::class, 'destroy'])->name('destroy');
@@ -328,6 +346,8 @@ Route::prefix('chat')->name('chat.')->middleware('module:chat')->group(function 
     Route::post('/{room}/send', [ChatController::class, 'send'])->name('send');
     Route::put('/messages/{message}', [ChatController::class, 'edit'])->name('message.edit');
     Route::delete('/messages/{message}', [ChatController::class, 'delete'])->name('message.delete');
+    Route::post('/messages/{message}/star', [ChatController::class, 'toggleStar'])->name('message.star');   // ⭐ نشان شخصی
+    Route::post('/messages/{message}/pin', [ChatController::class, 'togglePin'])->name('message.pin');      // 📌 سنجاق گروهی
     Route::post('/{room}/members', [ChatController::class, 'addMember'])->name('members.add');
     Route::delete('/{room}/members/{personnelId}', [ChatController::class, 'removeMember'])->name('members.remove');
     Route::delete('/{room}', [ChatController::class, 'destroyRoom'])->name('destroy');
@@ -338,10 +358,14 @@ Route::prefix('chat')->name('chat.')->middleware('module:chat')->group(function 
 Route::prefix('tasks')->name('tasks.')->middleware(['perm:tasks.own', 'module:tasks'])->group(function () {
     Route::get('/', [TaskController::class, 'index'])->name('index');
     Route::post('/', [TaskController::class, 'store'])->name('store');
+    Route::get('/kanban', [TaskController::class, 'kanban'])->name('kanban');   // نمای کانبان
+    Route::post('/checklist/{item}/toggle', [TaskController::class, 'toggleChecklist'])->name('checklist.toggle');
+    Route::delete('/checklist/{item}', [TaskController::class, 'destroyChecklistItem'])->name('checklist.destroy');
     Route::get('/{task}', [TaskController::class, 'show'])->name('show');
     Route::put('/{task}', [TaskController::class, 'update'])->name('update');
     Route::delete('/{task}', [TaskController::class, 'destroy'])->name('destroy');
     Route::post('/{task}/updates', [TaskController::class, 'addUpdate'])->name('updates.store');
+    Route::post('/{task}/checklist', [TaskController::class, 'addChecklistItem'])->name('checklist.store');
     Route::post('/{task}/remind', [TaskController::class, 'remind'])->name('remind');
 });
 
@@ -496,6 +520,8 @@ Route::prefix('fisherfinance')->name('fisherfinance.')->middleware('perm:fisherf
     Route::put('/rate/{fisherman}', [ReconcileController::class, 'updateRate'])->name('rate.update');
     Route::get('/monthly', [ReconcileController::class, 'monthly'])->name('monthly');
     Route::post('/monthly/send', [ReconcileController::class, 'sendMonthly'])->name('monthly.send');
+    Route::get('/annual', [ReconcileController::class, 'annual'])->name('annual');                       // گزارش سالانه تجمیعی
+    Route::get('/settlement/{fisherman}/print', [ReconcileController::class, 'settlementPrint'])->name('settlement.print'); // تسویه چاپی
     Route::post('/scan-duplicates', [ReconcileController::class, 'scanDuplicates'])->name('scan-duplicates');
 });
 
@@ -504,6 +530,8 @@ Route::prefix('fisherfinance')->name('fisherfinance.')->middleware('perm:fisherf
 Route::prefix('letters')->name('letters.')->middleware('perm:letters.view')->group(function () {
     Route::get('/', [LetterController::class, 'index'])->name('index');
     Route::post('/', [LetterController::class, 'store'])->name('store');
+    Route::post('/incoming', [LetterController::class, 'storeIncoming'])->name('incoming.store');   // دبیرخانه وارده
+    Route::post('/{letter}/followup-done', [LetterController::class, 'followupDone'])->name('followup.done'); // بستن پیگیری
     Route::get('/letterheads', [LetterController::class, 'letterheads'])->name('letterheads');
     Route::post('/letterheads', [LetterController::class, 'storeLetterhead'])->name('letterheads.store');
     Route::put('/letterheads/{letterhead}', [LetterController::class, 'updateLetterhead'])->name('letterheads.update');
@@ -529,9 +557,19 @@ Route::get('/l/{token}', [LetterController::class, 'publicView'])->name('letters
 Route::prefix('correspondence')->name('correspondence.')->middleware('perm:correspondence.own')->group(function () {
     Route::get('/', [\App\Http\Controllers\InternalLetterController::class, 'index'])->name('index');
     Route::post('/', [\App\Http\Controllers\InternalLetterController::class, 'store'])->name('store');
+    // قالب‌های آماده نامه (قبل از مسیرهای {letter} تا تداخل نکند)
+    Route::get('/templates', [\App\Http\Controllers\InternalLetterController::class, 'templates'])->name('templates');
+    Route::post('/templates', [\App\Http\Controllers\InternalLetterController::class, 'storeTemplate'])->name('templates.store');
+    Route::put('/templates/{template}', [\App\Http\Controllers\InternalLetterController::class, 'updateTemplate'])->name('templates.update');
+    Route::delete('/templates/{template}', [\App\Http\Controllers\InternalLetterController::class, 'destroyTemplate'])->name('templates.destroy');
+    // پیش‌نویس‌ها
+    Route::get('/{letter}/draft', [\App\Http\Controllers\InternalLetterController::class, 'editDraft'])->name('draft.edit');
+    Route::put('/{letter}/draft', [\App\Http\Controllers\InternalLetterController::class, 'update'])->name('draft.update');
+    Route::delete('/{letter}/draft', [\App\Http\Controllers\InternalLetterController::class, 'destroyDraft'])->name('draft.destroy');
     Route::get('/{letter}', [\App\Http\Controllers\InternalLetterController::class, 'show'])->name('show');
     Route::post('/{letter}/reply', [\App\Http\Controllers\InternalLetterController::class, 'reply'])->name('reply');
     Route::post('/{letter}/refer', [\App\Http\Controllers\InternalLetterController::class, 'refer'])->name('refer');
+    Route::post('/{letter}/action', [\App\Http\Controllers\InternalLetterController::class, 'markActionDone'])->name('action');
     Route::post('/{letter}/close', [\App\Http\Controllers\InternalLetterController::class, 'close'])->name('close');
     Route::post('/{letter}/archive', [\App\Http\Controllers\InternalLetterController::class, 'archive'])->name('archive');
     Route::post('/{letter}/sign', [\App\Http\Controllers\InternalLetterController::class, 'sign'])->name('sign');

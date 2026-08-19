@@ -34,7 +34,33 @@
           تفویض‌کننده: <strong>{{ $task->assigner->full_name ?? 'کار شخصی' }}</strong>
           | ایجاد: {{ \Morilog\Jalali\Jalalian::fromDateTime($task->created_at)->format('Y/m/d H:i') }}
           @if($task->completed_at) | تکمیل: {{ \Morilog\Jalali\Jalalian::fromDateTime($task->completed_at)->format('Y/m/d H:i') }} @endif
+          @if($task->repeat_interval) | 🔁 تکرارشونده {{ $task->repeatLabel() }} @endif
         </div>
+      </div>
+    </div>
+
+    {{-- ═══ چک‌لیست زیرکارها ═══ --}}
+    <div class="card">
+      @php $doneCnt = $task->checklist->where('is_done', true)->count(); $totCnt = $task->checklist->count(); @endphp
+      <div class="card-h">☑ چک‌لیست زیرکارها ({{ $doneCnt }}/{{ $totCnt }})
+        @if($totCnt)<span class="badge {{ $doneCnt == $totCnt ? 'b-green' : 'b-gold' }}">{{ $totCnt ? round($doneCnt / $totCnt * 100) : 0 }}٪</span>@endif
+      </div>
+      <div class="card-b">
+        @foreach($task->checklist as $item)
+        <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #f1f5f9">
+          <form method="POST" action="{{ route('tasks.checklist.toggle', $item) }}" style="display:inline">@csrf
+            <button class="btn btn-sm {{ $item->is_done ? 'btn-gold' : 'btn-outline' }}" style="min-width:36px">{{ $item->is_done ? '✓' : '○' }}</button>
+          </form>
+          <span style="flex:1;{{ $item->is_done ? 'text-decoration:line-through;color:var(--muted)' : '' }}">{{ $item->title }}</span>
+          <form method="POST" action="{{ route('tasks.checklist.destroy', $item) }}" style="display:inline">@csrf @method('DELETE')
+            <button class="btn btn-sm btn-danger" style="padding:2px 8px">✖</button>
+          </form>
+        </div>
+        @endforeach
+        <form method="POST" action="{{ route('tasks.checklist.store', $task) }}" style="display:flex;gap:8px;margin-top:10px">@csrf
+          <input name="title" placeholder="زیرکار جدید..." required style="flex:1">
+          <button class="btn btn-sm btn-primary">➕ افزودن</button>
+        </form>
       </div>
     </div>
 

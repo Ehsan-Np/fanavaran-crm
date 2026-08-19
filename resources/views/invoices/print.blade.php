@@ -5,30 +5,50 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>فاکتور {{ $inv->invoice_no }}</title>
 <style>
-  /* ═══ چاپ استاندارد ISO A4 — حاشیه‌ها داخل خود برگه کنترل می‌شوند ═══ */
+  /* ═══ چاپ استاندارد ISO A4 افقی (Landscape) — ستون‌های اقلام جادار و کاملاً خوانا ═══ */
   * { margin:0; padding:0; box-sizing:border-box; }
-  @page { size: A4 portrait; margin: 0; }
+  @page { size: A4 landscape; margin: 0; }
   html, body { font-family: Tahoma, 'Vazirmatn', sans-serif; font-size: 12px; color: #111; }
   body { background:#e2e8f0; }
 
-  /* هر برگه دقیقاً A4 با حاشیه استاندارد 15mm — محتوا هرگز بیرون نمی‌زند */
-  .sheet { width:210mm; height:297mm; background:#fff; margin:8px auto; padding:15mm;
+  /* هر برگه دقیقاً A4 افقی با حاشیه استاندارد 12mm — محتوا هرگز بیرون نمی‌زند */
+  .sheet { width:297mm; height:210mm; background:#fff; margin:8px auto; padding:12mm;
            display:flex; flex-direction:column; overflow:hidden; page-break-after:always; position:relative; }
   .sheet:last-of-type { page-break-after:auto; }
 
-  .frame { border:2px solid #123; border-radius:8px; padding:5mm; display:flex; flex-direction:column; flex:1; min-height:0; }
-  .head { display:flex; justify-content:space-between; align-items:center; gap:10px; border-bottom:2px solid #123; padding-bottom:3mm; margin-bottom:3mm; }
+  .frame { border:2px solid #123; border-radius:8px; padding:4mm 5mm; display:flex; flex-direction:column; flex:1; min-height:0; }
+  .head { display:flex; justify-content:space-between; align-items:center; gap:10px; border-bottom:2px solid #123; padding-bottom:2.5mm; margin-bottom:2.5mm; }
   .head h1 { font-size:16px; margin:0 0 3px; }
   .meta { font-size:11px; color:#444; line-height:1.9; }
-  table { width:100%; border-collapse:collapse; margin-bottom:3mm; }
+  table { width:100%; border-collapse:collapse; margin-bottom:2.5mm; }
   th, td { border:1px solid #999; padding:1.6mm 2.2mm; text-align:right; word-break:break-word; }
-  th { background:#eef2f7; font-size:10.5px; }
-  .money { text-align:left; direction:ltr; white-space:nowrap; }
+  th { background:#eef2f7; font-size:11px; white-space:nowrap; }
+  .money { text-align:left; direction:ltr; white-space:nowrap; font-variant-numeric:tabular-nums; }
+
+  /* ═══ جدول اقلام: عرض ستون‌ها ثابت و حساب‌شده — همه ۱۰ ستون شفاف و بدون له‌شدگی ═══ */
+  .items { table-layout:fixed; }
+  .items th, .items td { padding:1.8mm 2mm; font-size:11px; overflow:hidden; }
+  .items .c-row   { width:8mm;  text-align:center; }
+  .items .c-sstid { width:26mm; }
+  .items .c-title { width:auto; }   /* شرح کالا — بقیه فضا */
+  .items .c-unit  { width:14mm; text-align:center; }
+  .items .c-qty   { width:17mm; text-align:center; }
+  .items .c-fee   { width:24mm; }
+  .items .c-sum   { width:26mm; }
+  .items .c-dis   { width:20mm; }
+  .items .c-adis  { width:26mm; }
+  .items .c-vat   { width:22mm; }
+  .items .c-total { width:27mm; }
+
+  /* ═══ بارکد QR انحصاری فاکتور — در سربرگ، خارج از جدول‌ها: هیچ محتوایی را نمی‌پوشاند ═══ */
+  .qr-box { display:flex; flex-direction:column; align-items:center; gap:1mm; flex-shrink:0; }
+  .qr-box img { width:20mm; height:20mm; }
+  .qr-box small { font-size:8.5px; color:#555; }
   .noborder td { border:none; padding:.8mm 1.5mm; }
   .taxid { font-family:monospace; direction:ltr; letter-spacing:1px; }
   .stamp { border:2px dashed #b00; color:#b00; display:inline-block; padding:2px 10px; border-radius:6px; font-weight:700; transform:rotate(-4deg); }
   .sign { display:flex; gap:12px; margin-top:auto; padding-top:4mm; }
-  .sign div { flex:1; border:1px solid #bbb; border-radius:6px; min-height:22mm; padding:2mm; font-size:11px; color:#555; }
+  .sign div { flex:1; border:1px solid #bbb; border-radius:6px; min-height:16mm; padding:2mm; font-size:11px; color:#555; }
   .page-no { text-align:center; font-size:10.5px; color:#64748b; margin-top:2.5mm; }
   .cont-note { background:#fffbeb; border:1px solid #fcd34d; border-radius:6px; padding:2mm 4mm; font-size:11px; margin-bottom:3mm; }
 
@@ -43,8 +63,8 @@
      همه صفحات «اطلاعات پایه کامل» (سربرگ + فروشنده + خریدار) را تکرار می‌کنند
      و جمع‌بندی/امضا فقط در برگ آخر می‌آید. ═══ */
   $items = $inv->items->values();
-  $perFirst = 14;             // ظرفیت ردیف برگ اول (با جمع‌بندی اگر تک‌برگ باشد)
-  $perNext  = 22;             // ظرفیت برگ‌های بعدی (اطلاعات پایه دارند ولی جمع‌بندی ندارند)
+  $perFirst = 8;              // ظرفیت ردیف برگ اول A4 افقی (با جمع‌بندی اگر تک‌برگ باشد)
+  $perNext  = 14;             // ظرفیت برگ‌های بعدی (اطلاعات پایه دارند ولی جمع‌بندی ندارند)
   $pages = [];
   if ($items->count() <= $perFirst) {
       $pages[] = $items;
@@ -65,8 +85,8 @@
 @endphp
 
 <div class="toolbar">
-  <button onclick="window.print()">🖨 چاپ فاکتور ({{ $totalPages }} برگ A4)</button>
-  <span style="font-size:12px;color:#475569"> — تنظیم چاپ: کاغذ A4 عمودی، Margins = None، Scale = 100%</span>
+  <button onclick="window.print()">🖨 چاپ فاکتور ({{ $totalPages }} برگ A4 افقی)</button>
+  <span style="font-size:12px;color:#475569"> — تنظیم چاپ: کاغذ A4 افقی (Landscape)، Margins = None، Scale = 100%</span>
 </div>
 
 @foreach($pages as $pageIdx => $pageItems)
@@ -85,10 +105,19 @@
         </div>
       </div>
     </div>
-    <div class="meta" style="text-align:left">
-      شماره: <strong>{{ $inv->invoice_no }}</strong><br>
-      تاریخ: {{ $inv->jdate }}<br>
-      تسویه: {{ $inv->setmLabel() }}@if($totalPages > 1)<br>برگ {{ $pageIdx + 1 }} از {{ $totalPages }}@endif
+    <div style="display:flex;align-items:center;gap:6mm">
+      <div class="meta" style="text-align:left">
+        شماره: <strong>{{ $inv->invoice_no }}</strong><br>
+        تاریخ: {{ $inv->jdate }}<br>
+        تسویه: {{ $inv->setmLabel() }}@if($totalPages > 1)<br>برگ {{ $pageIdx + 1 }} از {{ $totalPages }}@endif
+      </div>
+      {{-- ═══ بارکد QR انحصاری این فاکتور — اسکن = نمایش نسخه آنلاین با لینک اختصاصی ═══ --}}
+      @if(!empty($qrDataUri))
+      <div class="qr-box">
+        <img src="{{ $qrDataUri }}" alt="بارکد اصالت فاکتور {{ $inv->invoice_no }}">
+        <small>اصالت‌سنجی با اسکن</small>
+      </div>
+      @endif
     </div>
   </div>
 
@@ -123,27 +152,34 @@
     <tr><td colspan="3">نشانی: {{ $inv->buyer_address ?: '—' }}</td><td>کدپستی: {{ $inv->bpc ?: '—' }}</td></tr>
   </table>
 
-  {{-- ═══ اقلام این برگ ═══ --}}
-  <table>
+  {{-- ═══ اقلام این برگ — جدول با عرض ستون ثابت: هر ۱۰ ستون شفاف و خوانا در A4 افقی ═══ --}}
+  <table class="items">
     <tr>
-      <th>#</th>
-      @if($inv->kind === 'official')<th>شناسه کالا/خدمت</th>@endif
-      <th>شرح کالا / خدمت</th><th>واحد</th><th>مقدار</th><th>فی (ریال)</th><th>مبلغ کل</th><th>تخفیف</th><th>پس از تخفیف</th>
-      <th>ارزش افزوده</th><th>جمع ردیف</th>
+      <th class="c-row">#</th>
+      @if($inv->kind === 'official')<th class="c-sstid">شناسه کالا/خدمت</th>@endif
+      <th class="c-title">شرح کالا / خدمت</th>
+      <th class="c-unit">واحد</th>
+      <th class="c-qty">مقدار</th>
+      <th class="c-fee">فی (ریال)</th>
+      <th class="c-sum">مبلغ کل</th>
+      <th class="c-dis">تخفیف</th>
+      <th class="c-adis">پس از تخفیف</th>
+      <th class="c-vat">ارزش افزوده</th>
+      <th class="c-total">جمع ردیف</th>
     </tr>
     @foreach($pageItems as $k => $it)
     <tr>
-      <td>{{ $rowOffset + $k + 1 }}</td>
-      @if($inv->kind === 'official')<td class="taxid" style="font-size:10px">{{ $it->sstid }}</td>@endif
-      <td>{{ $it->title }}</td>
-      <td>{{ $it->unitLabel() }}</td>
-      <td>{{ rtrim(rtrim(number_format((float)$it->qty, 4), '0'), '.') }}</td>
-      <td class="money">{{ number_format((float)$it->fee) }}</td>
-      <td class="money">{{ number_format((float)$it->prdis) }}</td>
-      <td class="money">{{ number_format((float)$it->dis) }}</td>
-      <td class="money">{{ number_format((float)$it->adis) }}</td>
-      <td class="money">{{ number_format((float)$it->vam) }}</td>
-      <td class="money"><strong>{{ number_format((float)$it->total) }}</strong></td>
+      <td class="c-row">{{ $rowOffset + $k + 1 }}</td>
+      @if($inv->kind === 'official')<td class="c-sstid taxid" style="font-size:10px">{{ $it->sstid }}</td>@endif
+      <td class="c-title">{{ $it->title }}</td>
+      <td class="c-unit">{{ $it->unitLabel() }}</td>
+      <td class="c-qty">{{ rtrim(rtrim(number_format((float)$it->qty, 4), '0'), '.') }}</td>
+      <td class="c-fee money">{{ number_format((float)$it->fee) }}</td>
+      <td class="c-sum money">{{ number_format((float)$it->prdis) }}</td>
+      <td class="c-dis money">{{ number_format((float)$it->dis) }}</td>
+      <td class="c-adis money">{{ number_format((float)$it->adis) }}</td>
+      <td class="c-vat money">{{ number_format((float)$it->vam) }}</td>
+      <td class="c-total money"><strong>{{ number_format((float)$it->total) }}</strong></td>
     </tr>
     @endforeach
     @php $rowOffset += $pageItems->count(); @endphp

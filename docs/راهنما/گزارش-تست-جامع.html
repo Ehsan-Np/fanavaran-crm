@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>گزارش تست جامع سامانه CRM فن آوران دریا — نسخه ۵.۱۵</title>
+<title>گزارش تست جامع سامانه CRM فن آوران دریا — نسخه ۵.۱۶</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; font-family:Vazirmatn,Tahoma,sans-serif; }
   body { background:#f1f5f9; color:#1e293b; line-height:2; padding:24px 12px; }
@@ -19,7 +19,7 @@
 <body>
 <div class="wrap">
   <div class="head">
-    <h1>✅ گزارش تست جامع — نسخه ۵.۱۵</h1>
+    <h1>✅ گزارش تست جامع — نسخه ۵.۱۶</h1>
     <p style="color:#bbf7d0;font-size:13px;margin-top:6px">همه تست‌ها با curl روی نصب واقعی + تست نصب از صفر روی بسته ZIP انجام شده است</p>
   </div>
 
@@ -76,7 +76,7 @@
   </div>
 
   <div class="card" style="text-align:center;color:#64748b;font-size:12px">
-    گزارش تست جامع — نسخه ۵.۱۵ | ورود دمو: 09024561001 / Demo@1234
+    گزارش تست جامع — نسخه ۵.۱۶ | ورود دمو: 09024561001 / Demo@1234
   </div>
 </div>
 
@@ -248,6 +248,44 @@
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">ارسال نامه با ۲ گیرنده تیک‌خورده + رونوشت تکراری ← ۲ گیرنده ثبت، رونوشت تکراری خودکار حذف (dedup)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">جستجوی زنده نام/کد/سِمت + «انتخاب همه» فقط ردیف‌های نمایان + «هیچ‌کدام» + شمارنده زنده «n نفر انتخاب شد ✓»</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">موبایل: ردیف‌های لمسی بلندتر + اسکرول نرم + جلوگیری از ارسال بدون گیرنده با پیام فارسی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۱۶ — فاکتور و بارکد</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">بارکد QR در سربرگ چاپ فاکتور (رسمی + معمولی + نمای عمومی) — بدون پوشاندن محتوا</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">یکتایی توکن بارکد: ۸ فاکتور دمو = ۸ توکن یکتا + newToken با حلقه ضدتکرار دیتابیسی + ensureToken برای فاکتورهای قدیمی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">A4 افقی: جدول اقلام ۱۰/۱۱ ستونه با عرض ثابت — فاکتور ۲۰ قلمی = ۲ برگ با تکرار اطلاعات پایه و جمع‌بندی فقط برگ آخر</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۱۶ — نامه‌نگاری کامل</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">پیش‌نویس: ذخیره بدون گیرنده ← ویرایش ← ارسال با گیرنده گروهی «واحد تولید» = ۱۶ گیرنده ثبت شد</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">ارجاع گروهی ۲ نفر + مهلت 1405/06/05 + لاگین گیرنده ارجاع ← ویجت «در انتظار اقدام» ← ثبت «اقدام شد» با شرح</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">قالب آماده «درخواست مرخصی» + نامه با ۲ پیوست همزمان (ذخیره هر دو در letter_attachments)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">دبیرخانه وارده: ثبت با شماره خودکار و-1405-0001 + اسکن PDF + ارجاع داخلی خودکار به کارتابل شخص مسئول</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">نامه صادره با زنجیره «پاسخ به» نامه وارده + پیگیری ۷ روزه + پرونده موضوعی + رونوشت + تب «در حال پیگیری»</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">جستجو/فیلتر کارتابل (متن/نوع/فوریت/فرستنده/بازه تاریخ) + دکمه‌های اشتراک نامه تاییدشده</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۱۶ — سایر بخش‌ها</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">انبارگردانی: شروع (اسنپ‌شات) ← شمارش ۵۰۰ ← بستن ← موجودی نهایی دقیقاً ۵۰۰ با سند اصلاح خودکار</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">چند انبار + نقطه سفارش با هشدار زرد «زمان خرید مجدد»</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">تسک تکرارشونده هفتگی با چک‌لیست ۳تایی: انجام ← نسخه بعد خودکار با مهلت +۷ روز و چک‌لیست تیک‌نخورده + نمای کانبان</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">PM دستگاه: تعویض روغن ۹۰ روزه ← سررسید در هشدار فهرست ← «انجام شد» ← سررسید بعدی +۹۰ روز</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">پرونده ۳۶۰ درجه مشتری (فاکتور/حمل/گفتگو/مانده) + گزارش سالانه صیاد + تسویه چاپی A4</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">چت: ستاره شخصی + سنجاق مدیر + نوار سنجاق‌شده‌ها | داشبورد: خاموش‌کردن ۲ ویجت ← حذف از خروجی و بازگشت</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">جستجوی سراسری «احسان» ← گروه پرسنل با ۱ نتیجه (با رعایت مجوزها) | manifest/sw.js/آیکن PWA همه 200</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">رگرسیون ۲۴ صفحه کلیدی پس از همه تغییرات: همگی 200 — صفر خطا</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
   </table>
 </div>
 </body>

@@ -19,6 +19,7 @@ class MachineController extends Controller
         if ($r->filled('status')) $q->where('status', $r->status);
         return view('machines.index', [
             'machines' => $q->orderBy('name')->paginate(24)->withQueryString(),
+            'dueServices' => \App\Models\MachineService::dueSoon(7),   // 🔔 سرویس‌های سررسیدشده/نزدیک
         ]);
     }
 
@@ -36,7 +37,7 @@ class MachineController extends Controller
     public function show(Machine $machine)
     {
         $machine->load(['groups.attributes_', 'repairs.technician', 'repairs.stockTransactions.item',
-                        'stockTransactions.item', 'stockTransactions.takenBy']);
+                        'stockTransactions.item', 'stockTransactions.takenBy', 'services']);
         return view('machines.show', [
             'machine' => $machine,
             'personnel' => Personnel::where('status', 'active')->orderByRaw('CAST(code AS INTEGER) ASC')->get(['id', 'first_name', 'last_name', 'code']),
@@ -127,6 +128,51 @@ class MachineController extends Controller
     }
 
     /* ---------------- تعمیرات ---------------- */
+
+    /* ================= سرویس دوره‌ای برنامه‌ریزی‌شده (PM) ================= */
+
+    public function storeService(Request $r, Machine $machine)
+    {
+        $data = $r->validate([
+            'title' => 'required|string|max:200',
+            'interval_days' => 'required|integer|min:1|max:3650',
+            'last_done_jdate' => 'nullable|string|max:12',
+            'notes' => 'nullable|string',
+        ], [], ['title' => 'شرح سرویس', 'interval_days' => 'بازه تکرار']);
+
+        $svc = new \App\Models\MachineService($data + ['machine_id' => $machine->id, 'active' => true]);
+        $svc->syncDates($data['last_done_jdate'] ?? null);
+        $svc->save();
+
+        return back()->with('ok', "سرویس دوره‌ای «{$svc->title}» ثبت شد — سررسید بعدی: {$svc->next_due_jdate}");
+    }
+
+    public function updateService(Request $r, \App\Models\MachineService $service)
+    {
+        $data = $r->validate([
+            'title' => 'required|string|max:200',
+            'interval_days' => 'required|integer|min:1|max:3650',
+            'last_done_jdate' => 'nullable|string|max:12',
+            'notes' => 'nullable|string',
+        ]);
+        $service->fill($data + ['active' => $r->boolean('active', true)]);
+        $service->syncDates($data['last_done_jdate'] ?? null);
+        $service->save();
+        return back()->with('ok', 'سرویس دوره‌ای ویرایش شد.');
+    }
+
+    /** ثبت «انجام شد» سرویس: آخرین انجام = امروز، سررسید بعدی خودکار */
+    public function doneService(\App\Models\MachineService $service)
+    {
+        $service->markDone();
+        return back()->with('ok', "انجام سرویس «{$service->title}» ثبت شد — سررسید بعدی: {$service->next_due_jdate}");
+    }
+
+    public function destroyService(\App\Models\MachineService $service)
+    {
+        $service->delete();
+        return back()->with('ok', 'سرویس دوره‌ای حذف شد.');
+    }
 
     public function storeRepair(Request $r, Machine $machine)
     {

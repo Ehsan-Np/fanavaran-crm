@@ -11,6 +11,38 @@ use Morilog\Jalali\Jalalian;
 
 class DashboardController extends Controller
 {
+    /** ویجت‌های قابل شخصی‌سازی داشبورد (کلید => برچسب) */
+    public const WIDGETS = [
+        'legal'      => '⚖ هشدارهای انطباق قانونی',
+        'chat'       => '💬 گفتگوی آنلاین',
+        'todos'      => '📝 کارهای روزانه و تسک‌ها',
+        'stats'      => '📊 آمار پرسنلی و حضور',
+        'attendance' => '🕐 وضعیت حضور امروز',
+        'recent'     => '👥 آخرین پرسنل ثبت‌شده',
+    ];
+
+    /** ترجیحات ویجت کاربر جاری (پیش‌فرض: همه فعال) */
+    public static function prefs(): array
+    {
+        $saved = json_decode((string) (auth()->user()->dashboard_prefs ?? ''), true) ?: [];
+        $prefs = [];
+        foreach (self::WIDGETS as $key => $label) {
+            $prefs[$key] = array_key_exists($key, $saved) ? (bool) $saved[$key] : true;
+        }
+        return $prefs;
+    }
+
+    /** ذخیره ترجیحات ویجت داشبورد */
+    public function savePrefs(\Illuminate\Http\Request $r)
+    {
+        $prefs = [];
+        foreach (self::WIDGETS as $key => $label) {
+            $prefs[$key] = (bool) $r->boolean("w_$key");
+        }
+        auth()->user()->update(['dashboard_prefs' => json_encode($prefs)]);
+        return back()->with('ok', 'چیدمان داشبورد شما ذخیره شد.');
+    }
+
     public function index()
     {
         $now = Jalalian::now();
@@ -73,6 +105,8 @@ class DashboardController extends Controller
             : collect();
 
         return view('dashboard', [
+            'widgetPrefs' => self::prefs(),
+            'widgetList' => self::WIDGETS,
             'now' => $now,
             'chatRooms' => $chatRooms,
             'recentMessages' => $recentMessages,

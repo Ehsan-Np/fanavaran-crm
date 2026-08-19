@@ -26,6 +26,36 @@ class CustomerController extends Controller
         ]);
     }
 
+    /**
+     * پرونده ۳۶۰ درجه مشتری — فاکتورها + صورتجلسه‌های حمل + گفتگوها + مانده حساب، همه یکجا
+     */
+    public function show(Customer $customer)
+    {
+        $invoices = \App\Models\Invoice::withoutGlobalScope('company')
+            ->where('customer_id', $customer->id)->orderByDesc('id')->take(60)->get();
+
+        $shipments = \App\Models\ShipmentReport::withoutGlobalScope('company')
+            ->where('customer_id', $customer->id)->orderByDesc('id')->take(60)->get();
+
+        $threads = \App\Models\CustomerThread::with('messages')
+            ->where('customer_id', $customer->id)->orderByDesc('last_message_at')->take(30)->get();
+
+        // مانده حساب: جمع فاکتورهای غیرباطل − پیش‌پرداخت‌ها
+        $activeInv   = $invoices->where('status', '!=', 'void');
+        $totalAmount = (float) $activeInv->sum('grand_total');
+        $totalPaid   = (float) $activeInv->sum('prepaid');
+
+        return view('customers.show', [
+            'customer'    => $customer,
+            'invoices'    => $invoices,
+            'shipments'   => $shipments,
+            'threads'     => $threads,
+            'totalAmount' => $totalAmount,
+            'totalPaid'   => $totalPaid,
+            'balance'     => $totalAmount - $totalPaid,
+        ]);
+    }
+
     public function store(Request $r)
     {
         $data = $this->validated($r);

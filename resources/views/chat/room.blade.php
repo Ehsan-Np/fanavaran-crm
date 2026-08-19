@@ -20,6 +20,20 @@
       </span>
     </div>
 
+    {{-- 📌 نوار پیام‌های سنجاق‌شده --}}
+    @php $pinnedMsgs = $messages->filter(fn ($m) => ($pinnedIds ?? collect())->contains($m->id) && !$m->is_deleted); @endphp
+    @if($pinnedMsgs->count())
+    <div style="background:#fdf8e7;border-bottom:1px solid var(--border);padding:8px 14px;font-size:12px;max-height:90px;overflow-y:auto">
+      @foreach($pinnedMsgs as $pm)
+      <div style="display:flex;gap:6px;align-items:center;padding:2px 0">
+        <span>📌</span>
+        <strong>{{ $pm->sender->full_name ?? '' }}:</strong>
+        <span style="flex:1">{{ Str::limit($pm->body ?? '📎 پیوست', 90) }}</span>
+      </div>
+      @endforeach
+    </div>
+    @endif
+
     {{-- پیام‌ها --}}
     <div id="msgs" style="flex:1;overflow-y:auto;padding:16px;background:#f4f6f9;display:flex;flex-direction:column;gap:10px">
       @forelse($messages as $msg)
@@ -89,6 +103,14 @@
             @endif
             @if(!$msg->is_deleted)
               <button type="button" onclick="replyTo({{ $msg->id }}, {{ json_encode(Str::limit($msg->body ?? 'پیوست', 40)) }})" style="background:none;border:none;cursor:pointer;color:inherit;font-size:10px;padding:0">↩ پاسخ</button>
+              {{-- ⭐ ستاره شخصی --}}
+              <form method="POST" action="{{ route('chat.message.star', $msg) }}" style="display:inline">@csrf<input type="hidden" name="as" value="{{ $me->id }}">
+                <button title="{{ ($myStars ?? collect())->contains($msg->id) ? 'برداشتن نشان' : 'نشان‌کردن پیام' }}" style="background:none;border:none;cursor:pointer;color:inherit;font-size:11px;padding:0;{{ ($myStars ?? collect())->contains($msg->id) ? '' : 'opacity:.45' }}">⭐</button>
+              </form>
+              {{-- 📌 سنجاق گروهی (مدیر) --}}
+              <form method="POST" action="{{ route('chat.message.pin', $msg) }}" style="display:inline">@csrf<input type="hidden" name="as" value="{{ $me->id }}">
+                <button title="{{ ($pinnedIds ?? collect())->contains($msg->id) ? 'برداشتن سنجاق' : 'سنجاق برای همه (مدیر)' }}" style="background:none;border:none;cursor:pointer;color:inherit;font-size:11px;padding:0;{{ ($pinnedIds ?? collect())->contains($msg->id) ? '' : 'opacity:.45' }}">📌</button>
+              </form>
             @endif
           </div>
         </div>

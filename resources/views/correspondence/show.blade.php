@@ -27,11 +27,37 @@
           | نوع: {{ $letter->categoryLabel() }}
         </div>
         <div style="white-space:pre-wrap;line-height:2.2">{{ $letter->body }}</div>
-        @if($letter->attachment_path)
-          <div style="margin-top:12px"><a class="btn btn-sm btn-outline" href="{{ \App\Services\Media::url($letter->attachment_path) }}" target="_blank">📎 مشاهده پیوست</a></div>
+        @php $allAtt = collect(); if($letter->attachment_path) $allAtt->push((object)['path'=>$letter->attachment_path,'original_name'=>'پیوست','size_kb'=>null]); $allAtt = $allAtt->merge($attachments ?? collect()); @endphp
+        @if($allAtt->count())
+          <div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap">
+            @foreach($allAtt as $att)
+              <a class="btn btn-sm btn-outline" href="{{ \App\Services\Media::url($att->path) }}" target="_blank">📎 {{ $att->original_name }}@if($att->size_kb) ({{ $att->size_kb }}KB)@endif</a>
+            @endforeach
+          </div>
         @endif
       </div>
     </div>
+
+    {{-- ═══ اگر این نامه به من ارجاع شده و اقدام نکرده‌ام: دکمه «اقدام شد» ═══ --}}
+    @php $myRef = $letter->recipients->first(fn($rc) => $rc->kind === 'ref' && $rc->personnel_id === $me->id); @endphp
+    @if($myRef && $myRef->action_status === 'pending' && $letter->status === 'open')
+    <div class="card" style="margin-bottom:14px;border-right:4px solid var(--accent)">
+      <div class="card-h">📌 این نامه به شما ارجاع شده — پس از انجام، اقدام خود را ثبت کنید
+        @if($myRef->due_jdate)<span class="badge b-gold">مهلت: {{ $myRef->due_jdate }}</span>@endif
+      </div>
+      <div class="card-b">
+        <form method="POST" action="{{ route('correspondence.action', $letter) }}">
+          @csrf
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <input name="action_note" placeholder="شرح اقدام انجام‌شده (اختیاری)" style="flex:1;min-width:200px">
+            <button class="btn btn-gold">✔ اقدام شد</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    @elseif($myRef && $myRef->action_status === 'done')
+    <div class="alert alert-ok" style="margin-bottom:14px">✓ شما اقدام این ارجاع را در {{ \Morilog\Jalali\Jalalian::fromCarbon($myRef->action_at)->format('Y/m/d H:i') }} ثبت کرده‌اید@if($myRef->action_note) — «{{ $myRef->action_note }}»@endif</div>
+    @endif
 
     {{-- پاسخ‌ها --}}
     @foreach($letter->replies as $rep)
@@ -43,8 +69,11 @@
       </div>
       <div class="card-b">
         <div style="white-space:pre-wrap;line-height:2.2">{{ $rep->body }}</div>
-        @if($rep->attachment_path)
-          <div style="margin-top:10px"><a class="btn btn-sm btn-outline" href="{{ \App\Services\Media::url($rep->attachment_path) }}" target="_blank">📎 پیوست</a></div>
+        @php $repAtts = collect(); if($rep->attachment_path) $repAtts->push((object)['path'=>$rep->attachment_path,'original_name'=>'پیوست','size_kb'=>null]); $repAtts = $repAtts->merge(($replyAttachments ?? collect())[$rep->id] ?? collect()); @endphp
+        @if($repAtts->count())
+          <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">
+            @foreach($repAtts as $att)<a class="btn btn-sm btn-outline" href="{{ \App\Services\Media::url($att->path) }}" target="_blank">📎 {{ $att->original_name }}</a>@endforeach
+          </div>
         @endif
       </div>
     </div>
@@ -59,10 +88,11 @@
           @csrf
           <div style="display:grid;gap:10px">
             <textarea name="body" rows="4" required placeholder="متن پاسخ ..."></textarea>
-            <div style="display:flex;gap:10px;align-items:center">
-              <input type="file" name="attachment" style="flex:1">
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+              <input type="file" name="attachments[]" multiple accept=".pdf,.jpg,.jpeg,.png,.xlsx,.docx,.zip" style="flex:1;min-width:200px">
               <button class="btn btn-gold">📨 ارسال پاسخ</button>
             </div>
+            <small style="color:var(--muted)">تا ۵ پیوست، هرکدام حداکثر ۱۰MB</small>
           </div>
         </form>
       </div>
@@ -81,6 +111,9 @@
           <tr>
             <td>{{ $rc->personnel->full_name ?? '—' }}
               @if($rc->kind === 'ref' && $rc->referrer)<div style="font-size:11px;color:var(--muted)">ارجاع از {{ $rc->referrer->full_name }}@if($rc->ref_note) — «{{ $rc->ref_note }}»@endif</div>@endif
+              @if($rc->kind === 'ref' && $rc->due_jdate)<div style="font-size:11px;color:#b45309">⏰ مهلت: {{ $rc->due_jdate }}</div>@endif
+              @if($rc->kind === 'ref' && $rc->action_status === 'done')<div style="font-size:11px;color:var(--green)">✔ اقدام شد@if($rc->action_note) — «{{ $rc->action_note }}»@endif</div>
+              @elseif($rc->kind === 'ref' && $rc->action_status === 'pending')<div style="font-size:11px;color:#b45309">در انتظار اقدام...</div>@endif
             </td>
             <td><span class="badge {{ $rc->kind=='to'?'b-green':($rc->kind=='ref'?'b-gold':'b-gray') }}">{{ $rc->kindLabel() }}</span></td>
             <td>@if($rc->read_at)<span title="{{ $rc->read_at }}" style="color:var(--green)">✓✓</span>@else<span style="color:var(--muted)">—</span>@endif</td>
@@ -139,22 +172,28 @@
       </div>
     </div>
 
-    {{-- ارجاع --}}
+    {{-- ارجاع (گروهی + مهلت اقدام) --}}
     @if($letter->status === 'open' && ($isManager || $letter->recipients->contains('personnel_id', $me->id)))
     <div class="card">
-      <div class="card-h">↪️ ارجاع نامه</div>
+      <div class="card-h">↪️ ارجاع نامه (یک یا چند نفر)</div>
       <div class="card-b">
         <form method="POST" action="{{ route('correspondence.refer', $letter) }}">
           @csrf
           <div style="display:grid;gap:10px">
-            <div><label>ارجاع به *</label>
-              <select name="to_personnel" required>
+            <div><label>ارجاع به * <small style="color:var(--muted)">(با تیک ✓ چند نفر انتخاب کنید)</small></label>
+              <div style="border:1px solid var(--border);border-radius:8px;max-height:180px;overflow-y:auto;-webkit-overflow-scrolling:touch">
                 @foreach($personnel as $p)
-                  @if($p->id !== $me->id)<option value="{{ $p->id }}">{{ $p->code }} — {{ $p->full_name }}</option>@endif
+                  @if($p->id !== $me->id)
+                  <label style="display:flex;align-items:center;gap:8px;padding:9px 12px;margin:0;font-weight:400;font-size:13px;cursor:pointer;border-bottom:1px solid #f1f5f9">
+                    <input type="checkbox" name="to_personnel[]" value="{{ $p->id }}" style="width:auto">
+                    {{ $p->code }} — {{ $p->full_name }}
+                  </label>
+                  @endif
                 @endforeach
-              </select>
+              </div>
             </div>
             <div><label>دستور اقدام (اختیاری)</label><input name="ref_note" placeholder="بررسی و اعلام نظر ظرف ۲ روز"></div>
+            <div><label>مهلت اقدام (اختیاری — شمسی)</label><input name="due_jdate" placeholder="1405/06/05"></div>
             <button class="btn btn-outline">↪ ارجاع</button>
           </div>
         </form>

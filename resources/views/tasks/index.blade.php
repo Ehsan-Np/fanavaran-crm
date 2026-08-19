@@ -2,6 +2,11 @@
 @section('title', 'مدیریت تسک‌ها و پیگیری امور')
 @section('content')
 
+<div style="margin-bottom:12px">
+  <span class="btn btn-sm btn-gold">📋 نمای فهرست</span>
+  <a href="{{ route('tasks.kanban') }}" class="btn btn-sm btn-outline">🗂 نمای کانبان</a>
+</div>
+
 <div class="grid g4" style="margin-bottom:20px">
   <div class="stat gold"><div class="num">{{ $stats['open'] }}</div><div class="lbl">کارهای باز</div></div>
   <div class="stat"><div class="num" style="color:var(--red)">{{ $stats['overdue'] }}</div><div class="lbl">گذشته از مهلت</div></div>
@@ -33,6 +38,20 @@
               <select name="priority"><option value="normal">عادی</option><option value="high">مهم</option><option value="urgent">فوری</option><option value="low">کم</option></select>
             </div>
             <div style="flex:1"><label>مهلت (شمسی)</label><input name="due_jdate" placeholder="{{ \Morilog\Jalali\Jalalian::now()->addDays(7)->format('Y/m/d') }}"></div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <div style="flex:1"><label>🔁 تکرار خودکار</label>
+              <select name="repeat_interval">
+                <option value="">— بدون تکرار —</option>
+                <option value="daily">روزانه</option>
+                <option value="weekly">هفتگی</option>
+                <option value="monthly">ماهانه</option>
+              </select>
+              <small style="color:var(--muted)">با «انجام شدن»، نسخه دوره بعد خودکار ساخته می‌شود.</small>
+            </div>
+          </div>
+          <div><label>☑ چک‌لیست زیرکارها (هر خط یک مورد — اختیاری)</label>
+            <textarea name="checklist" rows="3" placeholder="خرید قطعه&#10;هماهنگی با پیمانکار&#10;تست نهایی"></textarea>
           </div>
           <div style="background:#f8fafc;border-radius:6px;padding:10px">
             <label style="display:flex;gap:8px;align-items:center;margin:0;font-weight:400;cursor:pointer">

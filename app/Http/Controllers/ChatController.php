@@ -83,10 +83,42 @@ class ChatController extends Controller
         // به‌روزرسانی آخرین بازدید
         $room->members()->where('personnel_id', $me->id)->update(['last_read_at' => now()]);
 
+        $msgIds = $messages->pluck('id');
+
         return view('chat.room', [
             'me' => $me, 'room' => $room, 'messages' => $messages,
             'allPersonnel' => Personnel::where('status', 'active')->orderByRaw('CAST(code AS INTEGER) ASC')->get(),
+            'myStars' => \App\Models\ChatMessageStar::myStars($me->id, $msgIds),   // ⭐ نشان‌شده‌های من
+            'pinnedIds' => \App\Models\ChatMessageStar::pinnedIn($msgIds),          // 📌 سنجاق‌های گروه
         ]);
+    }
+
+    /** ⭐ ستاره/برداشتن ستاره پیام (شخصی) */
+    public function toggleStar(Request $r, ChatMessage $message)
+    {
+        $me = $this->viewer($r);
+        abort_unless($message->room && $message->room->members->contains('personnel_id', $me->id), 403);
+
+        $existing = \App\Models\ChatMessageStar::where('message_id', $message->id)
+            ->where('personnel_id', $me->id)->where('kind', 'star')->first();
+        $existing ? $existing->delete()
+                  : \App\Models\ChatMessageStar::create(['message_id' => $message->id, 'personnel_id' => $me->id, 'kind' => 'star']);
+
+        return back()->with('ok', $existing ? 'ستاره برداشته شد.' : '⭐ پیام نشان شد.');
+    }
+
+    /** 📌 سنجاق/برداشتن سنجاق پیام در گروه (فقط مدیر گفتگو) */
+    public function togglePin(Request $r, ChatMessage $message)
+    {
+        $me = $this->viewer($r);
+        $room = $message->room;
+        abort_unless($room && $this->canManageRoom($r, $room, $me), 403, 'فقط مدیر گفتگو می‌تواند پیام سنجاق کند.');
+
+        $existing = \App\Models\ChatMessageStar::where('message_id', $message->id)->where('kind', 'pin')->first();
+        $existing ? $existing->delete()
+                  : \App\Models\ChatMessageStar::create(['message_id' => $message->id, 'personnel_id' => $me->id, 'kind' => 'pin']);
+
+        return back()->with('ok', $existing ? 'سنجاق برداشته شد.' : '📌 پیام سنجاق شد.');
     }
 
     public function storeGroup(Request $r)

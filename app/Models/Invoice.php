@@ -51,9 +51,26 @@ class Invoice extends Model
         return $prefix . str_pad($n, 4, '0', STR_PAD_LEFT);
     }
 
+    /**
+     * توکن عمومی یکتا و انحصاری هر فاکتور (لینک بارکد QR) —
+     * تضمین صددرصدی عدم تکرار: تا وقتی توکن تولیدشده در دیتابیس موجود باشد، دوباره تولید می‌شود.
+     */
     public static function newToken(): string
     {
-        return Str::random(48);
+        do {
+            $token = Str::random(48);
+        } while (static::withoutGlobalScope('company')->where('public_token', $token)->exists());
+        return $token;
+    }
+
+    /** تضمین وجود توکن یکتا برای فاکتورهای قدیمی که توکن ندارند */
+    public function ensureToken(): string
+    {
+        if (!$this->public_token) {
+            $this->public_token = static::newToken();
+            $this->saveQuietly();
+        }
+        return $this->public_token;
     }
 
     /** بازمحاسبه جمع‌ها از ردیف‌ها (رقم‌به‌رقم) */

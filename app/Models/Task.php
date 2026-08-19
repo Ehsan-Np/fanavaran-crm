@@ -8,6 +8,10 @@ class Task extends Model {
     public function assignee() { return $this->belongsTo(Personnel::class, 'assigned_to'); }
     public function assigner() { return $this->belongsTo(Personnel::class, 'assigned_by'); }
     public function updates() { return $this->hasMany(TaskUpdate::class)->orderByDesc('id'); }
+    public function checklist() { return $this->hasMany(TaskChecklistItem::class)->orderBy('sort'); }
+    public function repeatLabel(): ?string {
+        return ['daily' => 'روزانه', 'weekly' => 'هفتگی', 'monthly' => 'ماهانه'][$this->repeat_interval] ?? null;
+    }
 
     public static function statusLabel(?string $s): string {
         return ['todo'=>'در انتظار شروع','in_progress'=>'در حال انجام','waiting'=>'منتظر پاسخ/پیگیری',

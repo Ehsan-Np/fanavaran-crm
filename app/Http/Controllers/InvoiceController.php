@@ -216,13 +216,21 @@ class InvoiceController extends Controller
     public function printView(Invoice $invoice)
     {
         $invoice->load(['items', 'customer', 'dispatch.moadian']);
-        return view('invoices.print', ['inv' => $invoice, 'settings' => MoadianService::settings(), 'public' => false]);
+        $invoice->ensureToken(); // بارکد یونیک — فاکتورهای قدیمی بدون توکن هم توکن انحصاری می‌گیرند
+        return view('invoices.print', ['inv' => $invoice, 'settings' => MoadianService::settings(), 'public' => false, 'qrDataUri' => $this->qrDataUri($invoice)]);
     }
 
     public function publicView(string $token)
     {
-        $invoice = Invoice::with(['items', 'dispatch.moadian'])->where('public_token', $token)->firstOrFail();
-        return view('invoices.print', ['inv' => $invoice, 'settings' => MoadianService::settings(), 'public' => true]);
+        $invoice = Invoice::withoutGlobalScope('company')->with(['items', 'dispatch.moadian'])->where('public_token', $token)->firstOrFail();
+        return view('invoices.print', ['inv' => $invoice, 'settings' => MoadianService::settings(), 'public' => true, 'qrDataUri' => $this->qrDataUri($invoice)]);
+    }
+
+    /** بارکد QR انحصاری فاکتور: لینک عمومی /f/{token} — هر فاکتور توکن ۴۸ کاراکتری یکتا دارد */
+    private function qrDataUri(Invoice $invoice): string
+    {
+        $options = new \chillerlan\QRCode\QROptions(['outputBase64' => true, 'scale' => 4, 'quietzoneSize' => 1]);
+        return (new \chillerlan\QRCode\QRCode($options))->render(route('invoices.public', $invoice->ensureToken()));
     }
 
     /* ================= کمکی ================= */

@@ -5,6 +5,35 @@
 @if($lowStockCount > 0)
 <div class="alert alert-err">⚠ {{ $lowStockCount }} کالا زیر حداقل موجودی هستند! <a href="{{ route('warehouse.index', ['low_stock' => 1]) }}">نمایش</a></div>
 @endif
+@if($reorderCount > 0)
+<div class="alert" style="background:#fffbeb;border:1px solid #fcd34d;color:#92400e">🛒 {{ $reorderCount }} کالا به «نقطه سفارش» رسیده‌اند — زمان خرید مجدد است. <a href="{{ route('warehouse.index', ['reorder' => 1]) }}">نمایش</a></div>
+@endif
+
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+  <a href="{{ route('warehouse.stocktakings') }}" class="btn btn-outline">📋 انبارگردانی</a>
+  <a href="{{ route('warehouse.transactions') }}" class="btn btn-outline">🔄 همه تراکنش‌ها</a>
+  <details style="display:inline-block">
+    <summary class="btn btn-outline" style="cursor:pointer;list-style:none">🏬 مدیریت انبارها ({{ $warehouses->count() }})</summary>
+    <div class="card" style="position:absolute;z-index:30;min-width:320px;margin-top:6px;box-shadow:0 8px 24px rgba(0,0,0,.15)">
+      <div class="card-b">
+        @foreach($warehouses as $wh)
+        <form method="POST" action="{{ route('warehouse.warehouses.update', $wh) }}" style="display:flex;gap:6px;margin-bottom:6px">
+          @csrf @method('PUT')
+          <input name="name" value="{{ $wh->name }}" required style="flex:2">
+          <input name="location" value="{{ $wh->location }}" placeholder="محل" style="flex:1">
+          <button class="btn btn-sm btn-primary">💾</button>
+        </form>
+        @endforeach
+        <form method="POST" action="{{ route('warehouse.warehouses.store') }}" style="display:flex;gap:6px;border-top:1px dashed var(--border);padding-top:8px">
+          @csrf
+          <input name="name" placeholder="نام انبار جدید *" required style="flex:2">
+          <input name="location" placeholder="محل" style="flex:1">
+          <button class="btn btn-sm btn-gold">➕</button>
+        </form>
+      </div>
+    </div>
+  </details>
+</div>
 
 <div class="grid g2" style="grid-template-columns: 360px 1fr">
   <div class="card" style="align-self:flex-start">
@@ -25,6 +54,14 @@
             <div style="flex:1"><label>واحد</label><input name="unit" value="عدد"></div>
             <div style="flex:1"><label>حداقل موجودی</label><input name="min_stock" type="number" step="0.01" value="0"></div>
           </div>
+          <div style="display:flex;gap:8px">
+            <div style="flex:1"><label>نقطه سفارش (هشدار خرید)</label><input name="reorder_point" type="number" step="0.01" value="0"></div>
+            <div style="flex:1"><label>انبار</label>
+              <select name="warehouse_id"><option value="">— پیش‌فرض —</option>
+                @foreach($warehouses as $wh)<option value="{{ $wh->id }}">{{ $wh->name }}</option>@endforeach
+              </select>
+            </div>
+          </div>
           <div><label>محل قرارگیری در انبار</label><input name="warehouse_location" placeholder="انبار اصلی — ردیف ۳"></div>
           <div><label>شماره قفسه</label><input name="shelf_no" placeholder="A-12"></div>
           <div><label>عکس محصول</label><input type="file" name="photo" accept="image/*"></div>
@@ -43,7 +80,11 @@
           <select name="category_id" style="width:150px"><option value="">همه دسته‌ها</option>
             @foreach($categories as $c)<option value="{{ $c->id }}" @selected(request('category_id')==$c->id)>{{ $c->name }}</option>@endforeach
           </select>
+          <select name="warehouse_id" style="width:130px"><option value="">همه انبارها</option>
+            @foreach($warehouses as $wh)<option value="{{ $wh->id }}" @selected(request('warehouse_id')==$wh->id)>{{ $wh->name }}</option>@endforeach
+          </select>
           <label style="display:flex;align-items:center;gap:5px;margin:0;font-weight:400"><input type="checkbox" name="low_stock" value="1" @checked(request('low_stock')) style="width:auto">فقط کسری</label>
+          <label style="display:flex;align-items:center;gap:5px;margin:0;font-weight:400"><input type="checkbox" name="reorder" value="1" @checked(request('reorder')) style="width:auto">نقطه سفارش</label>
           <button class="btn btn-sm btn-primary">فیلتر</button>
         </form>
         <span>{{ $items->total() }} کالا</span>

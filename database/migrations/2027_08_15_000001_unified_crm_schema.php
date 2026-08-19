@@ -38,7 +38,7 @@ return new class extends Migration
     ];
 
     /** نام فایل‌های unified نسخه‌های قبلی — اگر ثبت شده باشند یعنی همه بخش‌های آن نسخه اجرا شده‌اند */
-    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema', '2027_08_11_000001_unified_crm_schema', '2027_08_12_000001_unified_crm_schema', '2027_08_13_000001_unified_crm_schema'];
+    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema', '2027_08_11_000001_unified_crm_schema', '2027_08_12_000001_unified_crm_schema', '2027_08_13_000001_unified_crm_schema', '2027_08_14_000001_unified_crm_schema'];
 
     /** آیا این بخش قبلاً (به هر شکلی) اجرا شده است؟ */
     private function legacyRan(string $section): bool
@@ -70,7 +70,143 @@ return new class extends Migration
         $this->upV512Compliance();     // ⚖ v5.12: مشاغل سخت + بیمه غذا + تایید مالیات + صندوق گفتگو (گاردشده)
         $this->upV513Enterprise();     // 🏢 v5.13: چندشرکتی + حسابداری دوبل + امضای مطمئن + کارگزاری NTSW
         $this->upV514AttendanceSessions(); // ⏱ v5.14: چندین ورود/خروج در روز (مرخصی ساعتی)
+        $this->upV516FullFeatures();   // 🚀 v5.16: بارکد فاکتور + نامه‌نگاری کامل + انبار/مشتری/تسک/PM/صیاد/چت/جستجو (گاردشده)
         $this->upPerformanceIndexes(); // ⚡ ایندکس‌های کارایی v5.7 (همیشه — idempotent)
+    }
+
+    /* ═══════════ v516 — تکمیل جامع: نامه‌نگاری، انبار، تسک، PM، چت، فاکتور ═══════════ */
+    private function upV516FullFeatures(): void
+    {
+        /* ---------- ① نامه داخلی: پیش‌نویس + مهلت ارجاع + پیگیری اقدام ---------- */
+        Schema::table('internal_letters', function (Blueprint $t) {
+            if (!Schema::hasColumn('internal_letters', 'is_draft')) $t->boolean('is_draft')->default(false);          // پیش‌نویس (هنوز ارسال نشده)
+        });
+        Schema::table('internal_letter_recipients', function (Blueprint $t) {
+            if (!Schema::hasColumn('internal_letter_recipients', 'due_jdate')) $t->string('due_jdate', 10)->nullable();     // مهلت اقدام ارجاع (شمسی)
+            if (!Schema::hasColumn('internal_letter_recipients', 'action_status')) $t->string('action_status', 20)->nullable(); // pending | done — پیگیری اقدام ارجاع
+            if (!Schema::hasColumn('internal_letter_recipients', 'action_note')) $t->string('action_note', 500)->nullable();     // شرح اقدام انجام‌شده
+            if (!Schema::hasColumn('internal_letter_recipients', 'action_at')) $t->timestamp('action_at')->nullable();      // زمان اعلام اقدام
+        });
+
+        /* ---------- ② پیوست‌های چندگانه نامه (داخلی + رسمی) ---------- */
+        if (!Schema::hasTable('letter_attachments')) Schema::create('letter_attachments', function (Blueprint $t) {
+            $t->id();
+            $t->string('letter_type', 40);                 // internal | official — نوع نامه
+            $t->unsignedBigInteger('letter_id');           // شناسه نامه
+            $t->string('path');                            // مسیر فایل
+            $t->string('original_name');                   // نام اصلی فایل
+            $t->unsignedInteger('size_kb')->default(0);    // حجم (KB)
+            $t->timestamps();
+            $t->index(['letter_type', 'letter_id']);
+        });
+
+        /* ---------- ③ قالب‌های آماده نامه داخلی ---------- */
+        if (!Schema::hasTable('letter_templates')) Schema::create('letter_templates', function (Blueprint $t) {
+            $t->id();
+            $t->string('title');                           // عنوان قالب: درخواست مرخصی...
+            $t->string('scope', 20)->default('internal');  // internal | official
+            $t->string('category', 30)->default('request');
+            $t->string('subject')->nullable();             // موضوع پیش‌فرض
+            $t->text('body');                              // متن قالب
+            $t->boolean('active')->default(true);
+            $t->timestamps();
+        });
+
+        /* ---------- ④ نامه رسمی: دبیرخانه وارده + زنجیره + رونوشت + امضای دوم + پیگیری ---------- */
+        Schema::table('letters', function (Blueprint $t) {
+            if (!Schema::hasColumn('letters', 'direction')) $t->string('direction', 10)->default('out');       // out صادره | in وارده
+            if (!Schema::hasColumn('letters', 'incoming_no')) $t->string('incoming_no')->nullable();           // شماره وارده (اندیکاتور دبیرخانه)
+            if (!Schema::hasColumn('letters', 'external_no')) $t->string('external_no')->nullable();           // شماره نامه طرف مقابل
+            if (!Schema::hasColumn('letters', 'external_jdate')) $t->string('external_jdate', 12)->nullable(); // تاریخ نامه طرف مقابل
+            if (!Schema::hasColumn('letters', 'scan_path')) $t->string('scan_path')->nullable();               // اسکن نامه وارده
+            if (!Schema::hasColumn('letters', 'party_type')) $t->string('party_type', 20)->nullable();         // customer | supplier | partner | other — نوع طرف مکاتبه
+            if (!Schema::hasColumn('letters', 'party_id')) $t->unsignedBigInteger('party_id')->nullable();     // شناسه طرف مکاتبه
+            if (!Schema::hasColumn('letters', 'ref_type')) $t->string('ref_type', 12)->nullable();             // reply پاسخ | atf عطف | peyro پیرو
+            if (!Schema::hasColumn('letters', 'ref_letter_id')) $t->unsignedBigInteger('ref_letter_id')->nullable(); // نامه مرجع زنجیره
+            if (!Schema::hasColumn('letters', 'cc_names')) $t->text('cc_names')->nullable();                   // رونوشت‌ها (هر خط یک نام)
+            if (!Schema::hasColumn('letters', 'signature2_id')) $t->unsignedBigInteger('signature2_id')->nullable(); // امضاکننده دوم
+            if (!Schema::hasColumn('letters', 'followup_days')) $t->unsignedSmallInteger('followup_days')->default(0); // یادآوری پیگیری پس از n روز (۰ = ندارد)
+            if (!Schema::hasColumn('letters', 'followup_done_at')) $t->timestamp('followup_done_at')->nullable();      // پاسخ رسید / پیگیری بسته شد
+            if (!Schema::hasColumn('letters', 'dossier')) $t->string('dossier', 100)->nullable();              // پرونده موضوعی (طبقه‌بندی)
+        });
+
+        /* ---------- ⑤ فاکتور: تضمین یکتایی بارکد (public_token) ---------- */
+        // ستون از قبل هست؛ فقط برای رکوردهای قدیمیِ بدون توکن، در Seeder/Controller تولید می‌شود.
+
+        /* ---------- ⑥ انبار: چند انبار + انبارگردانی ---------- */
+        if (!Schema::hasTable('warehouses')) Schema::create('warehouses', function (Blueprint $t) {
+            $t->id();
+            $t->string('name');                            // نام انبار: انبار مرکزی، انبار قطعات...
+            $t->string('location')->nullable();
+            $t->boolean('active')->default(true);
+            $t->timestamps();
+        });
+        Schema::table('warehouse_items', function (Blueprint $t) {
+            if (!Schema::hasColumn('warehouse_items', 'warehouse_id')) $t->unsignedBigInteger('warehouse_id')->nullable(); // انبار محل نگهداری
+            if (!Schema::hasColumn('warehouse_items', 'reorder_point')) $t->decimal('reorder_point', 12, 2)->default(0);   // نقطه سفارش
+        });
+        if (!Schema::hasTable('stocktakings')) Schema::create('stocktakings', function (Blueprint $t) {
+            $t->id();
+            $t->string('title');                           // عنوان انبارگردانی
+            $t->unsignedBigInteger('warehouse_id')->nullable();
+            $t->string('jdate', 12);                       // تاریخ شمسی
+            $t->string('status', 15)->default('open');     // open | closed
+            $t->foreignId('created_by')->nullable()->constrained('personnel')->nullOnDelete();
+            $t->timestamps();
+        });
+        if (!Schema::hasTable('stocktaking_lines')) Schema::create('stocktaking_lines', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('stocktaking_id')->constrained('stocktakings')->cascadeOnDelete();
+            $t->foreignId('item_id')->constrained('warehouse_items')->cascadeOnDelete();
+            $t->decimal('system_qty', 12, 2)->default(0);  // موجودی سیستمی هنگام شمارش
+            $t->decimal('counted_qty', 12, 2)->nullable(); // شمارش فیزیکی
+            $t->string('note', 300)->nullable();
+            $t->timestamps();
+            $t->unique(['stocktaking_id', 'item_id']);
+        });
+
+        /* ---------- ⑦ تسک: چک‌لیست زیرکار + تکرارشونده ---------- */
+        if (!Schema::hasTable('task_checklist_items')) Schema::create('task_checklist_items', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('task_id')->constrained('tasks')->cascadeOnDelete();
+            $t->string('title', 300);
+            $t->boolean('is_done')->default(false);
+            $t->integer('sort')->default(0);
+            $t->timestamps();
+        });
+        Schema::table('tasks', function (Blueprint $t) {
+            if (!Schema::hasColumn('tasks', 'repeat_interval')) $t->string('repeat_interval', 15)->nullable(); // daily | weekly | monthly — تکرارشونده
+        });
+
+        /* ---------- ⑧ دستگاه‌ها: سرویس دوره‌ای (PM) ---------- */
+        if (!Schema::hasTable('machine_services')) Schema::create('machine_services', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('machine_id')->constrained('machines')->cascadeOnDelete();
+            $t->string('title');                           // شرح سرویس: تعویض روغن، فیلتر...
+            $t->unsignedSmallInteger('interval_days');     // بازه تکرار (روز)
+            $t->date('last_done')->nullable();             // آخرین انجام
+            $t->string('last_done_jdate', 12)->nullable();
+            $t->date('next_due')->nullable();              // سررسید بعدی
+            $t->string('next_due_jdate', 12)->nullable();
+            $t->text('notes')->nullable();
+            $t->boolean('active')->default(true);
+            $t->timestamps();
+        });
+
+        /* ---------- ⑨ چت: پین/ستاره پیام ---------- */
+        if (!Schema::hasTable('chat_message_stars')) Schema::create('chat_message_stars', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedBigInteger('message_id');
+            $t->unsignedBigInteger('personnel_id');
+            $t->string('kind', 10)->default('star');       // star ستاره شخصی | pin سنجاق گروهی
+            $t->timestamps();
+            $t->unique(['message_id', 'personnel_id', 'kind']);
+        });
+
+        /* ---------- ⑩ داشبورد: ترجیحات ویجت هر کاربر ---------- */
+        Schema::table('users', function (Blueprint $t) {
+            if (!Schema::hasColumn('users', 'dashboard_prefs')) $t->text('dashboard_prefs')->nullable(); // JSON ویجت‌های فعال/غیرفعال
+        });
     }
 
     /* ═══════════ v514 — بازه‌های چندگانه ورود/خروج روزانه ═══════════ */
@@ -424,6 +560,7 @@ return new class extends Migration
 
     public function down(): void
     {
+        $this->downV516FullFeatures();
         $this->downV514AttendanceSessions();
         $this->downV513Enterprise();
         $this->downV512Compliance();
@@ -440,6 +577,18 @@ return new class extends Migration
         $this->downPolygonPresenceFlags();
         $this->downAuditLogAndBotExpense();
         $this->downCreateFullCrmSchema();
+    }
+
+    private function downV516FullFeatures(): void
+    {
+        Schema::dropIfExists('chat_message_stars');
+        Schema::dropIfExists('machine_services');
+        Schema::dropIfExists('task_checklist_items');
+        Schema::dropIfExists('stocktaking_lines');
+        Schema::dropIfExists('stocktakings');
+        Schema::dropIfExists('warehouses');
+        Schema::dropIfExists('letter_templates');
+        Schema::dropIfExists('letter_attachments');
     }
 
     /* ═══════════ 2026_01_01_000001_create_full_crm_schema ═══════════ */

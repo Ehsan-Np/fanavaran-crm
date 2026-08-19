@@ -96,6 +96,62 @@
   </div>
 </div>
 
+{{-- ============ سرویس دوره‌ای برنامه‌ریزی‌شده (PM) ============ --}}
+<div class="grid g2" style="grid-template-columns: 380px 1fr">
+  <div class="card" style="align-self:flex-start">
+    <div class="card-h">🔧 سرویس دوره‌ای جدید</div>
+    <div class="card-b">
+      <form method="POST" action="{{ route('machines.services.store', $machine) }}">
+        @csrf
+        <div style="display:grid;gap:10px">
+          <div><label>شرح سرویس *</label><input name="title" required placeholder="تعویض روغن / سرویس فیلتر هوا / گریس‌کاری"></div>
+          <div style="display:flex;gap:8px">
+            <div style="flex:1"><label>هر چند روز؟ *</label><input name="interval_days" type="number" min="1" max="3650" required placeholder="90"></div>
+            <div style="flex:1"><label>آخرین انجام (شمسی — خالی = امروز)</label><input name="last_done_jdate" placeholder="{{ \Morilog\Jalali\Jalalian::now()->format('Y/m/d') }}"></div>
+          </div>
+          <div><label>توضیحات</label><textarea name="notes" rows="2"></textarea></div>
+          <button class="btn btn-gold">ثبت برنامه سرویس</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-h">برنامه سرویس‌های دوره‌ای ({{ $machine->services->count() }})</div>
+    <div class="card-b" style="padding:0;overflow-x:auto">
+      <table>
+        <tr><th>سرویس</th><th>بازه</th><th>آخرین انجام</th><th>سررسید بعدی</th><th>وضعیت</th><th></th></tr>
+        @forelse($machine->services as $svc)
+        @php $d = $svc->daysToDue(); @endphp
+        <tr @if($d !== null && $d <= 0) style="background:#fff5f5" @endif>
+          <td><strong>{{ $svc->title }}</strong>@if($svc->notes)<div style="font-size:11px;color:var(--muted)">{{ $svc->notes }}</div>@endif</td>
+          <td>هر {{ $svc->interval_days }} روز</td>
+          <td>{{ $svc->last_done_jdate ?: '—' }}</td>
+          <td>{{ $svc->next_due_jdate ?: '—' }}</td>
+          <td>
+            @if(!$svc->active)<span class="badge b-gray">غیرفعال</span>
+            @elseif($d !== null && $d < 0)<span class="badge b-red">{{ abs($d) }} روز گذشته!</span>
+            @elseif($d === 0)<span class="badge b-red">امروز</span>
+            @elseif($d !== null && $d <= 7)<span class="badge b-gold">{{ $d }} روز مانده</span>
+            @else<span class="badge b-green">{{ $d }} روز مانده</span>@endif
+          </td>
+          <td style="white-space:nowrap">
+            <form method="POST" action="{{ route('machines.services.done', $svc) }}" style="display:inline">@csrf
+              <button class="btn btn-sm btn-gold" title="ثبت انجام امروز">✔ انجام شد</button>
+            </form>
+            <form method="POST" action="{{ route('machines.services.destroy', $svc) }}" style="display:inline" onsubmit="return confirm('حذف برنامه سرویس؟')">@csrf @method('DELETE')
+              <button class="btn btn-sm btn-danger">🗑</button>
+            </form>
+          </td>
+        </tr>
+        @empty
+        <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px">برنامه سرویسی تعریف نشده — از فرم کنار اضافه کنید.</td></tr>
+        @endforelse
+      </table>
+    </div>
+  </div>
+</div>
+
 {{-- ============ تعمیرات ============ --}}
 <div class="grid g2" style="grid-template-columns: 380px 1fr">
   <div class="card" style="align-self:flex-start">
