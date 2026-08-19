@@ -38,7 +38,7 @@ return new class extends Migration
     ];
 
     /** نام فایل‌های unified نسخه‌های قبلی — اگر ثبت شده باشند یعنی همه بخش‌های آن نسخه اجرا شده‌اند */
-    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema'];
+    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema', '2027_08_11_000001_unified_crm_schema'];
 
     /** آیا این بخش قبلاً (به هر شکلی) اجرا شده است؟ */
     private function legacyRan(string $section): bool
@@ -67,7 +67,60 @@ return new class extends Migration
         if (!$this->legacyRan('V56BankPayrollLetters')) $this->upV56BankPayrollLetters();
         $this->upNtswTradeModule();    // 🌐 ماژول سامانه جامع تجارت v5.8 (گارد hasTable — همیشه امن)
         $this->upNtswComplianceV510(); // 🌐 تکمیل انطباق NTSW v5.10 (پروفرما/فروشنده خارجی/تجارت داخلی/رفع تعهد)
+        $this->upV512Compliance();     // ⚖ v5.12: مشاغل سخت + بیمه غذا + تایید مالیات + صندوق گفتگو (گاردشده)
         $this->upPerformanceIndexes(); // ⚡ ایندکس‌های کارایی v5.7 (همیشه — idempotent)
+    }
+
+    /* ═══════════ v512 — انطباق تکمیلی + صندوق گفتگوی مشتریان ═══════════ */
+    private function upV512Compliance(): void
+    {
+        // پرچم مشاغل سخت و زیان‌آور (ماده ۷۶ ق.تامین اجتماعی)
+        if (Schema::hasTable('personnel') && !Schema::hasColumn('personnel', 'hard_job')) {
+            Schema::table('personnel', function (Blueprint $t) {
+                $t->boolean('hard_job')->default(false);          // شغل سخت و زیان‌آور (رای کمیته استانی)
+                $t->string('hard_job_note', 200)->nullable();     // شماره/تاریخ رای کمیته
+            });
+        }
+        // تنظیمات حقوق: بیمه‌پذیری کمک‌هزینه غذای نقدی + تایید جدول مالیات سال
+        if (Schema::hasTable('payroll_settings')) {
+            Schema::table('payroll_settings', function (Blueprint $t) {
+                if (!Schema::hasColumn('payroll_settings', 'food_allowance_insurable')) $t->boolean('food_allowance_insurable')->default(false);
+                if (!Schema::hasColumn('payroll_settings', 'tax_table_confirmed')) $t->boolean('tax_table_confirmed')->default(false);
+            });
+        }
+        // صندوق گفتگوی مشتریان (جایگزین داخلی Chatwoot)
+        if (!Schema::hasTable('customer_threads')) {
+            Schema::create('customer_threads', function (Blueprint $t) {
+                $t->id();
+                $t->foreignId('customer_id')->nullable()->constrained('customers')->nullOnDelete();
+                $t->string('subject', 200);
+                $t->string('guest_name', 150)->nullable();        // مهمان بدون پرونده مشتری
+                $t->string('guest_phone', 20)->nullable();
+                $t->string('token', 64)->unique();                // لینک عمومی گفتگو برای مشتری
+                $t->string('status', 15)->default('open');        // open | closed
+                $t->foreignId('assigned_to')->nullable()->constrained('personnel')->nullOnDelete();
+                $t->timestamp('last_message_at')->nullable();
+                $t->timestamps();
+                $t->index(['status', 'last_message_at']);
+            });
+        }
+        if (!Schema::hasTable('customer_thread_messages')) {
+            Schema::create('customer_thread_messages', function (Blueprint $t) {
+                $t->id();
+                $t->foreignId('thread_id')->constrained('customer_threads')->cascadeOnDelete();
+                $t->string('sender_type', 10)->default('staff');  // staff | customer
+                $t->foreignId('personnel_id')->nullable()->constrained('personnel')->nullOnDelete();
+                $t->text('body');
+                $t->timestamp('read_at')->nullable();             // خوانده‌شدن توسط طرف مقابل
+                $t->timestamps();
+            });
+        }
+    }
+
+    private function downV512Compliance(): void
+    {
+        Schema::dropIfExists('customer_thread_messages');
+        Schema::dropIfExists('customer_threads');
     }
 
     /* ═══════════ v58 — ماژول سامانه جامع تجارت (NTSW) ═══════════ */
@@ -239,6 +292,7 @@ return new class extends Migration
 
     public function down(): void
     {
+        $this->downV512Compliance();
         $this->downNtswComplianceV510();
         $this->downNtswTradeModule();
         $this->downV56BankPayrollLetters();

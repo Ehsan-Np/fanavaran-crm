@@ -255,6 +255,8 @@ class PersonnelController extends Controller
             'job_title_id' => 'nullable|exists:job_titles,id',
             'education' => 'nullable|string|max:100',
             'military_status' => 'nullable|string|max:50',
+            'hard_job' => 'nullable|boolean',
+            'hard_job_note' => 'nullable|string|max:200',
             'is_local' => 'nullable|boolean',
             'base_daily_wage' => 'nullable|numeric|min:0',
             'seniority_daily' => 'nullable|numeric|min:0',
@@ -262,6 +264,7 @@ class PersonnelController extends Controller
             'notes' => 'nullable|string',
             'status' => 'nullable|in:active,inactive',
         ]);
+        $data['hard_job'] = $r->boolean('hard_job');
 
         foreach (['birth_date', 'marriage_date', 'hire_date'] as $f) {
             $data[$f] = $this->jToC($r->input($f . '_j'))?->toDateString();

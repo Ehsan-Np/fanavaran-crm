@@ -25,6 +25,14 @@
       </div>
       <div><label>تحصیلات</label><input name="education" value="{{ old('education', $person->education) }}"></div>
       <div><label>وضعیت نظام وظیفه</label><input name="military_status" value="{{ old('military_status', $person->military_status) }}"></div>
+      <div style="grid-column:1/-1;border:1.5px solid #f59e0b;border-radius:8px;padding:10px 12px;background:#fffbeb">
+        <label style="display:flex;gap:8px;align-items:center;font-weight:700;margin-bottom:6px">
+          <input type="checkbox" name="hard_job" value="1" style="width:18px;height:18px" @checked(old('hard_job', $person->hard_job))>
+          ⚒ شغل سخت و زیان‌آور (ماده ۷۶ ق.تامین اجتماعی)
+        </label>
+        <input name="hard_job_note" value="{{ old('hard_job_note', $person->hard_job_note) }}" placeholder="شماره و تاریخ رای کمیته استانی مشاغل سخت (مثال: رای ۱۲۳۴ مورخ ۱۴۰۴/۰۳/۱۵)">
+        <div style="font-size:11px;color:#92400e;margin-top:4px">اثر قانونی: ۴٪ حق بیمه مازاد به عهده کارفرما + بازنشستگی با ۲۰ سال سابقه متوالی (۲۵ سال متناوب) — در لیست بیمه با ردیف نارنجی مشخص می‌شود.</div>
+      </div>
       <div><label>بومی / غیربومی</label>
         <select name="is_local"><option value="1" @selected(old('is_local', $person->is_local ?? true))>بومی</option><option value="0" @selected(!old('is_local', $person->is_local ?? true))>غیربومی</option></select>
       </div>

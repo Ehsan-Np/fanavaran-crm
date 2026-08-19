@@ -172,8 +172,33 @@
     <div class="card" style="margin-bottom:14px">
       <div class="card-h">🔗 لینک عمومی فاکتور</div>
       <div class="card-b" style="font-size:12px">
-        <input readonly value="{{ route('invoices.public', $inv->public_token) }}" onclick="this.select()" style="width:100%;direction:ltr;font-size:11px">
+        <input id="pubLink" readonly value="{{ route('invoices.public', $inv->public_token) }}" onclick="this.select()" style="width:100%;direction:ltr;font-size:11px">
         <div style="color:var(--muted);margin-top:6px">این لینک را برای مشتری بفرستید — بدون ورود به سامانه، فاکتور را می‌بیند و چاپ می‌کند.</div>
+
+        {{-- ═══ (v5.12) فاز الف — ارسال فاکتور به پیام‌رسان‌ها ═══ --}}
+        @php
+          $pubUrl = route('invoices.public', $inv->public_token);
+          $shareText = "فاکتور {$inv->invoice_no} — " . \App\Services\Branding::get('company_name')
+            . "\nمبلغ: " . \App\Services\Money::rial($inv->grand_total) . " ریال"
+            . "\nمشاهده و چاپ آنلاین:\n" . $pubUrl;
+          $encText = rawurlencode($shareText);
+          $buyerPhone = preg_replace('/\D/', '', (string) $inv->buyer_phone);
+          $waPhone = $buyerPhone ? ('98' . ltrim($buyerPhone, '0')) : '';
+        @endphp
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+          <a class="btn btn-sm" style="background:#25D366;color:#fff" target="_blank" rel="noopener"
+             href="https://wa.me/{{ $waPhone }}?text={{ $encText }}">💬 واتساپ{{ $waPhone ? ' مشتری' : '' }}</a>
+          <a class="btn btn-sm" style="background:#2AABEE;color:#fff" target="_blank" rel="noopener"
+             href="https://t.me/share/url?url={{ rawurlencode($pubUrl) }}&text={{ rawurlencode("فاکتور {$inv->invoice_no} — " . \App\Services\Branding::get('company_name')) }}">✈️ تلگرام</a>
+          <a class="btn btn-sm" style="background:#57BB63;color:#fff" target="_blank" rel="noopener"
+             href="https://web.bale.ai/">🕊 بله</a>
+          <a class="btn btn-sm btn-outline" href="mailto:?subject={{ rawurlencode('فاکتور ' . $inv->invoice_no) }}&body={{ $encText }}">📧 ایمیل</a>
+          <button type="button" class="btn btn-sm btn-outline"
+                  onclick="navigator.clipboard.writeText(document.getElementById('pubLink').value + String.fromCharCode(10) + {{ \Illuminate\Support\Js::from($shareText) }});this.textContent='✓ کپی شد'">📋 کپی متن + لینک</button>
+        </div>
+        <div style="font-size:10.5px;color:var(--muted);margin-top:6px">
+          واتساپ: اگر «تلفن خریدار» در فاکتور ثبت باشد، مستقیم به شماره او باز می‌شود. بله: پس از باز شدن نسخه وب، متن کپی‌شده را جای‌گذاری کنید.
+        </div>
       </div>
     </div>
 

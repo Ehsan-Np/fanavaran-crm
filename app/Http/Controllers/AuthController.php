@@ -184,6 +184,40 @@ class AuthController extends Controller
 
     /* ---------------- مدیریت کاربران (مدیر CRM) ---------------- */
 
+    /** (v5.12) ویرایش کامل مشخصات کاربر: نام، موبایل، اتصال پرونده پرسنلی */
+    public function editUser(Request $r, User $user)
+    {
+        $data = $r->validate([
+            'name' => 'required|string|max:150',
+            'mobile' => 'required|string|max:15|unique:users,mobile,' . $user->id,
+            'personnel_id' => 'nullable|exists:personnel,id',
+        ], [], ['name' => 'نام', 'mobile' => 'موبایل', 'personnel_id' => 'پرونده پرسنلی']);
+        $data['mobile'] = \App\Services\ContactExcelService::normalizePhone($data['mobile']) ?: $data['mobile'];
+        $original = $user->getOriginal();
+        $user->fill($data)->save();
+        \App\Services\AuditLogger::updated($user, $original);
+        return back()->with('ok', "مشخصات کاربر «{$user->name}» ویرایش شد.");
+    }
+
+    /** (v5.12) حذف کامل کاربر — با محافظ‌های امنیتی */
+    public function deleteUser(Request $r, User $user)
+    {
+        // محافظ ۱: کاربر نمی‌تواند خودش را حذف کند
+        abort_if($user->id === $r->user()->id, 422, 'نمی‌توانید حساب خودتان را حذف کنید.');
+        // محافظ ۲: آخرین مدیر سامانه حذف نشود
+        $isAdmin = $user->allRoles()->contains(fn ($role) => in_array('*', $role->permissions ?? []));
+        if ($isAdmin) {
+            $otherAdmins = User::where('id', '!=', $user->id)->where('is_active', 1)->get()
+                ->filter(fn ($u) => $u->allRoles()->contains(fn ($role) => in_array('*', $role->permissions ?? [])))->count();
+            abort_if($otherAdmins === 0, 422, 'این آخرین مدیر فعال سامانه است و قابل حذف نیست.');
+        }
+        \App\Services\AuditLogger::deleted($user);
+        $name = $user->name;
+        $user->roles()->detach();
+        $user->delete(); // پرونده پرسنلی متصل دست‌نخورده می‌ماند (nullOnDelete در FK ها)
+        return back()->with('ok', "کاربر «{$name}» حذف شد — پرونده پرسنلی و سوابق کاری او حفظ شده است.");
+    }
+
     public function users()
     {
         return view('auth.users', [

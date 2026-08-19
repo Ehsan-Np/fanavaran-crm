@@ -61,14 +61,54 @@
         <td>{{ $rec->payment_method ?? '—' }}</td>
         <td>{{ $rec->operator ?? '—' }}</td>
         <td style="white-space:nowrap">
+          @if(auth()->user()->canEdit('weighbridge'))
+          <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('editWb{{ $rec->id }}').style.display='flex'">✏</button>
+          {{-- مودال ویرایش قبض --}}
+          <div id="editWb{{ $rec->id }}" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:999;align-items:center;justify-content:center" onclick="if(event.target===this)this.style.display='none'">
+            <div class="card" style="width:640px;max-width:94vw;margin:0;max-height:90vh;overflow-y:auto" onclick="event.stopPropagation()">
+              <div class="card-h">✏ ویرایش قبض {{ $rec->ticket_no }}</div>
+              <div class="card-b">
+                <form method="POST" action="{{ route('weighbridge.update', $rec) }}">
+                  @csrf @method('PUT')
+                  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+                    <div><label>شماره قبض *</label><input name="ticket_no" value="{{ $rec->ticket_no }}" required></div>
+                    <div><label>تاریخ (شمسی) *</label><input name="jdate" value="{{ $rec->jdate }}" style="direction:ltr;text-align:center" required></div>
+                    <div><label>ساعت</label><input name="time" value="{{ $rec->time }}" style="direction:ltr;text-align:center"></div>
+                    <div><label>نوع *</label>
+                      <select name="direction"><option value="in" @selected($rec->direction=='in')>ماهی ورودی</option><option value="out" @selected($rec->direction=='out')>محصول خروجی</option></select>
+                    </div>
+                    <div><label>خریدار</label><input name="buyer" value="{{ $rec->buyer }}"></div>
+                    <div><label>فروشنده</label><input name="seller_name" value="{{ $rec->seller_name }}"></div>
+                    <div><label>راننده</label><input name="driver_name" value="{{ $rec->driver_name }}"></div>
+                    <div><label>کامیون</label><input name="truck_no" value="{{ $rec->truck_no }}" style="direction:ltr;text-align:center"></div>
+                    <div><label>کالا</label><input name="product_name" value="{{ $rec->product_name }}"></div>
+                    <div><label>وزن کل (kg)</label><input name="gross_weight" type="number" value="{{ (int)$rec->gross_weight }}"></div>
+                    <div><label>وزن کامیون</label><input name="truck_weight" type="number" value="{{ (int)$rec->truck_weight }}"></div>
+                    <div><label>وزن خالص (خالی=خودکار)</label><input name="net_weight" type="number" value="{{ (int)$rec->net_weight }}"></div>
+                    <div><label>فی هر تن (ریال)</label><input name="price_per_ton" type="number" value="{{ (int)$rec->price_per_ton }}"></div>
+                    <div><label>پرداخت</label><input name="payment_method" value="{{ $rec->payment_method }}"></div>
+                    <div><label>مقصد</label><input name="destination" value="{{ $rec->destination }}"></div>
+                    <div><label>متصدی</label><input name="operator" value="{{ $rec->operator }}"></div>
+                  </div>
+                  <div style="display:flex;gap:8px;margin-top:12px">
+                    <button class="btn btn-gold" style="flex:1">💾 ذخیره تغییرات قبض</button>
+                    <button type="button" class="btn btn-outline" onclick="document.getElementById('editWb{{ $rec->id }}').style.display='none'">انصراف</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+          @endif
           @if($rec->direction === 'out' && auth()->user()->hasPermission('commerce.view'))
           <form method="POST" action="{{ route('shipments.from-weighbridge', $rec) }}" style="display:inline" onsubmit="return confirm('برای قبض فروش {{ $rec->ticket_no }} صورتجلسه حمل صادر شود؟ اطلاعات توزین به‌صورت خودکار منتقل می‌شود.')">
             @csrf <button class="btn btn-sm btn-gold" title="صدور صورتجلسه حمل از این قبض">🚚 صورتجلسه</button>
           </form>
           @endif
+          @if(auth()->user()->canDelete('weighbridge'))
           <form method="POST" action="{{ route('weighbridge.destroy', $rec) }}" style="display:inline" onsubmit="return confirm('حذف قبض {{ $rec->ticket_no }}؟')">
             @csrf @method('DELETE')<button class="btn btn-sm btn-danger">حذف</button>
           </form>
+          @endif
         </td>
       </tr>
       @empty

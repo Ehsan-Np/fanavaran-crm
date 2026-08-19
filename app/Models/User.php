@@ -41,10 +41,37 @@ class User extends Authenticatable
     /** بررسی مجوز از طریق «همه» نقش‌های کاربر */
     public function hasPermission(string $permission): bool
     {
+        // (v5.12) منع صریح ('!perm') در هر یک از نقش‌ها بر اجازه‌ها مقدم است
+        foreach ($this->allRoles() as $role) {
+            if (in_array('!' . $permission, $role->permissions ?? [])) return false;
+        }
         foreach ($this->allRoles() as $role) {
             if ($role->can($permission)) return true;
         }
         return false;
+    }
+
+    /* ═══ (v5.12) کنترل ریز ویرایش/حذف هر ماژول ═══
+     * قرارداد نامگذاری: {module}.edit و {module}.delete
+     * - اگر منع صریح '!{module}.edit' در نقشی باشد ← ممنوع (حتی برای *)
+     * - در غیر این صورت اگر مجوز پایه ماژول را دارد ← مجاز
+     * این یعنی رفتار پیش‌فرض «مجاز» است و مدیر می‌تواند از پنل نقش‌ها
+     * برای هر نقش، ویرایش/حذف هر بخش را جداگانه خاموش کند. */
+
+    public function canEdit(string $module): bool
+    {
+        foreach ($this->allRoles() as $role) {
+            if (in_array('!' . $module . '.edit', $role->permissions ?? [])) return false;
+        }
+        return true;
+    }
+
+    public function canDelete(string $module): bool
+    {
+        foreach ($this->allRoles() as $role) {
+            if (in_array('!' . $module . '.delete', $role->permissions ?? [])) return false;
+        }
+        return true;
     }
 
     /** آیا کاربر نقش مشخصی دارد؟ */

@@ -96,6 +96,7 @@ class InsuranceListService
                 'total' => $monthlyWage + $benefits,
                 'worker_share' => $workerShare,
                 'missing_insurance_no' => !$p->insurance_number,
+                'hard_job' => (bool) ($p->hard_job ?? false), // مشاغل سخت م۷۶ — ۴٪ مازاد کارفرما
             ];
         }
 

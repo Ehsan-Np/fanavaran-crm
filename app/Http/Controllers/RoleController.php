@@ -68,11 +68,30 @@ class RoleController extends Controller
         ],
     ];
 
+    /** (v5.12) ماژول‌هایی که ویرایش/حذفشان به‌ازای هر نقش قابل خاموش/روشن است */
+    public const EDIT_DELETE_MODULES = [
+        'invoices'    => 'فاکتورهای فروش',
+        'moadian'     => 'صورتحساب‌های مودیان',
+        'shipments'   => 'صورتجلسات حمل',
+        'weighbridge' => 'قبض‌های باسکول',
+        'customers'   => 'مشتریان',
+        'companies'   => 'شرکت‌های همکار/خریدار',
+        'fishermen'   => 'صیادان',
+        'drivers'     => 'رانندگان',
+        'suppliers'   => 'خرید و تامین',
+        'expo'        => 'مراجعین نمایشگاه',
+        'personnel'   => 'پرونده‌های پرسنلی',
+        'users'       => 'کاربران سامانه',
+        'bankletter'  => 'نامه‌های بانکی حقوق',
+        'ntsw'        => 'پرونده‌های تجارت خارجی',
+    ];
+
     public function index()
     {
         return view('roles.index', [
             'roles' => Role::withCount('users')->orderBy('id')->get(),
             'permissionGroups' => self::PERMISSIONS,
+            'editDeleteModules' => self::EDIT_DELETE_MODULES,
         ]);
     }
 
@@ -103,6 +122,17 @@ class RoleController extends Controller
         }
 
         $perms = $r->boolean('full_access') ? ['*'] : array_values((array) $r->input('permissions', []));
+
+        /* (v5.12) کلیدهای خاموش‌کردن ویرایش/حذف هر ماژول:
+         * چک‌باکس «مجاز» ارسال نشود ← منع صریح '!module.action' به مجوزها اضافه می‌شود.
+         * (رفتار پیش‌فرض مجاز است؛ فقط منع‌ها ذخیره می‌شوند تا نقش‌ها ساده بمانند) */
+        $allowedEdit = (array) $r->input('allow_edit', []);
+        $allowedDelete = (array) $r->input('allow_delete', []);
+        foreach (array_keys(self::EDIT_DELETE_MODULES) as $module) {
+            if (!in_array($module, $allowedEdit)) $perms[] = '!' . $module . '.edit';
+            if (!in_array($module, $allowedDelete)) $perms[] = '!' . $module . '.delete';
+        }
+        $perms = array_values(array_unique($perms));
         $role->update(['name' => $r->name, 'permissions' => $perms]);
         return back()->with('ok', 'دسترسی‌های نقش «' . $role->name . '» به‌روزرسانی شد — از ورود بعدی کاربرانِ این نقش اعمال می‌شود.');
     }

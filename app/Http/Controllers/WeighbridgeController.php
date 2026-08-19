@@ -49,8 +49,52 @@ class WeighbridgeController extends Controller
             ->with('import_errors', $res['errors']);
     }
 
+    /** (v5.12) ویرایش کامل قبض باسکول */
+    public function update(Request $r, WeighbridgeRecord $record)
+    {
+        $data = $r->validate([
+            'ticket_no' => 'required|string|max:30',
+            'jdate' => 'required|string|max:12',
+            'time' => 'nullable|string|max:5',
+            'direction' => 'required|in:in,out',
+            'buyer' => 'nullable|string|max:180',
+            'seller_name' => 'nullable|string|max:180',
+            'driver_name' => 'nullable|string|max:150',
+            'truck_no' => 'nullable|string|max:30',
+            'product_name' => 'nullable|string|max:180',
+            'gross_weight' => 'nullable|numeric|min:0',
+            'truck_weight' => 'nullable|numeric|min:0',
+            'net_weight' => 'nullable|numeric|min:0',
+            'price_per_ton' => 'nullable|numeric|min:0',
+            'payment_method' => 'nullable|string|max:30',
+            'destination' => 'nullable|string|max:180',
+            'operator' => 'nullable|string|max:100',
+        ], [], ['ticket_no' => 'شماره قبض', 'jdate' => 'تاریخ']);
+        // تاریخ شمسی → میلادی
+        $j = \App\Services\AttendanceImportService::normalizeDigits(trim($data['jdate']));
+        if (preg_match('#^(\d{4})/(\d{1,2})/(\d{1,2})$#', str_replace('-', '/', $j), $m)) {
+            try {
+                $data['date'] = (new \Morilog\Jalali\Jalalian((int)$m[1], (int)$m[2], (int)$m[3]))->toCarbon()->toDateString();
+                $data['jdate'] = sprintf('%d/%02d/%02d', $m[1], $m[2], $m[3]);
+            } catch (\Throwable) {
+                return back()->withErrors(['jdate' => 'تاریخ شمسی نامعتبر است.']);
+            }
+        } else {
+            return back()->withErrors(['jdate' => 'تاریخ شمسی نامعتبر است (مثال: 1405/05/25).']);
+        }
+        // وزن خالص خودکار اگر خالی بود
+        if (empty($data['net_weight']) && !empty($data['gross_weight']) && !empty($data['truck_weight'])) {
+            $data['net_weight'] = max(0, (float)$data['gross_weight'] - (float)$data['truck_weight']);
+        }
+        $original = $record->getOriginal();
+        $record->fill($data)->save();
+        \App\Services\AuditLogger::updated($record, $original);
+        return back()->with('ok', "قبض {$record->ticket_no} ویرایش شد.");
+    }
+
     public function destroy(WeighbridgeRecord $record)
     {
+        \App\Services\AuditLogger::deleted($record);
         $record->delete();
         return back()->with('ok', 'قبض حذف شد.');
     }

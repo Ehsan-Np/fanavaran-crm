@@ -358,6 +358,12 @@ class PayrollEngine
         // مشمول: مزد + نوبت‌کاری + اضافه‌کار + شب‌کاری + جمعه/تعطیل‌کاری + مسکن + بن + جذب
         $insurable = $monthlyWage + $shiftAmount + $otAmount + $nightAmount + $fridayAmount
                    + $holidayAmount + $housing + $grocery + $attraction;
+        /* (v5.12) کمک‌هزینه غذای «نقدی مستمر»: طبق ماده ۳۰ ق.ت.ا و بخشنامه‌های درآمد،
+         * مزایای نقدی مستمر مشمول کسر حق بیمه است؛ سوییچ در تنظیمات حقوق —
+         * اگر غذا به‌صورت غیرنقدی (ژتون/سلف) است، خاموش بماند (معاف). */
+        if (!empty($settings->food_allowance_insurable)) {
+            $insurable += $foodAllowance;
+        }
         // سقف دستمزد مشمول بیمه (مصوبه سالانه شورای‌عالی تامین اجتماعی — معمولاً ۷ برابر حداقل روزانه):
         // کسر حق بیمه بیش از سقف از کارگر مجاز نیست.
         $insCapDaily = (float)($settings->insurance_daily_cap ?? 0);

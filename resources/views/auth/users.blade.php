@@ -12,12 +12,48 @@
   <div class="card-h">کاربران سامانه ({{ $users->count() }})</div>
   <div class="card-b" style="padding:0;overflow-x:auto">
     <table>
-      <tr><th>نام</th><th>موبایل</th><th>پرونده پرسنلی</th><th>تایید حساب</th><th>نقش</th><th>روش‌های ورود</th><th>رمز جدید</th><th>وضعیت</th><th></th></tr>
+      <tr><th>کاربر (ویرایش/حذف)</th><th>تایید حساب</th><th>نقش</th><th>روش‌های ورود</th><th>رمز جدید</th><th>وضعیت</th><th></th></tr>
       @forelse($users as $u)
       <tr>
-        <td><strong>{{ $u->name }}</strong></td>
-        <td>{{ $u->mobile ?? '—' }}</td>
-        <td>{{ $u->personnel->full_name ?? '—' }}</td>
+        <td>
+          <strong>{{ $u->name }}</strong>
+          <div style="font-size:11px;color:var(--muted)">{{ $u->mobile ?? '—' }} — {{ $u->personnel->full_name ?? 'بدون پرونده' }}</div>
+          <button type="button" class="btn btn-sm btn-outline" style="margin-top:4px" onclick="document.getElementById('editU{{ $u->id }}').style.display='flex'">✏ ویرایش مشخصات</button>
+          @if(auth()->id() !== $u->id)
+          <form method="POST" action="{{ route('users.destroy', $u) }}" style="display:inline"
+                onsubmit="return confirm('کاربر «{{ $u->name }}» حذف شود؟ پرونده پرسنلی و سوابق او حفظ می‌ماند — فقط دسترسی ورود حذف می‌شود.')">
+            @csrf @method('DELETE')
+            <button class="btn btn-sm btn-danger" style="margin-top:4px">🗑 حذف</button>
+          </form>
+          @endif
+          {{-- مودال ویرایش مشخصات --}}
+          <div id="editU{{ $u->id }}" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:999;align-items:center;justify-content:center" onclick="if(event.target===this)this.style.display='none'">
+            <div class="card" style="width:420px;max-width:92vw;margin:0" onclick="event.stopPropagation()">
+              <div class="card-h">✏ ویرایش مشخصات — {{ $u->name }}</div>
+              <div class="card-b">
+                <form method="POST" action="{{ route('users.edit-profile', $u) }}">
+                  @csrf @method('PUT')
+                  <div style="display:grid;gap:10px">
+                    <div><label>نام کامل *</label><input name="name" value="{{ $u->name }}" required></div>
+                    <div><label>شماره موبایل (نام کاربری) *</label><input name="mobile" value="{{ $u->mobile }}" style="direction:ltr;text-align:center" required></div>
+                    <div><label>اتصال به پرونده پرسنلی</label>
+                      <select name="personnel_id">
+                        <option value="">— بدون اتصال —</option>
+                        @foreach(\App\Models\Personnel::orderByRaw('CAST(code AS INTEGER) ASC')->get() as $p)
+                          <option value="{{ $p->id }}" @selected($u->personnel_id == $p->id)>{{ $p->code }} — {{ $p->full_name }}</option>
+                        @endforeach
+                      </select>
+                    </div>
+                    <div style="display:flex;gap:8px">
+                      <button class="btn btn-gold" style="flex:1">💾 ذخیره مشخصات</button>
+                      <button type="button" class="btn btn-outline" onclick="document.getElementById('editU{{ $u->id }}').style.display='none'">انصراف</button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </td>
         <form method="POST" action="{{ route('users.update', $u) }}">
           <td>
             <select name="approval_status" style="min-width:120px;{{ $u->approval_status === 'pending' ? 'border-color:var(--red);background:#fff5f5' : '' }}">
@@ -59,7 +95,7 @@
         </form>
       </tr>
       @empty
-      <tr><td colspan="8" style="text-align:center;color:var(--muted);padding:30px">هنوز کاربری وارد نشده</td></tr>
+      <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:30px">هنوز کاربری وارد نشده</td></tr>
       @endforelse
     </table>
   </div>

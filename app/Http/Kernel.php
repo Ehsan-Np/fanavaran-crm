@@ -71,5 +71,6 @@ class Kernel extends HttpKernel
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'perm' => \App\Http\Middleware\CheckPermission::class,
         'module' => \App\Http\Middleware\ModuleEnabled::class,
+        'act' => \App\Http\Middleware\CheckEditDelete::class,
     ];
 }

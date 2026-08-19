@@ -28,6 +28,13 @@
   @unless($settings)
   <div class="card-b" style="border-top:1px solid var(--border)">
     <div class="alert alert-err" style="margin:0">⚠ تنظیمات حقوق سال {{ $year }} (حداقل دستمزد، حق مسکن، بن و...) هنوز ثبت نشده است. <a href="{{ route('payroll.settings', ['year'=>$year]) }}">ثبت تنظیمات سال</a></div>
+@php $ps = \App\Models\PayrollSetting::where('year', $year)->first(); @endphp
+@if($ps && !$ps->tax_table_confirmed)
+    <div class="alert" style="margin:8px 0 0;background:#fffbeb;border:1px solid #fcd34d;color:#92400e">
+      ⚖ <strong>یادآور مالیاتی:</strong> جدول مالیات حقوق سال {{ $year }} هنوز با بخشنامه رسمی بودجه تطبیق و تایید نشده است (معافیت ماده ۸۴ و پلکان‌ها ممکن است علی‌الحساب باشند).
+      <a href="{{ route('payroll.settings', ['year'=>$year]) }}">بررسی و تایید در تنظیمات حقوق</a>
+    </div>
+@endif
   </div>
   @endunless
 </div>

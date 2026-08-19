@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نقشه راه بهبود و هدف‌گذاری توسعه — CRM فن آوران دریا</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:Tahoma,'Vazirmatn',sans-serif; }
+  body { background:#f1f5f9; color:#0f172a; font-size:13.5px; line-height:2; padding:24px 16px; }
+  .wrap { max-width:1000px; margin:0 auto; }
+  header { background:#1e3a5f; color:#fff; border-radius:14px; padding:24px 28px; margin-bottom:18px; }
+  header h1 { font-size:20px; } header p { color:#a7bcd6; font-size:12.5px; margin-top:6px; }
+  .card { background:#fff; border-radius:12px; padding:20px 24px; margin-bottom:16px; box-shadow:0 2px 10px rgba(0,0,0,.06); }
+  h2 { font-size:16px; color:#1e3a5f; border-bottom:2px solid #c9a227; padding-bottom:6px; margin-bottom:12px; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; margin:8px 0; }
+  th, td { border:1px solid #cbd5e1; padding:7px 10px; text-align:right; vertical-align:top; }
+  th { background:#eef2f7; }
+  .p1 { background:#fee2e2; color:#b91c1c; font-weight:800; } .p2 { background:#fffbeb; color:#b45309; font-weight:800; } .p3 { background:#e0f2fe; color:#075985; font-weight:800; }
+  .done { background:#e6f4ea; color:#166534; font-weight:800; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>🗺 نقشه راه بهبود و هدف‌گذاری توسعه</h1>
+  <p>سامانه CRM شرکت فن آوران دریا — تدوین: نسخه ۵.۱۲ | ۱۴۰۵/۰۵/۲۷ | این سند با هر نسخه بروزرسانی می‌شود</p>
+</header>
+
+<div class="card">
+  <h2>۱) وضعیت فعلی — چه چیزهایی کامل است</h2>
+  <table>
+    <tr><th>حوزه</th><th>پوشش</th></tr>
+    <tr><td>منابع انسانی و حقوق قانون کار</td><td class="done">کامل — پرسنل، حضورغیاب، شیفت ۱۲-۲۴، موتور حقوق منطبق با ممیزی ۵.۱۱، فیش A4، عیدی/سنوات با مالیات، تسویه، مرخصی م۶۶، وام/مساعده با سقف م۴۴</td></tr>
+    <tr><td>تامین اجتماعی</td><td class="done">کامل — لیست بیمه م۳۹ (فرم + دیسکت)، حق اولاد م۸۶، سقف ۷ برابر، مشاغل سخت م۷۶، هشدارهای م۱۴۸</td></tr>
+    <tr><td>مالیات</td><td class="done">کامل — مودیان (JWS/JWE)، مالیات پلکانی م۸۴/۸۵، مالیات عیدی م۹۱، معاملات فصلی م۱۶۹، تجمیع VAT، بانک شناسه کالا</td></tr>
+    <tr><td>بازرگانی</td><td class="done">کامل — فاکتور دوگانه، صورتجلسه حمل ضدجعل، باسکول با ویرایش کامل، NTSW (واردات/صادرات/تجارت داخلی/رفع تعهد)، مشتریان + صندوق گفتگو</td></tr>
+    <tr><td>زیرساخت</td><td class="done">نصب وب ۳گامه، دیتابیس واحد، امنیت (هدرها، قفل ورود، Audit، کنترل ریز ویرایش/حذف)، واکنشگرا، بک‌آپ، بروزرسانی آنلاین</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>۲) اهداف کوتاه‌مدت (۱-۲ ماه) — اولویت ۱</h2>
+  <table>
+    <tr><th>هدف</th><th>شرح</th><th>پیش‌نیاز</th></tr>
+    <tr><td class="p1">اتصال درگاه‌های واقعی</td><td>ثبت کلید کاوه‌نگار + توکن ربات بله/تلگرام در «درگاه‌های ارسال» و خروج از حالت شبیه‌سازی؛ فعال‌سازی OTP و اعلان‌های واقعی</td><td>خرید پنل کاوه‌نگار + ساخت ربات‌ها (اقدام کارفرما)</td></tr>
+    <tr><td class="p1">حالت واقعی مودیان</td><td>ثبت کلید خصوصی و شناسه حافظه مالیاتی واقعی، تست ارسال صورتحساب واقعی در محیط سندباکس سازمان و سپس عملیات</td><td>دریافت گواهی از مرکز تنظیم مقررات (اقدام کارفرما)</td></tr>
+    <tr><td class="p1">استقرار روی هاست اصلی</td><td>نصب production با MySQL، فعال‌سازی HTTPS، کرون schedule:run (پروکسی/بک‌آپ/یادآورها)، تست بار اولیه با داده واقعی</td><td>هاست cPanel با PHP 8.1+</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>۳) اهداف میان‌مدت (۳-۶ ماه) — اولویت ۲</h2>
+  <table>
+    <tr><th>هدف</th><th>شرح</th></tr>
+    <tr><td class="p2">چت بلادرنگ (WebSocket)</td><td>ارتقاء چت داخلی و صندوق مشتریان از polling به WebSocket (Laravel Reverb) — نیازمند بررسی پشتیبانی هاست؛ در صورت عدم پشتیبانی، polling هوشمند کوتاه‌تر</td></tr>
+    <tr><td class="p2">PWA موبایل</td><td>نصب سامانه به‌عنوان اپ روی گوشی پرسنل (manifest + service worker) — ثبت حضور GPS و چت با تجربه اپ بومی</td></tr>
+    <tr><td class="p2">داشبورد تحلیلی مدیریت</td><td>نمودارهای روند تناژ ورودی/خروجی، بهای تمام‌شده، حاشیه فروش، هزینه پرسنلی ماهانه — با فیلتر بازه و مقایسه سال‌به‌سال</td></tr>
+    <tr><td class="p2">فاز ب پیام‌رسان‌ها</td><td>ارسال خودکار PDF فاکتور/فیش با اکانت روبیکا (rubpy) — نیازمند VPS ایرانی کوچک و تایید ریسک اکانت توسط کارفرما</td></tr>
+    <tr><td class="p2">امضای مطمئن م۱۰</td><td>اتصال به مرکز میانی گواهی الکترونیکی برای اسناد پرریسک (قرارداد/تسویه) در صورت نیاز حقوقی</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>۴) اهداف بلندمدت (۶-۱۲ ماه) — اولویت ۳</h2>
+  <table>
+    <tr><th>هدف</th><th>شرح</th></tr>
+    <tr><td class="p3">حسابداری دوبل ساده</td><td>دفتر روزنامه/کل داخلی با سند خودکار از فیش/فاکتور/تنخواه — پل به نرم‌افزارهای حسابداری (خروجی استاندارد)</td></tr>
+    <tr><td class="p3">BI و پیش‌بینی</td><td>پیش‌بینی تناژ صید فصلی از داده‌های تاریخی باسکول، برنامه‌ریزی تولید و نقدینگی</td></tr>
+    <tr><td class="p3">کارگزاری NTSW</td><td>در صورت اخذ تفاهم‌نامه کارگزاری صمت: اتصال مستقیم API پرونده‌های تجاری (ساختار داده از v5.10 آماده است)</td></tr>
+    <tr><td class="p3">چنددفتری/چندشرکتی</td><td>پشتیبانی از شرکت دوم (فرادانه و...) با همین نصب — تفکیک داده با company scope</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>۵) ریسک‌ها و وابستگی‌ها</h2>
+  <table>
+    <tr><th>ریسک</th><th>کاهش</th></tr>
+    <tr><td>تغییر مصوبات سالانه (حداقل مزد، معافیت مالیات، سقف بیمه)</td><td>همه در «تنظیمات حقوق» تنظیم‌پذیرند + چک‌باکس «تایید جدول مالیات» با یادآور خودکار (v5.12)</td></tr>
+    <tr><td>در دسترس نبودن سرویس‌های خارجی (گیت‌هاب پروکسی، pnldev)</td><td>همه fallback محلی دارند (بانک تعطیلات ۳۴ سال، BASE_SET شناسه‌ها، کش پروکسی)</td></tr>
+    <tr><td>حجم دیتابیس با رشد پیام/GPS/Audit</td><td>سیاست‌های نگهداری تنظیم‌پذیر (v5.7) + purge خودکار GPS</td></tr>
+    <tr><td>وابستگی به یک نفر برای نگهداری</td><td>مستندسازی کامل (تاریخچه توسعه + ۶ راهنما) + گیت‌هاب همگام + بسته نصب یک‌فایلی</td></tr>
+  </table>
+</div>
+
+</div>
+</body>
+</html>

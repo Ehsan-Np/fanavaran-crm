@@ -57,6 +57,32 @@
       @else
       <div style="font-size:12.5px;color:var(--muted)">🔒 نقش مدیر همیشه دسترسی کامل دارد تا هرگز دسترسی مدیریت قفل نشود.</div>
       @endif
+
+      {{-- ═══ (v5.12) ماتریس ویرایش/حذف هر بخش برای این نقش ═══ --}}
+      @if($role->key !== 'admin')
+      <div style="margin-top:14px;border:2px solid var(--accent);border-radius:10px;padding:12px 14px;background:#fffdf5">
+        <strong style="font-size:13px;color:var(--navy);display:block;margin-bottom:4px">🔏 کنترل ریز «ویرایش» و «حذف» بخش‌ها برای این نقش</strong>
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:10px">تیک = مجاز | برداشتن تیک = آن عمل برای این نقش در آن بخش <strong>غیرفعال</strong> می‌شود (حتی اگر دسترسی کامل داشته باشد).</div>
+        <div style="overflow-x:auto">
+          <table style="font-size:12px">
+            <tr><th style="text-align:right">بخش</th><th style="width:90px">✏ ویرایش</th><th style="width:90px">🗑 حذف</th></tr>
+            @foreach($editDeleteModules as $mk => $ml)
+            <tr>
+              <td>{{ $ml }}</td>
+              <td style="text-align:center">
+                <input type="checkbox" name="allow_edit[]" value="{{ $mk }}" style="width:17px;height:17px"
+                  @checked(!in_array('!' . $mk . '.edit', $role->permissions ?? []))>
+              </td>
+              <td style="text-align:center">
+                <input type="checkbox" name="allow_delete[]" value="{{ $mk }}" style="width:17px;height:17px"
+                  @checked(!in_array('!' . $mk . '.delete', $role->permissions ?? []))>
+              </td>
+            </tr>
+            @endforeach
+          </table>
+        </div>
+      </div>
+      @endif
     </form>
   </div>
 </div>

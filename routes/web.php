@@ -37,8 +37,8 @@ Route::prefix('personnel')->name('personnel.')->middleware('perm:personnel.view'
     Route::post('/{person}/signature', [PersonnelController::class, 'uploadSignature'])->name('signature');
     Route::get('/{person}', [PersonnelController::class, 'show'])->name('show');
     Route::get('/{person}/edit', [PersonnelController::class, 'edit'])->name('edit');
-    Route::put('/{person}', [PersonnelController::class, 'update'])->name('update');
-    Route::delete('/{person}', [PersonnelController::class, 'destroy'])->name('destroy');
+    Route::put('/{person}', [PersonnelController::class, 'update'])->middleware('act:personnel,edit')->name('update');
+    Route::delete('/{person}', [PersonnelController::class, 'destroy'])->middleware('act:personnel,delete')->name('destroy');
     Route::post('/{person}/shift', [PersonnelController::class, 'assignShift'])->name('assign-shift');
 });
 
@@ -101,6 +101,8 @@ Route::prefix('payroll')->name('payroll.')->middleware('perm:payroll.view')->gro
     Route::post('/legal-reports/year-end-leave', [PayrollController::class, 'yearEndLeavePayout'])->name('legal.year-end-leave');
     Route::get('/legal-reports/insurance-disk', [\App\Http\Controllers\LegalReportController::class, 'downloadInsuranceDisk'])->name('legal.insurance-disk');
     Route::get('/legal-reports/insurance-print', [\App\Http\Controllers\LegalReportController::class, 'printInsuranceList'])->name('legal.insurance-print');
+    Route::get('/legal-reports/quarterly', [\App\Http\Controllers\LegalReportController::class, 'quarterly'])->name('legal.quarterly');
+    Route::get('/legal-reports/quarterly-excel', [\App\Http\Controllers\LegalReportController::class, 'quarterlyExcel'])->name('legal.quarterly-excel');
     Route::get('/legal-reports/tax-excel', [\App\Http\Controllers\LegalReportController::class, 'downloadTaxExcel'])->name('legal.tax-excel');
     Route::post('/legal-reports/workshop-code', [\App\Http\Controllers\LegalReportController::class, 'saveWorkshopCode'])->name('legal.workshop-code');
     /* --- کنترل قانونی حق اولاد (ماده ۸۶ تامین اجتماعی) --- */
@@ -121,7 +123,8 @@ Route::prefix('weighbridge')->name('weighbridge.')->middleware('perm:weighbridge
     Route::get('/', [WeighbridgeController::class, 'index'])->name('index');
     Route::post('/import', [WeighbridgeController::class, 'import'])->name('import');
     Route::get('/export', [WeighbridgeController::class, 'export'])->name('export');
-    Route::delete('/{record}', [WeighbridgeController::class, 'destroy'])->name('destroy');
+    Route::put('/{record}', [WeighbridgeController::class, 'update'])->middleware('act:weighbridge,edit')->name('update');
+    Route::delete('/{record}', [WeighbridgeController::class, 'destroy'])->middleware('act:weighbridge,delete')->name('destroy');
 });
 
 Route::prefix('fishermen')->name('fishermen.')->middleware('perm:fisherfinance.view')->group(function () {
@@ -130,8 +133,8 @@ Route::prefix('fishermen')->name('fishermen.')->middleware('perm:fisherfinance.v
     Route::get('/template', [FishermanController::class, 'templateFishermen'])->name('template');
     Route::post('/import', [FishermanController::class, 'importFishermen'])->name('import');
     Route::get('/export', [FishermanController::class, 'exportFishermen'])->name('export');
-    Route::put('/{fisherman}', [FishermanController::class, 'update'])->name('update');
-    Route::delete('/{fisherman}', [FishermanController::class, 'destroy'])->name('destroy');
+    Route::put('/{fisherman}', [FishermanController::class, 'update'])->middleware('act:fishermen,edit')->name('update');
+    Route::delete('/{fisherman}', [FishermanController::class, 'destroy'])->middleware('act:fishermen,delete')->name('destroy');
     Route::post('/{fisherman}/sms', [FishermanController::class, 'sms'])->name('sms');
 });
 
@@ -141,8 +144,8 @@ Route::prefix('drivers')->name('drivers.')->middleware('perm:weighbridge.view')-
     Route::get('/template', [FishermanController::class, 'templateDrivers'])->name('template');
     Route::post('/import', [FishermanController::class, 'importDrivers'])->name('import');
     Route::get('/export', [FishermanController::class, 'exportDrivers'])->name('export');
-    Route::put('/{driver}', [FishermanController::class, 'updateDriver'])->name('update');
-    Route::delete('/{driver}', [FishermanController::class, 'destroyDriver'])->name('destroy');
+    Route::put('/{driver}', [FishermanController::class, 'updateDriver'])->middleware('act:drivers,edit')->name('update');
+    Route::delete('/{driver}', [FishermanController::class, 'destroyDriver'])->middleware('act:drivers,delete')->name('destroy');
     Route::post('/{driver}/sms', [FishermanController::class, 'smsDriver'])->name('sms');
 });
 
@@ -154,8 +157,8 @@ Route::prefix('companies')->name('companies.')->middleware('perm:commerce.view')
     Route::get('/template', [\App\Http\Controllers\PartnerCompanyController::class, 'template'])->name('template');
     Route::post('/import', [\App\Http\Controllers\PartnerCompanyController::class, 'import'])->name('import');
     Route::get('/export', [\App\Http\Controllers\PartnerCompanyController::class, 'export'])->name('export');
-    Route::put('/{company}', [\App\Http\Controllers\PartnerCompanyController::class, 'update'])->name('update');
-    Route::delete('/{company}', [\App\Http\Controllers\PartnerCompanyController::class, 'destroy'])->name('destroy');
+    Route::put('/{company}', [\App\Http\Controllers\PartnerCompanyController::class, 'update'])->middleware('act:companies,edit')->name('update');
+    Route::delete('/{company}', [\App\Http\Controllers\PartnerCompanyController::class, 'destroy'])->middleware('act:companies,delete')->name('destroy');
     Route::post('/{company}/sms', [\App\Http\Controllers\PartnerCompanyController::class, 'sms'])->name('sms');
 });
 
@@ -167,8 +170,8 @@ Route::prefix('expo')->name('expo.')->middleware('perm:commerce.view')->group(fu
     Route::get('/template', [\App\Http\Controllers\ExpoVisitorController::class, 'template'])->name('template');
     Route::post('/import', [\App\Http\Controllers\ExpoVisitorController::class, 'import'])->name('import');
     Route::get('/export', [\App\Http\Controllers\ExpoVisitorController::class, 'export'])->name('export');
-    Route::put('/{visitor}', [\App\Http\Controllers\ExpoVisitorController::class, 'update'])->name('update');
-    Route::delete('/{visitor}', [\App\Http\Controllers\ExpoVisitorController::class, 'destroy'])->name('destroy');
+    Route::put('/{visitor}', [\App\Http\Controllers\ExpoVisitorController::class, 'update'])->middleware('act:expo,edit')->name('update');
+    Route::delete('/{visitor}', [\App\Http\Controllers\ExpoVisitorController::class, 'destroy'])->middleware('act:expo,delete')->name('destroy');
     Route::post('/{visitor}/resend-sms', [\App\Http\Controllers\ExpoVisitorController::class, 'resendSms'])->name('resend-sms');
     Route::post('/{visitor}/joined', [\App\Http\Controllers\ExpoVisitorController::class, 'markJoined'])->name('joined');
     Route::post('/{visitor}/sms', [\App\Http\Controllers\ExpoVisitorController::class, 'sms'])->name('sms');
@@ -184,8 +187,8 @@ Route::prefix('suppliers')->name('suppliers.')->middleware('perm:commerce.view')
     Route::post('/import', [\App\Http\Controllers\SupplierController::class, 'import'])->name('import');
     Route::get('/export', [\App\Http\Controllers\SupplierController::class, 'export'])->name('export');
     Route::get('/{supplier}', [\App\Http\Controllers\SupplierController::class, 'show'])->name('show');
-    Route::put('/{supplier}', [\App\Http\Controllers\SupplierController::class, 'update'])->name('update');
-    Route::delete('/{supplier}', [\App\Http\Controllers\SupplierController::class, 'destroy'])->name('destroy');
+    Route::put('/{supplier}', [\App\Http\Controllers\SupplierController::class, 'update'])->middleware('act:suppliers,edit')->name('update');
+    Route::delete('/{supplier}', [\App\Http\Controllers\SupplierController::class, 'destroy'])->middleware('act:suppliers,delete')->name('destroy');
     Route::post('/{supplier}/sms', [\App\Http\Controllers\SupplierController::class, 'sms'])->name('sms');
     Route::post('/{supplier}/items', [\App\Http\Controllers\SupplierController::class, 'storeItem'])->name('items.store');
 });
@@ -218,8 +221,8 @@ Route::prefix('customers')->name('customers.')->middleware('perm:commerce.view')
     Route::get('/template', [\App\Http\Controllers\CustomerController::class, 'template'])->name('template');
     Route::post('/import', [\App\Http\Controllers\CustomerController::class, 'import'])->name('import');
     Route::get('/export', [\App\Http\Controllers\CustomerController::class, 'export'])->name('export');
-    Route::put('/{customer}', [\App\Http\Controllers\CustomerController::class, 'update'])->name('update');
-    Route::delete('/{customer}', [\App\Http\Controllers\CustomerController::class, 'destroy'])->name('destroy');
+    Route::put('/{customer}', [\App\Http\Controllers\CustomerController::class, 'update'])->middleware('act:customers,edit')->name('update');
+    Route::delete('/{customer}', [\App\Http\Controllers\CustomerController::class, 'destroy'])->middleware('act:customers,delete')->name('destroy');
     Route::post('/{customer}/sms', [\App\Http\Controllers\CustomerController::class, 'sms'])->name('sms');
 });
 
@@ -230,8 +233,8 @@ Route::prefix('shipments')->name('shipments.')->middleware('perm:commerce.view')
     Route::post('/', [\App\Http\Controllers\ShipmentController::class, 'store'])->name('store');
     Route::post('/from-weighbridge/{record}', [\App\Http\Controllers\ShipmentController::class, 'fromWeighbridge'])->name('from-weighbridge');
     Route::get('/{shipment}', [\App\Http\Controllers\ShipmentController::class, 'show'])->name('show');
-    Route::put('/{shipment}', [\App\Http\Controllers\ShipmentController::class, 'update'])->name('update');
-    Route::delete('/{shipment}', [\App\Http\Controllers\ShipmentController::class, 'destroy'])->name('destroy');
+    Route::put('/{shipment}', [\App\Http\Controllers\ShipmentController::class, 'update'])->middleware('act:shipments,edit')->name('update');
+    Route::delete('/{shipment}', [\App\Http\Controllers\ShipmentController::class, 'destroy'])->middleware('act:shipments,delete')->name('destroy');
     Route::get('/{shipment}/print', [\App\Http\Controllers\ShipmentController::class, 'printView'])->name('print');
 });
 
@@ -473,6 +476,8 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middl
 Route::middleware(['auth', 'perm:users.manage'])->group(function () {
     Route::get('/users', [AuthController::class, 'users'])->name('users.index');
     Route::put('/users/{user}', [AuthController::class, 'updateUser'])->name('users.update');
+    Route::put('/users/{user}/profile', [AuthController::class, 'editUser'])->middleware('act:users,edit')->name('users.edit-profile');
+    Route::delete('/users/{user}', [AuthController::class, 'deleteUser'])->middleware('act:users,delete')->name('users.destroy');
     /* مدیریت نقش‌ها و سطوح دسترسی با چک‌مارک */
     Route::get('/roles', [\App\Http\Controllers\RoleController::class, 'index'])->name('roles.index');
     Route::post('/roles', [\App\Http\Controllers\RoleController::class, 'store'])->name('roles.store');
@@ -536,8 +541,8 @@ Route::prefix('invoices')->name('invoices.')->middleware('perm:invoices.view')->
     Route::post('/', [\App\Http\Controllers\InvoiceController::class, 'store'])->middleware('perm:invoices.manage')->name('store');
     Route::post('/bulk-moadian', [\App\Http\Controllers\InvoiceController::class, 'bulkSendToMoadian'])->middleware('perm:moadian.manage')->name('bulk-moadian');
     Route::get('/{invoice}', [\App\Http\Controllers\InvoiceController::class, 'show'])->name('show');
-    Route::put('/{invoice}', [\App\Http\Controllers\InvoiceController::class, 'update'])->middleware('perm:invoices.manage')->name('update');
-    Route::delete('/{invoice}', [\App\Http\Controllers\InvoiceController::class, 'destroy'])->middleware('perm:invoices.manage')->name('destroy');
+    Route::put('/{invoice}', [\App\Http\Controllers\InvoiceController::class, 'update'])->middleware(['perm:invoices.manage', 'act:invoices,edit'])->name('update');
+    Route::delete('/{invoice}', [\App\Http\Controllers\InvoiceController::class, 'destroy'])->middleware(['perm:invoices.manage', 'act:invoices,delete'])->name('destroy');
     Route::post('/{invoice}/status', [\App\Http\Controllers\InvoiceController::class, 'setStatus'])->middleware('perm:invoices.manage')->name('status');
     Route::post('/{invoice}/moadian', [\App\Http\Controllers\InvoiceController::class, 'sendToMoadian'])->middleware('perm:moadian.manage')->name('moadian');
     Route::post('/{invoice}/moadian-cancel', [\App\Http\Controllers\InvoiceController::class, 'cancelInMoadian'])->middleware('perm:moadian.manage')->name('moadian-cancel');
@@ -586,8 +591,8 @@ Route::prefix('moadian')->name('moadian.')->middleware('perm:moadian.view')->gro
     Route::post('/settings', [\App\Http\Controllers\MoadianController::class, 'saveSettings'])->middleware('perm:moadian.manage')->name('settings.save');
     Route::post('/test-connection', [\App\Http\Controllers\MoadianController::class, 'testConnection'])->middleware('perm:moadian.manage')->name('test');
     Route::get('/{invoice}', [\App\Http\Controllers\MoadianController::class, 'show'])->name('show');
-    Route::put('/{invoice}', [\App\Http\Controllers\MoadianController::class, 'update'])->middleware('perm:moadian.manage')->name('update');
-    Route::delete('/{invoice}', [\App\Http\Controllers\MoadianController::class, 'destroy'])->middleware('perm:moadian.manage')->name('destroy');
+    Route::put('/{invoice}', [\App\Http\Controllers\MoadianController::class, 'update'])->middleware(['act:moadian,edit', 'perm:moadian.manage'])->name('update');
+    Route::delete('/{invoice}', [\App\Http\Controllers\MoadianController::class, 'destroy'])->middleware(['act:moadian,delete', 'perm:moadian.manage'])->name('destroy');
     Route::post('/{invoice}/send', [\App\Http\Controllers\MoadianController::class, 'send'])->middleware('perm:moadian.manage')->name('send');
     Route::post('/{invoice}/inquiry', [\App\Http\Controllers\MoadianController::class, 'inquiry'])->name('inquiry');
     Route::post('/{invoice}/referral', [\App\Http\Controllers\MoadianController::class, 'createReferral'])->middleware('perm:moadian.manage')->name('referral');
@@ -603,8 +608,8 @@ Route::prefix('bank-letters')->name('bankletter.')->middleware('perm:payroll.vie
     Route::get('/', [\App\Http\Controllers\BankPayrollLetterController::class, 'index'])->name('index');
     Route::post('/', [\App\Http\Controllers\BankPayrollLetterController::class, 'store'])->middleware('perm:payroll.manage')->name('store');
     Route::get('/{letter}', [\App\Http\Controllers\BankPayrollLetterController::class, 'show'])->name('show');
-    Route::put('/{letter}', [\App\Http\Controllers\BankPayrollLetterController::class, 'update'])->middleware('perm:payroll.manage')->name('update');
-    Route::delete('/{letter}', [\App\Http\Controllers\BankPayrollLetterController::class, 'destroy'])->middleware('perm:payroll.manage')->name('destroy');
+    Route::put('/{letter}', [\App\Http\Controllers\BankPayrollLetterController::class, 'update'])->middleware(['act:bankletter,edit', 'perm:payroll.manage'])->name('update');
+    Route::delete('/{letter}', [\App\Http\Controllers\BankPayrollLetterController::class, 'destroy'])->middleware(['act:bankletter,delete', 'perm:payroll.manage'])->name('destroy');
     Route::get('/{letter}/print', [\App\Http\Controllers\BankPayrollLetterController::class, 'printView'])->name('print');
     Route::post('/{letter}/sent', [\App\Http\Controllers\BankPayrollLetterController::class, 'markSent'])->middleware('perm:payroll.manage')->name('sent');
     Route::post('/{letter}/pay-all', [\App\Http\Controllers\BankPayrollLetterController::class, 'payAll'])->middleware('perm:payroll.manage')->name('pay-all');
@@ -620,8 +625,8 @@ Route::prefix('ntsw')->name('ntsw.')->middleware('perm:commerce.view')->group(fu
     Route::get('/', [\App\Http\Controllers\NtswController::class, 'index'])->name('index');
     Route::post('/', [\App\Http\Controllers\NtswController::class, 'store'])->name('store');
     Route::get('/{order}', [\App\Http\Controllers\NtswController::class, 'show'])->name('show');
-    Route::put('/{order}', [\App\Http\Controllers\NtswController::class, 'update'])->name('update');
-    Route::delete('/{order}', [\App\Http\Controllers\NtswController::class, 'destroy'])->name('destroy');
+    Route::put('/{order}', [\App\Http\Controllers\NtswController::class, 'update'])->middleware('act:ntsw,edit')->name('update');
+    Route::delete('/{order}', [\App\Http\Controllers\NtswController::class, 'destroy'])->middleware('act:ntsw,delete')->name('destroy');
     Route::post('/{order}/status', [\App\Http\Controllers\NtswController::class, 'setStatus'])->name('status');
     Route::post('/{order}/extend', [\App\Http\Controllers\NtswController::class, 'extend'])->name('extend');
     Route::post('/{order}/items', [\App\Http\Controllers\NtswController::class, 'addItem'])->name('items.add');
@@ -643,6 +648,22 @@ Route::prefix('ntsw-domestic')->name('ntsw.domestic.')->middleware('perm:commerc
     Route::put('/{doc}/status', [\App\Http\Controllers\NtswController::class, 'updateDomesticStatus'])->name('status');
     Route::delete('/{doc}', [\App\Http\Controllers\NtswController::class, 'destroyDomestic'])->name('destroy');
 });
+
+/* ================= صندوق گفتگوی مشتریان (v5.12) ================= */
+
+Route::prefix('customer-threads')->name('cthreads.')->middleware('perm:commerce.view')->group(function () {
+    Route::get('/', [\App\Http\Controllers\CustomerThreadController::class, 'index'])->name('index');
+    Route::post('/', [\App\Http\Controllers\CustomerThreadController::class, 'store'])->name('store');
+    Route::get('/{thread}', [\App\Http\Controllers\CustomerThreadController::class, 'show'])->name('show');
+    Route::post('/{thread}/reply', [\App\Http\Controllers\CustomerThreadController::class, 'reply'])->name('reply');
+    Route::post('/{thread}/status', [\App\Http\Controllers\CustomerThreadController::class, 'setStatus'])->name('status');
+    Route::post('/{thread}/assign', [\App\Http\Controllers\CustomerThreadController::class, 'assign'])->name('assign');
+    Route::delete('/{thread}', [\App\Http\Controllers\CustomerThreadController::class, 'destroy'])->middleware('act:customers,delete')->name('destroy');
+});
+
+// گفتگوی عمومی مشتری با توکن — بدون لاگین
+Route::get('/t/{token}', [\App\Http\Controllers\CustomerThreadController::class, 'publicView'])->name('cthreads.public');
+Route::post('/t/{token}/reply', [\App\Http\Controllers\CustomerThreadController::class, 'publicReply'])->name('cthreads.public-reply');
 
 /* ================= مرکز پیام‌رسان‌ها + بانک پروکسی (v5.6) ================= */
 

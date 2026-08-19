@@ -115,7 +115,7 @@
       <th>ترک کار</th>
     </tr>
     @forelse($pageRows as $k => $r)
-    <tr @if($r['missing_insurance_no']) style="background:#fee2e2" @elseif($r['terminated']) style="background:#fff7ed" @endif>
+    <tr @if($r['missing_insurance_no']) style="background:#fee2e2" @elseif(!empty($r['hard_job'])) style="background:#fef3c7" @elseif($r['terminated']) style="background:#fff7ed" @endif>
       <td>{{ $off + $k + 1 }}</td>
       <td class="money">{{ $r['insurance_no'] ?: '⚠' }}</td>
       <td class="r">{{ $r['first_name'] }}</td>
@@ -174,7 +174,7 @@
       ⚖ ماده ۳۹ ق.ت.ا: کارفرما مکلف است حق بیمه هر ماه را حداکثر تا آخرین روز ماه بعد به همراه صورت مزد و حقوق بیمه‌شدگان به سازمان پرداخت و ارسال نماید.
       تاخیر در ارسال لیست مشمول جریمه ماده ۱۰۰ (معادل ۱۰٪ حق بیمه همان ماه) و تاخیر در پرداخت مشمول جریمه ۲٪ ماهانه است.
       مبنای محاسبه مزایای مشمول، بخشنامه دستمزد مصوب شورای عالی کار سال {{ $year }} و ماده ۳۰ ق.ت.ا (مزد و مزایای مستمر مشمول کسر حق بیمه) می‌باشد.
-      ردیف‌های قرمز: فاقد شماره بیمه (تخلف ماده ۱۴۸ قانون کار — قبل از ارسال لیست تکمیل شود).
+      ردیف‌های قرمز: فاقد شماره بیمه (م۱۴۸ ق.کار). ردیف‌های زرد: مشاغل سخت و زیان‌آور (م۷۶ ق.ت.ا — ۴٪ حق بیمه مازاد کارفرما، در لیست جداگانه مشاغل سخت اظهار شود).
     </div>
     <div class="page-no">لیست بیمه {{ $monthName }} {{ $year }} — کارگاه {{ $w['code'] ?: '' }} {{ $w['name'] }}@if($totalPages > 1) — برگ {{ $pi + 1 }} از {{ $totalPages }}@endif</div>
   </div>

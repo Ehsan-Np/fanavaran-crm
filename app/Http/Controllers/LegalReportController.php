@@ -130,6 +130,106 @@ class LegalReportController extends Controller
         return response()->download($path, "فهرست-مالیات-حقوق-{$year}-{$month}.xlsx")->deleteFileAfterSend();
     }
 
+    /* ═══════════ (v5.12) گزارش معاملات فصلی ماده ۱۶۹ ق.م.م ═══════════ */
+
+    /** فصل شمسی جاری/انتخابی → بازه ماه‌ها */
+    private static function quarterMonths(int $q): array
+    {
+        return [1 => [1, 2, 3], 2 => [4, 5, 6], 3 => [7, 8, 9], 4 => [10, 11, 12]][$q] ?? [1, 2, 3];
+    }
+
+    /**
+     * صفحه گزارش‌های مالیاتی فصلی: معاملات م۱۶۹ + تجمیع ارزش افزوده
+     * منبع: فاکتورهای فروش سامانه (invoices) در بازه فصل
+     */
+    public function quarterly(Request $r)
+    {
+        $now = Jalalian::now();
+        $year = (int) $r->input('year', $now->getYear());
+        $quarter = (int) $r->input('quarter', (int) ceil($now->getMonth() / 3));
+        $months = self::quarterMonths($quarter);
+
+        // فاکتورهای فصل (بر اساس تاریخ شمسی ذخیره‌شده jdate=Y/m/d)
+        $prefixes = array_map(fn ($m) => sprintf('%d/%02d', $year, $m), $months);
+        $invoices = \App\Models\Invoice::with('items')
+            ->where(function ($w) use ($prefixes) {
+                foreach ($prefixes as $p) $w->orWhere('jdate', 'like', $p . '%');
+            })
+            ->where('status', '!=', 'void')
+            ->orderBy('jdate')->get();
+
+        // م۱۶۹: تفکیک بر اساس خریدار (حقیقی/حقوقی) + جمع هر طرف حساب
+        $byBuyer = $invoices->groupBy(fn ($i) => ($i->bid ?: '—') . '|' . ($i->buyer_name ?: 'مصرف‌کننده نهایی'))
+            ->map(function ($group) {
+                $first = $group->first();
+                return [
+                    'buyer_name' => $first->buyer_name ?: 'مصرف‌کننده نهایی',
+                    'buyer_id' => $first->bid ?: '',
+                    'buyer_tob' => (int) $first->tob,            // 1=حقیقی 2=حقوقی
+                    'economic_code' => $first->tinb ?: '',
+                    'count' => $group->count(),
+                    'sum_after_discount' => (int) $group->sum('total_after_discount'),
+                    'sum_vat' => (int) $group->sum('total_vat'),
+                    'sum_total' => (int) $group->sum('grand_total'),
+                ];
+            })->values();
+
+        // تجمیع VAT: فروش مشمول (vat>0) / معاف (vat=0) + مالیات دریافتی
+        $vat = [
+            'taxable_sales' => (int) $invoices->filter(fn ($i) => (float) $i->total_vat > 0)->sum('total_after_discount'),
+            'exempt_sales' => (int) $invoices->filter(fn ($i) => (float) $i->total_vat == 0)->sum('total_after_discount'),
+            'output_vat' => (int) $invoices->sum('total_vat'),
+            'invoice_count' => $invoices->count(),
+        ];
+
+        return view('payroll.quarterly-tax', [
+            'year' => $year, 'quarter' => $quarter,
+            'byBuyer' => $byBuyer, 'vat' => $vat,
+            'invoices' => $invoices,
+        ]);
+    }
+
+    /** خروجی اکسل استاندارد صورت معاملات فصلی (قالب فروش ماده ۱۶۹) */
+    public function quarterlyExcel(Request $r)
+    {
+        $year = (int) $r->input('year');
+        $quarter = (int) $r->input('quarter', 1);
+        $months = self::quarterMonths($quarter);
+        $prefixes = array_map(fn ($m) => sprintf('%d/%02d', $year, $m), $months);
+        $invoices = \App\Models\Invoice::where(function ($w) use ($prefixes) {
+                foreach ($prefixes as $p) $w->orWhere('jdate', 'like', $p . '%');
+            })->where('status', '!=', 'void')->orderBy('jdate')->get();
+
+        if ($invoices->isEmpty()) return back()->with('err', 'در این فصل فاکتوری ثبت نشده است.');
+
+        $ss = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $sh = $ss->getActiveSheet();
+        $sh->setRightToLeft(true);
+        $sh->setTitle("فروش فصل $quarter-$year");
+        // ستون‌های قالب رسمی صورت معاملات فصلی (فروش)
+        $sh->fromArray(['ردیف', 'نوع خریدار (۱=حقیقی ۲=حقوقی)', 'کد ملی/شناسه ملی خریدار', 'شماره اقتصادی',
+            'نام خریدار', 'شماره فاکتور', 'تاریخ', 'مبلغ کالا/خدمت (پس از تخفیف)', 'مالیات و عوارض ارزش افزوده', 'مبلغ کل'], null, 'A1');
+        $sh->getStyle('A1:J1')->getFont()->setBold(true);
+        $row = 2;
+        foreach ($invoices as $i => $inv) {
+            $sh->fromArray([
+                $i + 1, (int) $inv->tob ?: 1, '', $inv->tinb ?: '',
+                $inv->buyer_name ?: 'مصرف‌کننده نهایی', $inv->invoice_no, $inv->jdate,
+                (int) $inv->total_after_discount, (int) $inv->total_vat, (int) $inv->grand_total,
+            ], null, 'A' . $row);
+            $sh->getCell('C' . $row)->setValueExplicit((string) ($inv->bid ?: ''), \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+            $row++;
+        }
+        $sh->fromArray(['', '', '', '', 'جمع کل فصل', '', '',
+            (int) $invoices->sum('total_after_discount'), (int) $invoices->sum('total_vat'), (int) $invoices->sum('grand_total')], null, 'A' . $row);
+        $sh->getStyle("A$row:J$row")->getFont()->setBold(true);
+        foreach (range('A', 'J') as $c) $sh->getColumnDimension($c)->setAutoSize(true);
+
+        $path = storage_path("app/quarterly-169-{$year}-q{$quarter}.xlsx");
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($ss))->save($path);
+        return response()->download($path, "صورت-معاملات-فصلی-فروش-{$year}-فصل{$quarter}.xlsx")->deleteFileAfterSend();
+    }
+
     /** ذخیره کد کارگاه بیمه */
     public function saveWorkshopCode(Request $r)
     {
