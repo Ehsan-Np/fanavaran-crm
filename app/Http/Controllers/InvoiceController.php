@@ -24,6 +24,7 @@ class InvoiceController extends Controller
 
     public function index(Request $r)
     {
+        // (v5.13) چنددفتری: فقط اسناد دفتر فعال
         $q = Invoice::with(['customer', 'items', 'dispatch'])->latest();
 
         if ($r->filled('kind'))   $q->where('kind', $r->kind);
@@ -70,6 +71,7 @@ class InvoiceController extends Controller
         $data = $this->validateInvoice($r);
 
         $inv = Invoice::create([
+            'company_id' => \App\Models\Company::currentId(),
             'kind'       => $data['kind'],
             'invoice_no' => Invoice::nextNumber($data['kind']),
             'date'       => now(),

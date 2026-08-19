@@ -639,6 +639,9 @@ Route::prefix('ntsw')->name('ntsw.')->middleware('perm:commerce.view')->group(fu
     Route::post('/{order}/customs', [\App\Http\Controllers\NtswController::class, 'addCustomsOp'])->name('customs.add');
     Route::delete('/{order}/customs/{op}', [\App\Http\Controllers\NtswController::class, 'removeCustomsOp'])->name('customs.remove');
     Route::post('/{order}/settle-commitment', [\App\Http\Controllers\NtswController::class, 'settleCommitment'])->name('settle');
+    Route::post('/{order}/sync-api', [\App\Http\Controllers\NtswController::class, 'syncApi'])->name('sync-api');
+    Route::get('/api/settings', [\App\Http\Controllers\NtswController::class, 'apiSettings'])->middleware('perm:system.manage')->name('api-settings');
+    Route::post('/api/settings', [\App\Http\Controllers\NtswController::class, 'saveApiSettings'])->middleware('perm:system.manage')->name('api-settings.save');
 });
 
 // تجارت داخلی NTSW (v5.10) — فاکتور الکترونیکی/انتقال مالکیت/انتقال مکان
@@ -647,6 +650,53 @@ Route::prefix('ntsw-domestic')->name('ntsw.domestic.')->middleware('perm:commerc
     Route::post('/', [\App\Http\Controllers\NtswController::class, 'storeDomestic'])->name('store');
     Route::put('/{doc}/status', [\App\Http\Controllers\NtswController::class, 'updateDomesticStatus'])->name('status');
     Route::delete('/{doc}', [\App\Http\Controllers\NtswController::class, 'destroyDomestic'])->name('destroy');
+});
+
+/* ================= حسابداری دوبل (v5.13) ================= */
+
+Route::prefix('gl')->name('gl.')->middleware('perm:finance.view')->group(function () {
+    Route::get('/', [\App\Http\Controllers\GlController::class, 'index'])->name('index');
+    Route::post('/', [\App\Http\Controllers\GlController::class, 'store'])->name('store');
+    Route::post('/post-payroll', [\App\Http\Controllers\GlController::class, 'postPayroll'])->name('post-payroll');
+    Route::post('/post-invoices', [\App\Http\Controllers\GlController::class, 'postInvoices'])->name('post-invoices');
+    Route::get('/trial', [\App\Http\Controllers\GlController::class, 'trial'])->name('trial');
+    Route::get('/ledger/{account}', [\App\Http\Controllers\GlController::class, 'ledger'])->name('ledger');
+    Route::get('/export-journal', [\App\Http\Controllers\GlController::class, 'exportJournal'])->name('export-journal');
+    Route::delete('/{entry}', [\App\Http\Controllers\GlController::class, 'destroy'])->middleware('act:gl,delete')->name('destroy');
+});
+
+/* ================= امضای مطمئن (v5.13) ================= */
+
+Route::prefix('secure-sign')->name('securesign.')->middleware('auth')->group(function () {
+    Route::get('/', [\App\Http\Controllers\SecureSignController::class, 'index'])->name('index');
+    Route::post('/keys', [\App\Http\Controllers\SecureSignController::class, 'generateKeys'])->name('keys');
+    Route::post('/sign', [\App\Http\Controllers\SecureSignController::class, 'sign'])->name('sign');
+    Route::post('/{sig}/revoke', [\App\Http\Controllers\SecureSignController::class, 'revoke'])->name('revoke');
+});
+// اصالت‌سنجی عمومی امضای مطمئن — بدون لاگین
+Route::get('/v/{token}', [\App\Http\Controllers\SecureSignController::class, 'publicVerify'])->name('securesign.verify');
+
+/* ================= هوش تجاری (v5.13) ================= */
+
+Route::get('/bi', [\App\Http\Controllers\BiController::class, 'index'])->middleware('perm:finance.view')->name('bi.index');
+
+/* ================= چنددفتری (v5.13) ================= */
+
+Route::prefix('company-books')->name('companybook.')->middleware('perm:system.manage')->group(function () {
+    Route::get('/', [\App\Http\Controllers\CompanyBookController::class, 'index'])->name('index');
+    Route::post('/', [\App\Http\Controllers\CompanyBookController::class, 'store'])->name('store');
+    Route::put('/{company}', [\App\Http\Controllers\CompanyBookController::class, 'update'])->name('update');
+    Route::delete('/{company}', [\App\Http\Controllers\CompanyBookController::class, 'destroy'])->name('destroy');
+});
+Route::post('/company-books/switch', [\App\Http\Controllers\CompanyBookController::class, 'switch'])->middleware('auth')->name('companybook.switch');
+
+/* ================= دیتابیس‌های جانبی (v5.13) ================= */
+
+Route::prefix('datastores')->name('datastores.')->middleware('perm:system.manage')->group(function () {
+    Route::get('/', [\App\Http\Controllers\DataStoreController::class, 'index'])->name('index');
+    Route::post('/', [\App\Http\Controllers\DataStoreController::class, 'store'])->name('store');
+    Route::delete('/{key}', [\App\Http\Controllers\DataStoreController::class, 'destroy'])->name('destroy');
+    Route::post('/assign', [\App\Http\Controllers\DataStoreController::class, 'assign'])->name('assign');
 });
 
 /* ================= صندوق گفتگوی مشتریان (v5.12) ================= */

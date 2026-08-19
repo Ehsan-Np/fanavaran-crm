@@ -38,7 +38,7 @@ return new class extends Migration
     ];
 
     /** نام فایل‌های unified نسخه‌های قبلی — اگر ثبت شده باشند یعنی همه بخش‌های آن نسخه اجرا شده‌اند */
-    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema', '2027_08_11_000001_unified_crm_schema'];
+    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema', '2027_08_11_000001_unified_crm_schema', '2027_08_12_000001_unified_crm_schema'];
 
     /** آیا این بخش قبلاً (به هر شکلی) اجرا شده است؟ */
     private function legacyRan(string $section): bool
@@ -68,7 +68,114 @@ return new class extends Migration
         $this->upNtswTradeModule();    // 🌐 ماژول سامانه جامع تجارت v5.8 (گارد hasTable — همیشه امن)
         $this->upNtswComplianceV510(); // 🌐 تکمیل انطباق NTSW v5.10 (پروفرما/فروشنده خارجی/تجارت داخلی/رفع تعهد)
         $this->upV512Compliance();     // ⚖ v5.12: مشاغل سخت + بیمه غذا + تایید مالیات + صندوق گفتگو (گاردشده)
+        $this->upV513Enterprise();     // 🏢 v5.13: چندشرکتی + حسابداری دوبل + امضای مطمئن + کارگزاری NTSW
         $this->upPerformanceIndexes(); // ⚡ ایندکس‌های کارایی v5.7 (همیشه — idempotent)
+    }
+
+    /* ═══════════ v513 — چندشرکتی + حسابداری دوبل + امضای مطمئن + کارگزاری ═══════════ */
+    private function upV513Enterprise(): void
+    {
+        // ── دفاتر / شرکت‌ها (چنددفتری) ──
+        if (!Schema::hasTable('companies')) {
+            Schema::create('companies', function (Blueprint $t) {
+                $t->id();
+                $t->string('name', 150);                     // نام نمایشی: فن آوران دریا
+                $t->string('legal_name', 200)->nullable();   // نام ثبتی کامل
+                $t->string('national_id', 14)->nullable();   // شناسه ملی شرکت
+                $t->string('economic_code', 20)->nullable();
+                $t->string('logo_path')->nullable();
+                $t->boolean('active')->default(true);
+                $t->timestamps();
+            });
+        }
+        // ستون company_id روی داده‌های تجاری کلیدی (تفکیک دفاتر)
+        foreach (['invoices', 'shipment_reports', 'ntsw_orders', 'ntsw_domestic_docs', 'customer_threads', 'bank_payroll_letters'] as $tbl) {
+            if (Schema::hasTable($tbl) && !Schema::hasColumn($tbl, 'company_id')) {
+                Schema::table($tbl, fn (Blueprint $t) => $t->unsignedBigInteger('company_id')->nullable()->index());
+            }
+        }
+
+        // ── حسابداری دوبل ساده ──
+        if (!Schema::hasTable('gl_accounts')) {
+            Schema::create('gl_accounts', function (Blueprint $t) {
+                $t->id();
+                $t->unsignedBigInteger('company_id')->nullable()->index();
+                $t->string('code', 12);                      // کدینگ: 1101، 5101...
+                $t->string('name', 150);
+                $t->string('type', 12);                      // asset|liability|equity|income|expense
+                $t->boolean('active')->default(true);
+                $t->unique(['company_id', 'code']);
+            });
+        }
+        if (!Schema::hasTable('gl_entries')) {
+            Schema::create('gl_entries', function (Blueprint $t) {
+                $t->id();
+                $t->unsignedBigInteger('company_id')->nullable()->index();
+                $t->unsignedInteger('no');                   // شماره سند
+                $t->string('jdate', 10);
+                $t->date('date');
+                $t->string('memo', 300)->nullable();         // شرح سند
+                $t->string('source_type', 60)->nullable();   // منبع خودکار (Payslip/Invoice/...)
+                $t->unsignedBigInteger('source_id')->nullable();
+                $t->string('status', 10)->default('posted'); // draft|posted
+                $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+                $t->timestamps();
+                $t->index(['source_type', 'source_id']);
+            });
+        }
+        if (!Schema::hasTable('gl_lines')) {
+            Schema::create('gl_lines', function (Blueprint $t) {
+                $t->id();
+                $t->foreignId('entry_id')->constrained('gl_entries')->cascadeOnDelete();
+                $t->foreignId('account_id')->constrained('gl_accounts')->cascadeOnDelete();
+                $t->string('description', 300)->nullable();
+                $t->decimal('debit', 18, 0)->default(0);     // بدهکار (ریال)
+                $t->decimal('credit', 18, 0)->default(0);    // بستانکار (ریال)
+            });
+        }
+
+        // ── امضای مطمئن (زیرساخت کلید عمومی داخلی + گواهی خارجی) ──
+        if (!Schema::hasTable('secure_signatures')) {
+            Schema::create('secure_signatures', function (Blueprint $t) {
+                $t->id();
+                $t->string('signable_type', 60);
+                $t->unsignedBigInteger('signable_id');
+                $t->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
+                $t->string('signer_name', 150);
+                $t->string('algorithm', 30)->default('RSA-SHA256');
+                $t->string('doc_hash', 64);                  // SHA-256 سند در لحظه امضا
+                $t->text('signature_b64');                   // امضای دیجیتال باینری (base64)
+                $t->string('cert_serial', 64)->nullable();   // سریال گواهی (در صورت گواهی رسمی)
+                $t->string('jdatetime', 20);
+                $t->string('token', 64)->unique();           // اصالت‌سنجی عمومی /v/{token}
+                $t->boolean('revoked')->default(false);
+                $t->timestamp('created_at')->useCurrent();
+                $t->index(['signable_type', 'signable_id']);
+            });
+        }
+
+        // ── لاگ کارگزاری NTSW ──
+        if (!Schema::hasTable('ntsw_api_logs')) {
+            Schema::create('ntsw_api_logs', function (Blueprint $t) {
+                $t->id();
+                $t->string('action', 60);
+                $t->text('request_body')->nullable();
+                $t->text('response_body')->nullable();
+                $t->unsignedSmallInteger('http_status')->default(0);
+                $t->boolean('ok')->default(false);
+                $t->timestamp('created_at')->useCurrent();
+            });
+        }
+    }
+
+    private function downV513Enterprise(): void
+    {
+        Schema::dropIfExists('ntsw_api_logs');
+        Schema::dropIfExists('secure_signatures');
+        Schema::dropIfExists('gl_lines');
+        Schema::dropIfExists('gl_entries');
+        Schema::dropIfExists('gl_accounts');
+        Schema::dropIfExists('companies');
     }
 
     /* ═══════════ v512 — انطباق تکمیلی + صندوق گفتگوی مشتریان ═══════════ */
@@ -292,6 +399,7 @@ return new class extends Migration
 
     public function down(): void
     {
+        $this->downV513Enterprise();
         $this->downV512Compliance();
         $this->downNtswComplianceV510();
         $this->downNtswTradeModule();

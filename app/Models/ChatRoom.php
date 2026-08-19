@@ -3,6 +3,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 
 class ChatRoom extends Model {
+    use \App\Models\Concerns\OnDataStore;
+    public const DATASTORE_SCOPE = 'chat';
+
     protected $guarded = [];
     protected $casts = ['active' => 'boolean'];
     public function members() { return $this->hasMany(ChatRoomMember::class, 'room_id'); }

@@ -10,6 +10,8 @@ use Morilog\Jalali\Jalalian;
  */
 class ShipmentReport extends Model
 {
+    use \App\Models\Concerns\BelongsToCompany;
+
     protected $guarded = [];
     protected $casts = ['ship_date' => 'date'];
 
@@ -44,7 +46,7 @@ class ShipmentReport extends Model
     {
         $year = Jalalian::now()->getYear();
         $prefix = "SH-$year-";
-        $last = static::where('number', 'like', $prefix . '%')->orderByDesc('id')->value('number');
+        $last = static::withoutGlobalScope('company')->where('number', 'like', $prefix . '%')->orderByDesc('id')->value('number');
         $seq = $last ? ((int) substr($last, strlen($prefix))) + 1 : 1;
         return $prefix . str_pad($seq, 4, '0', STR_PAD_LEFT);
     }

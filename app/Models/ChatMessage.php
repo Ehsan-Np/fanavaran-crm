@@ -3,6 +3,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 
 class ChatMessage extends Model {
+    use \App\Models\Concerns\OnDataStore;
+    public const DATASTORE_SCOPE = 'chat';
+
     protected $guarded = [];
     protected $casts = ['is_edited' => 'boolean', 'is_deleted' => 'boolean'];
     public function room() { return $this->belongsTo(ChatRoom::class, 'room_id'); }

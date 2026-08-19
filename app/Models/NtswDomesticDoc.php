@@ -11,6 +11,8 @@ use Morilog\Jalali\Jalalian;
  */
 class NtswDomesticDoc extends Model
 {
+    use \App\Models\Concerns\BelongsToCompany;
+
     protected $guarded = [];
 
     public const KINDS = [
@@ -36,7 +38,7 @@ class NtswDomesticDoc extends Model
     public static function nextDocNo(): string
     {
         $prefix = 'TD-' . Jalalian::now()->getYear() . '-';
-        $last = static::where('doc_no', 'like', $prefix . '%')->orderByDesc('id')->value('doc_no');
+        $last = static::withoutGlobalScope('company')->where('doc_no', 'like', $prefix . '%')->orderByDesc('id')->value('doc_no');
         $n = $last ? ((int) substr($last, strlen($prefix))) + 1 : 1;
         return $prefix . str_pad($n, 4, '0', STR_PAD_LEFT);
     }

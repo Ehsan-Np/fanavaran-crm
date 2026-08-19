@@ -4,6 +4,9 @@ use Illuminate\Database\Eloquent\Model;
 
 /** گفتگوی مشتری — صندوق پشتیبانی با لینک عمومی توکن‌دار */
 class CustomerThread extends Model {
+    use \App\Models\Concerns\OnDataStore;
+    public const DATASTORE_SCOPE = 'cthreads';
+
     protected $guarded = [];
     protected $casts = ['last_message_at' => 'datetime'];
     public function customer() { return $this->belongsTo(Customer::class); }

@@ -12,6 +12,8 @@ use Morilog\Jalali\Jalalian;
  */
 class NtswOrder extends Model
 {
+    use \App\Models\Concerns\BelongsToCompany;
+
     protected $guarded = [];
 
     /** مراحل گردش کار به ترتیب (برای نوار پیشرفت) */
@@ -45,7 +47,7 @@ class NtswOrder extends Model
     public static function nextFileNo(): string
     {
         $prefix = 'NT-' . Jalalian::now()->getYear() . '-';
-        $last = static::where('file_no', 'like', $prefix . '%')->orderByDesc('id')->value('file_no');
+        $last = static::withoutGlobalScope('company')->where('file_no', 'like', $prefix . '%')->orderByDesc('id')->value('file_no');
         $n = $last ? ((int) substr($last, strlen($prefix))) + 1 : 1;
         return $prefix . str_pad($n, 4, '0', STR_PAD_LEFT);
     }

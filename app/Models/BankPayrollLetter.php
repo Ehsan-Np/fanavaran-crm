@@ -10,6 +10,8 @@ use Morilog\Jalali\Jalalian;
  */
 class BankPayrollLetter extends Model
 {
+    use \App\Models\Concerns\BelongsToCompany;
+
     protected $guarded = [];
 
     public function items()
@@ -27,7 +29,7 @@ class BankPayrollLetter extends Model
     {
         $jy = Jalalian::now()->getYear();
         $prefix = 'ب-' . $jy . '-';
-        $last = static::where('letter_no', 'like', $prefix . '%')->orderByDesc('id')->value('letter_no');
+        $last = static::withoutGlobalScope('company')->where('letter_no', 'like', $prefix . '%')->orderByDesc('id')->value('letter_no');
         $n = $last ? ((int) substr($last, strlen($prefix))) + 1 : 1;
         return $prefix . str_pad($n, 4, '0', STR_PAD_LEFT);
     }

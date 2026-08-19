@@ -6,6 +6,11 @@
   <a href="{{ route('ntsw.index') }}" class="btn btn-sm btn-outline">→ پرونده‌های تجاری</a>
   <span class="badge {{ $order->kind === 'import' ? 'b-blue' : 'b-green' }}" style="font-size:12px">{{ $order->kindLabel() }}</span>
   <span class="badge b-gold" style="font-size:12px">{{ $order->statusLabel() }}</span>
+  @if($order->order_no)
+  <form method="POST" action="{{ route('ntsw.sync-api', $order) }}" style="display:inline">@csrf
+    <button class="btn btn-sm btn-outline">📡 همگام‌سازی با NTSW (کارگزاری)</button>
+  </form>
+  @endif
   @if(($d = $order->daysToExpire()) !== null && $d <= 30)
     <span class="badge" style="background:#fee2e2;color:#b91c1c;font-size:12px">⏰ {{ $d < 0 ? 'اعتبار منقضی شده!' : "فقط $d روز تا انقضا" }}</span>
   @endif

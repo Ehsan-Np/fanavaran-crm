@@ -3,6 +3,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 
 class NotificationLog extends Model {
+    use \App\Models\Concerns\OnDataStore;
+    public const DATASTORE_SCOPE = 'notifications';
+
     protected $table = 'notifications_log';
     protected $guarded = [];
     protected $casts = ['sent_at' => 'datetime', 'seen_at' => 'datetime'];

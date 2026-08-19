@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Customer extends Model
 {
+    use \App\Models\Concerns\OnMainStore;
+
     protected $guarded = [];
     protected $casts = ['active' => 'boolean'];
 

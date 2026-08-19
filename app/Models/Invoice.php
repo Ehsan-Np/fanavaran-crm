@@ -12,6 +12,8 @@ use Morilog\Jalali\Jalalian;
  */
 class Invoice extends Model
 {
+    use \App\Models\Concerns\BelongsToCompany;
+
     protected $guarded = [];
     protected $casts = ['date' => 'date'];
 
@@ -44,7 +46,7 @@ class Invoice extends Model
     public static function nextNumber(string $kind): string
     {
         $prefix = ($kind === 'official' ? 'R' : 'F') . '-' . Jalalian::now()->getYear() . '-';
-        $last = static::where('invoice_no', 'like', $prefix . '%')->orderByDesc('id')->first();
+        $last = static::withoutGlobalScope('company')->where('invoice_no', 'like', $prefix . '%')->orderByDesc('id')->first();
         $n = $last ? ((int) substr($last->invoice_no, strlen($prefix))) + 1 : 1;
         return $prefix . str_pad($n, 4, '0', STR_PAD_LEFT);
     }

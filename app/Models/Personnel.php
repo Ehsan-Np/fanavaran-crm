@@ -4,6 +4,8 @@ use Illuminate\Database\Eloquent\Model;
 use Morilog\Jalali\Jalalian;
 
 class Personnel extends Model {
+    use \App\Models\Concerns\OnMainStore;
+
     protected $table = 'personnel';
     protected $guarded = [];
     protected $casts = [

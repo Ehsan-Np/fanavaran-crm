@@ -303,6 +303,8 @@
             ['payroll.child-allowance', 'payroll.child-allowance', '👶 کنترل حق اولاد (ماده ۸۶)', 'payroll.view'],
             ['payroll.legal', 'payroll.legal', '🏛 گزارش‌های قانونی (بیمه/مالیات)', 'payroll.view'],
             ['payroll.legal.quarterly', 'payroll.legal.quarterly', '🧾 معاملات فصلی م۱۶۹ + VAT', 'payroll.view'],
+            ['gl.index', 'gl.*', '📒 حسابداری (دفتر روزنامه/کل)', 'finance.view'],
+            ['bi.index', 'bi.*', '📈 هوش تجاری و پیش‌بینی', 'finance.view'],
             ['bankletter.index', 'bankletter.*', '🏦 نامه بانکی واریز حقوق', 'payroll.view'],
             ['payroll.integrity', 'payroll.integrity', '🛡 سلامت مالی (یکپارچگی)', 'payroll.view'],
             ['eydi.index', 'eydi.*', '🎁 عیدی و حق سنوات', 'payroll.view'],
@@ -348,6 +350,7 @@
             ['letters.index', 'letters.index|letters.show', '✉️ نامه‌های رسمی (سربرگ‌دار)', 'letters.view'],
             ['letters.letterheads', 'letters.letterheads', '📄 سربرگ‌ها و مختصات چاپ', 'letters.manage'],
             ['letters.signatures', 'letters.signatures', '🖋 امضاهای دیجیتال', 'letters.manage'],
+            ['securesign.index', 'securesign.*', '🔏 امضای مطمئن (م۱۰)', null],
           ]],
           ['id' => 'moadian', 'icon' => '🧾', 'title' => 'فاکتور و سامانه مودیان', 'items' => [
             ['invoices.index', 'invoices.*', '🧾 فاکتورهای فروش (معمولی/رسمی)', 'invoices.view'],
@@ -373,6 +376,8 @@
             ['chat.settings', 'chat.settings', '🎛 تنظیمات آپلود چت', 'system.manage'],
           ]],
           ['id' => 'sys', 'icon' => '⚙️', 'title' => 'سیستم', 'items' => [
+            ['companybook.index', 'companybook.*', '🏢 چنددفتری (شرکت‌ها)', 'system.manage'],
+            ['datastores.index', 'datastores.*', '🗄 دیتابیس‌های جانبی', 'system.manage'],
             ['roles.index', 'roles.*', '🔐 نقش‌ها و سطوح دسترسی', 'users.manage'],
             ['settings.index', 'settings.*', '🎨 تنظیمات و شخصی‌سازی', 'system.manage'],
             ['backups.index', 'backups.*', '🗄️ بک‌آپ‌گیری', 'system.manage'],
@@ -432,7 +437,12 @@
 
   <div class="main">
     <header class="topbar">
-      <h2>@yield('title', 'داشبورد')</h2>
+      <h2>@yield('title', 'داشبورد')
+        @php $__activeCo = \App\Models\Company::currentId() ? \App\Models\Company::find(\App\Models\Company::currentId()) : null; @endphp
+        @if($__activeCo)
+          <a href="{{ route('companybook.index') }}" class="badge b-gold" style="font-size:11px;text-decoration:none;margin-right:8px" title="دفتر فعال — برای تغییر کلیک کنید">🏢 {{ $__activeCo->name }}</a>
+        @endif
+      </h2>
       <span class="date">امروز: {{ \Morilog\Jalali\Jalalian::now()->format('%A، %d %B %Y') }}@if(\App\Services\Branding::get('date_show_gregorian') === '1') <span style="color:var(--muted);font-size:11px;direction:ltr;display:inline-block">({{ now()->format('Y-m-d') }})</span>@endif</span>
     </header>
     <main class="content">

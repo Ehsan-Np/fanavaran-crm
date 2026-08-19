@@ -330,6 +330,39 @@ class NtswController extends Controller
         return back()->with('ok', 'سند تجارت داخلی حذف شد.');
     }
 
+    /* ---------------- کارگزاری NTSW (v5.13) ---------------- */
+
+    /** همگام‌سازی وضعیت پرونده با سرویس کارگزاری (شبیه‌سازی تا دریافت دسترسی رسمی) */
+    public function syncApi(NtswOrder $order)
+    {
+        $res = \App\Services\NtswApiClient::syncOrder($order);
+        if (!$res['ok']) {
+            return back()->with('err', 'استعلام ناموفق: ' . ($res['data']['error'] ?? 'خطای سرویس'));
+        }
+        $tag = !empty($res['simulated']) ? ' (شبیه‌سازی — پس از تفاهم‌نامه کارگزاری صمت واقعی می‌شود)' : '';
+        return back()->with('ok', 'وضعیت از سرویس کارگزاری استعلام و همگام شد' . $tag . ' — وضعیت: ' . ($res['data']['statusFa'] ?? $res['data']['status'] ?? '—'));
+    }
+
+    /** تنظیمات سرویس کارگزاری */
+    public function apiSettings()
+    {
+        $vals = [];
+        foreach (array_keys(\App\Services\NtswApiClient::SETTING_KEYS) as $k) $vals[$k] = (string) \App\Models\AppSetting::get($k, '');
+        return view('ntsw.api-settings', [
+            'keys' => \App\Services\NtswApiClient::SETTING_KEYS,
+            'vals' => $vals,
+            'logs' => \App\Models\NtswApiLog::orderByDesc('id')->limit(30)->get(),
+        ]);
+    }
+
+    public function saveApiSettings(Request $r)
+    {
+        foreach (array_keys(\App\Services\NtswApiClient::SETTING_KEYS) as $k) {
+            \App\Models\AppSetting::set($k, trim((string) $r->input($k, '')));
+        }
+        return back()->with('ok', 'تنظیمات کارگزاری ذخیره شد.');
+    }
+
     /* ---------------- helpers ---------------- */
 
     private function validated(Request $r): array
