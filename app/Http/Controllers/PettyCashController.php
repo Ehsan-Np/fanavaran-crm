@@ -64,6 +64,7 @@ class PettyCashController extends Controller
         abort_unless($isFinance || $isHolder, 403, 'شما به این تنخواه دسترسی ندارید.');
 
         $fund->load(['holder', 'charges.chargedBy', 'expenses.machine', 'expenses.reviewer']);
+        \App\Models\BankTxnTopic::seedDefaults();
         return view('pettycash.show', [
             'fund' => $fund,
             'isFinance' => $isFinance,
@@ -71,6 +72,10 @@ class PettyCashController extends Controller
             'machines' => Machine::orderBy('name')->get(['id', 'name']),
             'accountants' => Personnel::whereHas('department', fn($q) => $q->where('name', 'like', '%حسابدار%'))->get(),
             'categories' => PettyCashExpense::categories(),
+            'topics' => \App\Models\BankTxnTopic::where('active', true)->orderBy('sort')->get(),
+            'fishermen' => \App\Models\Fisherman::orderBy('name')->get(['id', 'name', 'code']),
+            'drivers' => \App\Models\Driver::orderBy('name')->get(['id', 'name']),
+            'allPersonnel' => Personnel::where('status', 'active')->orderByRaw('CAST(code AS INTEGER) ASC')->get(['id', 'first_name', 'last_name', 'code']),
         ]);
     }
 
@@ -116,6 +121,9 @@ class PettyCashController extends Controller
             'jdate' => 'required',
             'category' => 'nullable|string|max:60',
             'receipt' => 'nullable|image|max:6144',
+            'link_type' => 'nullable|in:fisherman,driver,personnel,purchase',
+            'link_id' => 'nullable|integer',
+            'topic_id' => 'nullable|exists:bank_txn_topics,id',
         ]);
         $j = str_replace(['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'], ['0','1','2','3','4','5','6','7','8','9'], trim($r->jdate));
         if (!preg_match('#^(\d{4})/(\d{1,2})/(\d{1,2})$#', $j, $m)) {
@@ -135,10 +143,39 @@ class PettyCashController extends Controller
             'review_status' => 'pending',
         ];
         if ($r->hasFile('receipt')) $data['receipt_path'] = $r->file('receipt')->store('pettycash', 'public');
+
+        // 🔗 اتصال هزینه تنخواه به طرف (صیاد/راننده/پرسنل/خرید) + موضوع
+        $data['link_type'] = $r->link_type ?: null;
+        $data['link_id'] = $r->link_type ? ($r->link_id ?: null) : null;
+        $data['topic_id'] = $r->topic_id ?: null;
+
         $expense = $fund->expenses()->create($data);
         $fund->recalcBalance();
+
+        // پرداختی تنخواه به صیاد/راننده = واریزی خودکار در پرونده مالی او (نمایان در صورتحساب)
+        $extra = '';
+        if ($data['link_type'] === 'fisherman' && $data['link_id']) {
+            \App\Models\FishermanPayment::create([
+                'fisherman_id' => $data['link_id'], 'amount' => $data['amount'],
+                'date' => $data['date'], 'jdate' => $data['jdate'],
+                'bank_name' => 'تنخواه: ' . ($fund->title ?: ($fund->holder->full_name ?? '')),
+                'reference_no' => 'PCE-' . $expense->id, 'source' => 'manual',
+                'notes' => 'پرداخت از تنخواه — ' . $r->title, 'registered_by' => auth()->id(),
+            ]);
+            $extra = ' + ثبت در پرونده مالی صیاد';
+        } elseif ($data['link_type'] === 'driver' && $data['link_id']) {
+            \App\Models\DriverPayment::create([
+                'driver_id' => $data['link_id'], 'amount' => $data['amount'],
+                'date' => $data['date'], 'jdate' => $data['jdate'],
+                'bank_name' => 'تنخواه: ' . ($fund->title ?: ($fund->holder->full_name ?? '')),
+                'reference_no' => 'PCE-' . $expense->id, 'source' => 'manual',
+                'notes' => 'پرداخت از تنخواه — ' . $r->title, 'registered_by' => auth()->id(),
+            ]);
+            $extra = ' + ثبت در پرونده مالی راننده';
+        }
+
         \App\Services\AuditLogger::created($expense);
-        return back()->with('ok', 'هزینه ثبت شد و در صف بررسی مدیر حسابداری قرار گرفت.');
+        return back()->with('ok', 'هزینه ثبت شد و در صف بررسی مدیر حسابداری قرار گرفت' . $extra . '.');
     }
 
     /** بررسی هزینه توسط مدیر حسابداری: تایید یا رد با دلیل */

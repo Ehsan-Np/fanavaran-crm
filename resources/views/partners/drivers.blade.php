@@ -62,6 +62,7 @@
           <td>{{ $d->records_count }}</td>
           <td class="money">{{ number_format($d->records_sum_net_weight ?? 0) }}</td>
           <td style="white-space:nowrap">
+            <a class="btn btn-sm btn-gold" href="{{ route('partyfinance.statement', ['type' => 'driver', 'id' => $d->id]) }}">💰 صورتحساب</a>
             <button class="btn btn-sm btn-outline" onclick="editRow({{ $d->id }}, {{ json_encode([$d->name, $d->plate, $d->code, $d->phone, $d->bank_name, $d->bank_account, $d->iban, $d->notes]) }})">ویرایش</button>
             <button class="btn btn-sm btn-primary" onclick="smsRow({{ $d->id }}, '{{ $d->name }}')">پیام</button>
             <form method="POST" action="{{ route('drivers.destroy', $d) }}" style="display:inline" onsubmit="return confirm('حذف {{ $d->name }}؟')">

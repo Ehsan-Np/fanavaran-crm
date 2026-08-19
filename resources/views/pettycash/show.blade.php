@@ -35,6 +35,24 @@
               <div style="flex:1"><label>فروشنده</label><input name="vendor"></div>
               <div style="flex:1"><label>شماره فاکتور</label><input name="invoice_no"></div>
             </div>
+            {{-- 🔗 اتصال هزینه به طرف: صیاد/راننده/پرسنل/خرید + موضوع (v5.17) --}}
+            <div style="background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:10px">
+              <label style="margin-bottom:6px">🔗 این هزینه بابت چه کسی/چه موضوعی است؟ (اختیاری — برای بسط به پرونده مالی)</label>
+              <div style="display:grid;gap:6px">
+                <select name="link_type" id="pce-lt" onchange="pceLt(this.value)">
+                  <option value="">— عمومی (بدون اتصال) —</option>
+                  <option value="fisherman">🎣 صیاد (در پرونده مالی او ثبت می‌شود)</option>
+                  <option value="driver">🚛 راننده (در پرونده مالی او ثبت می‌شود)</option>
+                  <option value="personnel">👤 پرسنل</option>
+                  <option value="purchase">🛍 خرید کالا</option>
+                </select>
+                <select name="link_id" id="pce-person" style="display:none"><option value="">— شخص —</option></select>
+                <select name="topic_id" id="pce-topic">
+                  <option value="">— موضوع —</option>
+                  @foreach($topics as $tp)<option value="{{ $tp->id }}" data-lt="{{ $tp->link_type ?: '' }}">{{ $tp->name }}</option>@endforeach
+                </select>
+              </div>
+            </div>
             <div><label>عکس فاکتور / رسید</label><input type="file" name="receipt" accept="image/*"></div>
             <div><label>توضیحات</label><textarea name="description" rows="2"></textarea></div>
             <button class="btn btn-gold">ثبت هزینه</button>
@@ -165,6 +183,26 @@ function editExpense(e) {
   document.getElementById('editForm').action = '{{ url("pettycash/expenses") }}/' + e.id;
   document.getElementById('editForm').enctype = 'multipart/form-data';
   document.getElementById('editModal').style.display = 'flex';
+}
+
+/* 🔗 اتصال هزینه به طرف (v5.17) */
+const PCE_PEOPLE = {
+  fisherman: [@foreach($fishermen as $f){id:{{ $f->id }},n:{{ \Illuminate\Support\Js::from($f->code.' — '.$f->name) }}},@endforeach],
+  driver:    [@foreach($drivers as $d){id:{{ $d->id }},n:{{ \Illuminate\Support\Js::from($d->name) }}},@endforeach],
+  personnel: [@foreach($allPersonnel as $p){id:{{ $p->id }},n:{{ \Illuminate\Support\Js::from($p->code.' — '.$p->first_name.' '.$p->last_name) }}},@endforeach],
+};
+function pceLt(type) {
+  const person = document.getElementById('pce-person');
+  person.innerHTML = '<option value="">— شخص —</option>';
+  (PCE_PEOPLE[type] || []).forEach(p => {
+    const o = document.createElement('option');
+    o.value = p.id; o.textContent = p.n;
+    person.appendChild(o);
+  });
+  person.style.display = (type && PCE_PEOPLE[type]) ? '' : 'none';
+  document.querySelectorAll('#pce-topic option[data-lt]').forEach(o => {
+    o.hidden = o.dataset.lt !== '' && o.dataset.lt !== type;
+  });
 }
 </script>
 @endsection

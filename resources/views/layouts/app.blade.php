@@ -314,6 +314,7 @@
             ['payroll.legal', 'payroll.legal', '🏛 گزارش‌های قانونی (بیمه/مالیات)', 'payroll.view'],
             ['payroll.legal.quarterly', 'payroll.legal.quarterly', '🧾 معاملات فصلی م۱۶۹ + VAT', 'payroll.view'],
             ['gl.index', 'gl.*', '📒 حسابداری (دفتر روزنامه/کل)', 'finance.view'],
+            ['bankfinance.index', 'bankfinance.*', '🏦 درون‌ریزی صورتحساب بانکی', 'finance.view'],
             ['bi.index', 'bi.*', '📈 هوش تجاری و پیش‌بینی', 'finance.view'],
             ['bankletter.index', 'bankletter.*', '🏦 نامه بانکی واریز حقوق', 'payroll.view'],
             ['payroll.integrity', 'payroll.integrity', '🛡 سلامت مالی (یکپارچگی)', 'payroll.view'],
@@ -345,6 +346,7 @@
             ['fisherfinance.statement', 'fisherfinance.statement', '🧮 صورتحساب معلق صیاد', 'fisherfinance.view'],
             ['fisherfinance.monthly', 'fisherfinance.monthly', '📊 بستانکاری ماهانه', 'fisherfinance.view'],
             ['fisherfinance.annual', 'fisherfinance.annual', '📆 گزارش سالانه + تسویه چاپی', 'fisherfinance.view'],
+            ['partyfinance.prices', 'partyfinance.*', '💹 نرخ‌های بازه‌ای (ماهی/کرایه)', 'fisherfinance.view'],
           ]],
           ['id' => 'biz', 'icon' => '🛒', 'title' => 'بازرگانی و فروش', 'items' => [
             ['ntsw.index', 'ntsw.index|ntsw.show', '🌐 سامانه جامع تجارت (NTSW)', 'commerce.view'],

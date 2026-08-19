@@ -38,7 +38,7 @@ return new class extends Migration
     ];
 
     /** نام فایل‌های unified نسخه‌های قبلی — اگر ثبت شده باشند یعنی همه بخش‌های آن نسخه اجرا شده‌اند */
-    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema', '2027_08_11_000001_unified_crm_schema', '2027_08_12_000001_unified_crm_schema', '2027_08_13_000001_unified_crm_schema', '2027_08_14_000001_unified_crm_schema'];
+    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema', '2027_08_11_000001_unified_crm_schema', '2027_08_12_000001_unified_crm_schema', '2027_08_13_000001_unified_crm_schema', '2027_08_14_000001_unified_crm_schema', '2027_08_15_000001_unified_crm_schema'];
 
     /** آیا این بخش قبلاً (به هر شکلی) اجرا شده است؟ */
     private function legacyRan(string $section): bool
@@ -71,7 +71,146 @@ return new class extends Migration
         $this->upV513Enterprise();     // 🏢 v5.13: چندشرکتی + حسابداری دوبل + امضای مطمئن + کارگزاری NTSW
         $this->upV514AttendanceSessions(); // ⏱ v5.14: چندین ورود/خروج در روز (مرخصی ساعتی)
         $this->upV516FullFeatures();   // 🚀 v5.16: بارکد فاکتور + نامه‌نگاری کامل + انبار/مشتری/تسک/PM/صیاد/چت/جستجو (گاردشده)
+        $this->upV517BankFinance();    // 🏦 v5.17: درون‌ریزی صورتحساب بانکی + نرخ بازه‌ای + کماطی + مالی راننده (گاردشده)
         $this->upPerformanceIndexes(); // ⚡ ایندکس‌های کارایی v5.7 (همیشه — idempotent)
+    }
+
+    /* ═══════════ v517 — مالی بانکی یکپارچه: درون‌ریزی صورتحساب + نرخ بازه‌ای + کماطی + راننده ═══════════ */
+    private function upV517BankFinance(): void
+    {
+        /* ---------- ① شماره حساب‌های متعدد هر شخص (پرسنل/صیاد/راننده/مشتری/تامین‌کننده/شرکت) ---------- */
+        if (!Schema::hasTable('bank_accounts')) Schema::create('bank_accounts', function (Blueprint $t) {
+            $t->id();
+            $t->string('owner_type', 20);                  // personnel | fisherman | driver | customer | supplier | company
+            $t->unsignedBigInteger('owner_id');
+            $t->string('bank_name', 100);                  // نام بانک: رفاه، ملی، ملت...
+            $t->string('account_no', 40)->nullable();      // شماره حساب
+            $t->string('iban', 34)->nullable();            // شبا
+            $t->string('card_no', 20)->nullable();         // شماره کارت
+            $t->string('title', 150)->nullable();          // عنوان دلخواه: حساب حقوق، حساب شخصی...
+            $t->boolean('is_default')->default(false);     // حساب پیش‌فرض واریز
+            $t->boolean('active')->default(true);
+            $t->timestamps();
+            $t->index(['owner_type', 'owner_id']);
+            $t->index('account_no');
+        });
+
+        /* ---------- ② صورتحساب‌های بانکی درون‌ریزی‌شده ---------- */
+        if (!Schema::hasTable('bank_statements')) Schema::create('bank_statements', function (Blueprint $t) {
+            $t->id();
+            $t->string('bank_name', 100)->default('بانک رفاه کارگران');
+            $t->string('holder_name')->nullable();         // «نام مشتری» از سربرگ فایل
+            $t->string('account_no', 40)->nullable();      // شماره حساب از سربرگ فایل
+            $t->string('account_type', 60)->nullable();    // نوع حساب
+            $t->string('from_jdate', 12)->nullable();      // از تاریخ
+            $t->string('to_jdate', 12)->nullable();        // تا تاریخ
+            $t->string('original_name');                   // نام فایل آپلودی
+            $t->string('format', 10);                      // csv | xls | xlsx | pdf
+            $t->string('matched_owner_type', 20)->nullable(); // تطبیق خودکار با bank_accounts
+            $t->unsignedBigInteger('matched_owner_id')->nullable();
+            $t->unsignedInteger('rows_count')->default(0);
+            $t->foreignId('imported_by')->nullable()->constrained('users')->nullOnDelete();
+            $t->timestamps();
+        });
+
+        /* ---------- ③ گردش‌های بانکی (هر ردیف فایل) ---------- */
+        if (!Schema::hasTable('bank_transactions')) Schema::create('bank_transactions', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('statement_id')->constrained('bank_statements')->cascadeOnDelete();
+            $t->unsignedInteger('row_no')->default(0);     // ردیف
+            $t->string('jdate', 12)->nullable();           // تاریخ شمسی
+            $t->string('time', 8)->nullable();             // زمان
+            $t->date('date')->nullable();                  // میلادی (برای مرتب‌سازی)
+            $t->string('doc_no', 40)->nullable();          // شماره سند
+            $t->string('branch', 20)->nullable();          // شعبه
+            $t->string('cheque_no', 40)->nullable();       // چک/فیش
+            $t->string('deposit_id', 60)->nullable();      // شناسه واریز
+            $t->text('description')->nullable();           // توضیحات
+            $t->decimal('withdrawal', 18, 0)->default(0);  // برداشت (ریال)
+            $t->decimal('deposit', 18, 0)->default(0);     // واریز (ریال)
+            $t->decimal('balance', 18, 0)->nullable();     // موجودی
+            $t->string('note', 300)->nullable();           // یادداشت کاربر
+            $t->string('dedup_hash', 64)->index();         // ضدتکرار درون‌ریزی
+            /* طبقه‌بندی و اتصال */
+            $t->string('status', 15)->default('pending');  // pending بررسی‌نشده | linked متصل | excluded غیرمرتبط با شرکت
+            $t->string('link_type', 20)->nullable();       // fisherman | driver | personnel | pettycash | purchase | other
+            $t->unsignedBigInteger('link_id')->nullable(); // شناسه طرف متصل
+            $t->unsignedBigInteger('topic_id')->nullable();// موضوع (bank_txn_topics)
+            $t->unsignedBigInteger('gl_entry_id')->nullable(); // سند حسابداری صادرشده
+            $t->unsignedBigInteger('fisherman_payment_id')->nullable(); // واریزی صیاد ساخته‌شده
+            $t->unsignedBigInteger('driver_payment_id')->nullable();    // واریزی راننده ساخته‌شده
+            $t->timestamps();
+            $t->index(['statement_id', 'status']);
+            $t->index(['link_type', 'link_id']);
+        });
+
+        /* ---------- ④ موضوعات گردش (قابل ایجاد/ویرایش توسط کاربر) ---------- */
+        if (!Schema::hasTable('bank_txn_topics')) Schema::create('bank_txn_topics', function (Blueprint $t) {
+            $t->id();
+            $t->string('name', 150);                       // پیش‌پرداخت ماهی، کرایه حمل، مساعده...
+            $t->string('link_type', 20)->nullable();       // مخصوص کدام نوع طرف (null = عمومی)
+            $t->string('gl_code', 10)->nullable();         // حساب معین حسابداری (بدهکار هزینه/دریافتنی)
+            $t->boolean('active')->default(true);
+            $t->integer('sort')->default(0);
+            $t->timestamps();
+        });
+
+        /* ---------- ⑤ نرخ‌های بازه‌ای (صیاد: خرید ماهی | راننده: کرایه حمل) ---------- */
+        if (!Schema::hasTable('price_periods')) Schema::create('price_periods', function (Blueprint $t) {
+            $t->id();
+            $t->string('scope_type', 15);                  // fisherman | driver
+            $t->unsignedBigInteger('scope_id')->nullable();// null = گروهی (همه)
+            $t->string('from_jdate', 12);                  // شروع بازه (شمسی)
+            $t->string('to_jdate', 12);                    // پایان بازه (شمسی)
+            $t->decimal('price_per_kg', 15, 2);            // نرخ هر کیلو (ریال)
+            $t->string('note', 200)->nullable();
+            $t->timestamps();
+            $t->index(['scope_type', 'scope_id']);
+        });
+
+        /* ---------- ⑥ پاداش/کسور دستی صورتحساب (صیاد و راننده) ---------- */
+        if (!Schema::hasTable('party_adjustments')) Schema::create('party_adjustments', function (Blueprint $t) {
+            $t->id();
+            $t->string('party_type', 15);                  // fisherman | driver
+            $t->unsignedBigInteger('party_id');
+            $t->string('kind', 15)->default('bonus');      // bonus پاداش | deduction کسر
+            $t->string('jdate', 12);
+            $t->decimal('amount', 18, 0);
+            $t->string('note', 300)->nullable();
+            $t->timestamps();
+            $t->index(['party_type', 'party_id']);
+        });
+
+        /* ---------- ⑦ واریزی‌های راننده (مشابه واریزی صیاد) ---------- */
+        if (!Schema::hasTable('driver_payments')) Schema::create('driver_payments', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('driver_id')->constrained('drivers')->cascadeOnDelete();
+            $t->decimal('amount', 18, 0);
+            $t->date('date');
+            $t->string('jdate', 12);
+            $t->string('bank_name', 100)->nullable();
+            $t->string('reference_no', 60)->nullable();
+            $t->string('source', 20)->default('manual');   // manual | bank_import
+            $t->string('notes', 300)->nullable();
+            $t->foreignId('registered_by')->nullable()->constrained('users')->nullOnDelete();
+            $t->timestamps();
+        });
+
+        /* ---------- ⑧ کماطی صیاد + نرخ پیش‌فرض کرایه راننده ---------- */
+        Schema::table('fishermen', function (Blueprint $t) {
+            if (!Schema::hasColumn('fishermen', 'komati_enabled')) $t->boolean('komati_enabled')->default(false);        // فعال‌سازی دستمزد کماطی
+            if (!Schema::hasColumn('fishermen', 'komati_per_kg')) $t->decimal('komati_per_kg', 15, 2)->default(0);       // نرخ کماطی هر کیلو (ریال)
+        });
+        Schema::table('drivers', function (Blueprint $t) {
+            if (!Schema::hasColumn('drivers', 'default_freight_per_kg')) $t->decimal('default_freight_per_kg', 15, 2)->default(0); // نرخ پیش‌فرض کرایه هر کیلو
+        });
+
+        /* ---------- ⑨ اتصال هزینه تنخواه به طرف (صیاد/راننده/پرسنل/خرید) ---------- */
+        Schema::table('petty_cash_expenses', function (Blueprint $t) {
+            if (!Schema::hasColumn('petty_cash_expenses', 'link_type')) $t->string('link_type', 20)->nullable();   // fisherman | driver | personnel | purchase
+            if (!Schema::hasColumn('petty_cash_expenses', 'link_id')) $t->unsignedBigInteger('link_id')->nullable();
+            if (!Schema::hasColumn('petty_cash_expenses', 'topic_id')) $t->unsignedBigInteger('topic_id')->nullable(); // موضوع مشترک با گردش بانکی
+        });
     }
 
     /* ═══════════ v516 — تکمیل جامع: نامه‌نگاری، انبار، تسک، PM، چت، فاکتور ═══════════ */
@@ -560,6 +699,7 @@ return new class extends Migration
 
     public function down(): void
     {
+        $this->downV517BankFinance();
         $this->downV516FullFeatures();
         $this->downV514AttendanceSessions();
         $this->downV513Enterprise();
@@ -577,6 +717,17 @@ return new class extends Migration
         $this->downPolygonPresenceFlags();
         $this->downAuditLogAndBotExpense();
         $this->downCreateFullCrmSchema();
+    }
+
+    private function downV517BankFinance(): void
+    {
+        Schema::dropIfExists('driver_payments');
+        Schema::dropIfExists('party_adjustments');
+        Schema::dropIfExists('price_periods');
+        Schema::dropIfExists('bank_txn_topics');
+        Schema::dropIfExists('bank_transactions');
+        Schema::dropIfExists('bank_statements');
+        Schema::dropIfExists('bank_accounts');
     }
 
     private function downV516FullFeatures(): void

@@ -515,6 +515,50 @@ Route::middleware(['auth', 'perm:users.manage'])->group(function () {
 
 /* ================= مغایرت‌گیری مالی صیادان ================= */
 
+/* ================= 🏦 مالی بانکی یکپارچه (v5.17) ================= */
+
+Route::prefix('bankfinance')->name('bankfinance.')->middleware('perm:finance.view')->group(function () {
+    Route::get('/', [\App\Http\Controllers\BankFinanceController::class, 'index'])->name('index');
+    Route::post('/import', [\App\Http\Controllers\BankFinanceController::class, 'import'])->name('import');
+    // دفتر حساب‌های بانکی اشخاص (چند حساب از چند بانک)
+    Route::get('/accounts', [\App\Http\Controllers\BankFinanceController::class, 'accounts'])->name('accounts');
+    Route::post('/accounts', [\App\Http\Controllers\BankFinanceController::class, 'storeAccount'])->name('accounts.store');
+    Route::put('/accounts/{account}', [\App\Http\Controllers\BankFinanceController::class, 'updateAccount'])->name('accounts.update');
+    Route::delete('/accounts/{account}', [\App\Http\Controllers\BankFinanceController::class, 'destroyAccount'])->name('accounts.destroy');
+    // موضوعات گردش (قابل ایجاد/ویرایش)
+    Route::get('/topics', [\App\Http\Controllers\BankFinanceController::class, 'topics'])->name('topics');
+    Route::post('/topics', [\App\Http\Controllers\BankFinanceController::class, 'storeTopic'])->name('topics.store');
+    Route::put('/topics/{topic}', [\App\Http\Controllers\BankFinanceController::class, 'updateTopic'])->name('topics.update');
+    Route::delete('/topics/{topic}', [\App\Http\Controllers\BankFinanceController::class, 'destroyTopic'])->name('topics.destroy');
+    // گردش‌ها
+    Route::get('/{statement}', [\App\Http\Controllers\BankFinanceController::class, 'show'])->name('show');
+    Route::delete('/{statement}', [\App\Http\Controllers\BankFinanceController::class, 'destroy'])->middleware('act:finance,delete')->name('destroy');
+    Route::get('/{statement}/export', [\App\Http\Controllers\BankFinanceController::class, 'exportTxns'])->name('export');
+    Route::post('/{statement}/purge-excluded', [\App\Http\Controllers\BankFinanceController::class, 'purgeExcluded'])->name('purge');
+    Route::put('/txns/{txn}', [\App\Http\Controllers\BankFinanceController::class, 'updateTxn'])->name('txn.update');
+    Route::delete('/txns/{txn}', [\App\Http\Controllers\BankFinanceController::class, 'destroyTxn'])->name('txn.destroy');
+    Route::post('/txns/{txn}/link', [\App\Http\Controllers\BankFinanceController::class, 'linkTxn'])->name('txn.link');
+    Route::post('/txns/{txn}/exclude', [\App\Http\Controllers\BankFinanceController::class, 'excludeTxn'])->name('txn.exclude');
+});
+
+/* ================= 💰 صورتحساب یکپارچه صیاد/راننده (v5.17) ================= */
+
+Route::prefix('partyfinance')->name('partyfinance.')->middleware('perm:fisherfinance.view')->group(function () {
+    Route::get('/prices', [\App\Http\Controllers\PartyFinanceController::class, 'pricePeriods'])->name('prices');
+    Route::post('/prices', [\App\Http\Controllers\PartyFinanceController::class, 'storePricePeriod'])->name('prices.store');
+    Route::put('/prices/{period}', [\App\Http\Controllers\PartyFinanceController::class, 'updatePricePeriod'])->name('prices.update');
+    Route::delete('/prices/{period}', [\App\Http\Controllers\PartyFinanceController::class, 'destroyPricePeriod'])->name('prices.destroy');
+    Route::post('/komati/{fisherman}', [\App\Http\Controllers\PartyFinanceController::class, 'saveKomati'])->name('komati');
+    Route::post('/driver-rate/{driver}', [\App\Http\Controllers\PartyFinanceController::class, 'saveDriverRate'])->name('driverrate');
+    Route::post('/adjustments', [\App\Http\Controllers\PartyFinanceController::class, 'storeAdjustment'])->name('adjust.store');
+    Route::delete('/adjustments/{adjustment}', [\App\Http\Controllers\PartyFinanceController::class, 'destroyAdjustment'])->name('adjust.destroy');
+    Route::post('/driver-payments', [\App\Http\Controllers\PartyFinanceController::class, 'storeDriverPayment'])->name('driverpay.store');
+    Route::delete('/driver-payments/{payment}', [\App\Http\Controllers\PartyFinanceController::class, 'destroyDriverPayment'])->name('driverpay.destroy');
+    Route::get('/{type}/{id}', [\App\Http\Controllers\PartyFinanceController::class, 'statement'])->name('statement');
+    Route::get('/{type}/{id}/print', [\App\Http\Controllers\PartyFinanceController::class, 'printStatement'])->name('print');
+    Route::post('/{type}/{id}/gl', [\App\Http\Controllers\PartyFinanceController::class, 'postStatementGl'])->name('gl');
+});
+
 Route::prefix('fisherfinance')->name('fisherfinance.')->middleware('perm:fisherfinance.view')->group(function () {
     Route::get('/statement', [ReconcileController::class, 'statement'])->name('statement');
     Route::put('/rate/{fisherman}', [ReconcileController::class, 'updateRate'])->name('rate.update');
