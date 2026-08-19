@@ -2,6 +2,26 @@
 @section('title', 'کارتابل نامه‌های داخلی')
 @section('content')
 
+{{-- (v5.15) انتخاب‌گر گیرندگان لمسی — چک‌مارک، جستجو، سازگار کامل با موبایل --}}
+<style>
+  .pk { border:1px solid var(--border); border-radius:8px; background:#fff; overflow:hidden; }
+  .pk-tools { display:flex; gap:6px; padding:8px; border-bottom:1px solid var(--border); background:#f8fafc; flex-wrap:wrap; }
+  .pk-tools .pk-search { flex:1; min-width:130px; padding:7px 10px; font-size:12.5px; }
+  .pk-list { max-height:230px; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  .pk-sm .pk-list { max-height:160px; }
+  .pk-item { display:flex; align-items:center; gap:10px; padding:10px 12px; cursor:pointer; border-bottom:1px solid #f1f5f9; margin:0; font-weight:400; color:var(--text,#2d3748); font-size:13px; user-select:none; transition:background .12s; }
+  .pk-item:last-child { border-bottom:none; }
+  .pk-item:hover { background:#f8fafc; }
+  .pk-item input { display:none; }
+  .pk-item .pk-name { flex:1; }
+  .pk-item .pk-name small { color:var(--muted); font-size:11px; }
+  .pk-item .pk-check { width:22px; height:22px; border:2px solid var(--border); border-radius:6px; display:flex; align-items:center; justify-content:center; color:transparent; font-weight:800; font-size:13px; flex-shrink:0; transition:all .12s; }
+  .pk-item:has(input:checked) { background:#fdf8e7; }
+  .pk-item:has(input:checked) .pk-check { background:var(--accent); border-color:var(--accent); color:#1a202c; }
+  .pk-item:has(input:checked) .pk-name { font-weight:700; color:var(--navy); }
+  @media (max-width: 700px) { .pk-item { padding:13px 12px; } .pk-list { max-height:260px; } }
+</style>
+
 <div class="grid g3" style="margin-bottom:20px">
   <div class="stat gold"><div class="num">{{ $unread }}</div><div class="lbl">نامه خوانده‌نشده</div></div>
   <div class="stat"><div class="num" style="font-size:16px">{{ $nextNo }}</div><div class="lbl">شماره اندیکاتور بعدی</div></div>
@@ -15,20 +35,53 @@
       <form method="POST" action="{{ route('correspondence.store') }}" enctype="multipart/form-data">
         @csrf
         <div style="display:grid;gap:10px">
-          <div><label>گیرنده / گیرندگان *</label>
-            <select name="to[]" multiple size="5" required style="width:100%">
-              @foreach($personnel as $p)
-                @if($p->id !== $me->id)<option value="{{ $p->id }}">{{ $p->code }} — {{ $p->full_name }} ({{ $p->jobTitle->name ?? '' }})</option>@endif
-              @endforeach
-            </select>
-            <small style="color:var(--muted)">با نگه‌داشتن Ctrl چند نفر را انتخاب کنید.</small>
+          <div>
+            <label style="display:flex;justify-content:space-between;align-items:center">
+              <span>گیرنده / گیرندگان *</span>
+              <span class="pk-count" data-for="pk-to" style="font-weight:400;color:var(--muted)">انتخاب نشده</span>
+            </label>
+            <div class="pk" id="pk-to">
+              <div class="pk-tools">
+                <input type="text" class="pk-search" placeholder="🔍 جستجوی نام، کد یا سِمت..." autocomplete="off">
+                <button type="button" class="btn btn-sm btn-outline pk-all">انتخاب همه</button>
+                <button type="button" class="btn btn-sm btn-outline pk-none">هیچ‌کدام</button>
+              </div>
+              <div class="pk-list">
+                @foreach($personnel as $p)
+                  @if($p->id !== $me->id)
+                  <label class="pk-item" data-search="{{ $p->code }} {{ $p->full_name }} {{ $p->jobTitle->name ?? '' }}">
+                    <input type="checkbox" name="to[]" value="{{ $p->id }}">
+                    <span class="pk-name">{{ $p->code }} — {{ $p->full_name }} <small>{{ $p->jobTitle->name ?? '' }}</small></span>
+                    <span class="pk-check">✓</span>
+                  </label>
+                  @endif
+                @endforeach
+              </div>
+            </div>
+            <small style="color:var(--muted)">روی نام هر نفر ضربه بزنید تا با علامت ✓ انتخاب شود — انتخاب چند نفر به‌سادگی در موبایل و کامپیوتر.</small>
           </div>
-          <div><label>رونوشت (اختیاری)</label>
-            <select name="cc[]" multiple size="3" style="width:100%">
-              @foreach($personnel as $p)
-                @if($p->id !== $me->id)<option value="{{ $p->id }}">{{ $p->code }} — {{ $p->full_name }}</option>@endif
-              @endforeach
-            </select>
+          <div>
+            <label style="display:flex;justify-content:space-between;align-items:center">
+              <span>رونوشت (اختیاری)</span>
+              <span class="pk-count" data-for="pk-cc" style="font-weight:400;color:var(--muted)">انتخاب نشده</span>
+            </label>
+            <div class="pk pk-sm" id="pk-cc">
+              <div class="pk-tools">
+                <input type="text" class="pk-search" placeholder="🔍 جستجو..." autocomplete="off">
+                <button type="button" class="btn btn-sm btn-outline pk-none">هیچ‌کدام</button>
+              </div>
+              <div class="pk-list">
+                @foreach($personnel as $p)
+                  @if($p->id !== $me->id)
+                  <label class="pk-item" data-search="{{ $p->code }} {{ $p->full_name }} {{ $p->jobTitle->name ?? '' }}">
+                    <input type="checkbox" name="cc[]" value="{{ $p->id }}">
+                    <span class="pk-name">{{ $p->code }} — {{ $p->full_name }} <small>{{ $p->jobTitle->name ?? '' }}</small></span>
+                    <span class="pk-check">✓</span>
+                  </label>
+                  @endif
+                @endforeach
+              </div>
+            </div>
           </div>
           <div style="display:flex;gap:8px">
             <div style="flex:1"><label>نوع نامه *</label>
@@ -116,5 +169,57 @@
     @if(method_exists($rows, 'links'))<div style="padding:10px">{{ $rows->links() }}</div>@endif
   </div>
 </div>
+
+<script>
+/* (v5.15) انتخاب‌گر گیرندگان: جستجوی زنده + شمارنده + انتخاب همه/هیچ‌کدام */
+document.querySelectorAll('.pk').forEach(function (pk) {
+  var counter = document.querySelector('.pk-count[data-for="' + pk.id + '"]');
+  var items = pk.querySelectorAll('.pk-item');
+
+  function refresh() {
+    var n = pk.querySelectorAll('input:checked').length;
+    if (counter) {
+      counter.textContent = n ? (n + ' نفر انتخاب شد ✓') : 'انتخاب نشده';
+      counter.style.color = n ? 'var(--green)' : 'var(--muted)';
+      counter.style.fontWeight = n ? '700' : '400';
+    }
+  }
+  pk.addEventListener('change', refresh);
+
+  var search = pk.querySelector('.pk-search');
+  if (search) search.addEventListener('input', function () {
+    var q = this.value.trim();
+    items.forEach(function (it) {
+      it.style.display = !q || it.dataset.search.indexOf(q) !== -1 ? '' : 'none';
+    });
+  });
+
+  var btnAll = pk.querySelector('.pk-all');
+  if (btnAll) btnAll.addEventListener('click', function () {
+    items.forEach(function (it) { if (it.style.display !== 'none') it.querySelector('input').checked = true; });
+    refresh();
+  });
+  var btnNone = pk.querySelector('.pk-none');
+  if (btnNone) btnNone.addEventListener('click', function () {
+    pk.querySelectorAll('input:checked').forEach(function (i) { i.checked = false; });
+    refresh();
+  });
+  refresh();
+});
+
+/* اعتبارسنجی سمت کاربر: حداقل یک گیرنده */
+(function () {
+  var form = document.querySelector('form[action*="correspondence"]');
+  if (!form) return;
+  form.addEventListener('submit', function (e) {
+    var pkTo = document.getElementById('pk-to');
+    if (pkTo && !pkTo.querySelector('input:checked')) {
+      e.preventDefault();
+      alert('لطفاً حداقل یک گیرنده انتخاب کنید.');
+      pkTo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  });
+})();
+</script>
 
 @endsection
