@@ -82,8 +82,15 @@ class AuthController extends Controller
         $user->forceFill(['failed_logins' => 0, 'locked_until' => null,
             'last_login_at' => now(), 'last_login_ip' => $r->ip()])->saveQuietly();
 
+        // 🔐 ورود دومرحله‌ای (v5.21): اگر TOTP فعال است، گام دوم — کد اپ Authenticator
+        if ($user->totp_enabled && $user->totp_secret) {
+            session(['2fa_user_id' => $user->id]);
+            return redirect()->route('security.challenge');
+        }
+
         Auth::login($user, $r->boolean('remember', true));
         $r->session()->regenerate();
+        session(['session_epoch' => (int) ($user->session_epoch ?? 1)]);
         if ($user->personnel_id) session(['chat_as' => $user->personnel_id]);
         return redirect()->route('dashboard')->with('ok', 'خوش آمدید، ' . $user->name);
     }

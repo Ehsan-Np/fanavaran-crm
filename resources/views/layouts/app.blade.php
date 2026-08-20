@@ -298,6 +298,9 @@
           ['id' => 'hr', 'icon' => '👥', 'title' => 'منابع انسانی', 'items' => [
             ['personnel.index', 'personnel.*', '👥 پرسنل', 'personnel.view'],
             ['jobdesc.index', 'jobdesc.*', '📋 شرح وظایف', null],
+            ['hrpro.reviews', 'hrpro.reviews*', '⭐ ارزیابی عملکرد', 'personnel.view'],
+            ['hrpro.trainings', 'hrpro.trainings', '🎓 آموزش و گواهینامه‌ها', 'personnel.view'],
+            ['hrpro.orgchart', 'hrpro.orgchart', '🗂 چارت سازمانی', 'personnel.view'],
             ['shifts.index', 'shifts.*', '🕐 الگوهای شیفت', 'attendance.view'],
             ['roster.index', 'roster.*', '📆 جدول شیفت‌بندی ماهانه', 'attendance.view'],
             ['attendance.index', 'attendance.*', '📋 حضور و غیاب', 'attendance.view'],
@@ -316,6 +319,11 @@
             ['payroll.legal.quarterly', 'payroll.legal.quarterly', '🧾 معاملات فصلی م۱۶۹ + VAT', 'payroll.view'],
             ['gl.index', 'gl.*', '📒 حسابداری (دفتر روزنامه/کل)', 'finance.view'],
             ['bankfinance.index', 'bankfinance.*', '🏦 درون‌ریزی صورتحساب بانکی', 'finance.view'],
+            ['cheques.index', 'cheques.*', '🧾 مدیریت چک‌ها', 'finance.view'],
+            ['financepro.reconcile', 'financepro.reconcile', '🔄 تطبیق بانکی (مغایرت‌گیری)', 'finance.view'],
+            ['financepro.statements', 'financepro.statements', '📈 سود و زیان + ترازنامه', 'finance.view'],
+            ['financepro.assets', 'financepro.assets', '🏗 اموال و استهلاک (م۱۴۹)', 'finance.view'],
+            ['financepro.budgets', 'financepro.budgets', '💰 بودجه‌بندی سرفصل‌ها', 'finance.view'],
             ['bi.index', 'bi.*', '📈 هوش تجاری و پیش‌بینی', 'finance.view'],
             ['bankletter.index', 'bankletter.*', '🏦 نامه بانکی واریز حقوق', 'payroll.view'],
             ['payroll.integrity', 'payroll.integrity', '🛡 سلامت مالی (یکپارچگی)', 'payroll.view'],
@@ -340,6 +348,11 @@
             ['drivers.index', 'drivers.*', '🚛 رانندگان', 'weighbridge.view'],
             ['fisherfinance.compare', 'fisherfinance.compare', '📈 آمار مقایسه‌ای تناژ', 'fisherfinance.view'],
           ]],
+          ['id' => 'prod', 'icon' => '🏭', 'title' => 'تولید کارخانه', 'items' => [
+            ['production.index', 'production.*', '🏭 بچ‌های تولید و راندمان', 'commerce.view'],
+            ['hrpro.hse', 'hrpro.hse', '🦺 HSE — ایمنی و حوادث', 'personnel.view'],
+            ['tv.index', 'tv.*', '📺 داشبورد TV سالن', null],
+          ]],
           ['id' => 'fisher', 'icon' => '🎣', 'title' => 'صیادان و پرداخت‌ها', 'items' => [
             ['fishermen.index', 'fishermen.*', '🎣 صیادان', 'fisherfinance.view'],
             ['fisherfinance.payments', 'fisherfinance.payments', '💰 واریزی صیادان', 'fisherfinance.view'],
@@ -352,6 +365,8 @@
           ['id' => 'biz', 'icon' => '🛒', 'title' => 'بازرگانی و فروش', 'items' => [
             ['ntsw.index', 'ntsw.index|ntsw.show', '🌐 سامانه جامع تجارت (NTSW)', 'commerce.view'],
             ['ntsw.domestic.index', 'ntsw.domestic.*', '🏪 تجارت داخلی NTSW', 'commerce.view'],
+            ['sales.index', 'sales.index|sales.show', '🎯 قیف فروش (سرنخ‌ها)', 'commerce.view'],
+            ['sales.proformas', 'sales.proformas*', '📄 پیش‌فاکتورها', 'commerce.view'],
             ['customers.index', 'customers.*', '🛒 مشتریان', 'commerce.view'],
             ['cthreads.index', 'cthreads.*', '💬 صندوق گفتگوی مشتریان', 'commerce.view'],
             ['shipments.index', 'shipments.*', '🚚 صورتجلسات حمل', 'commerce.view'],
@@ -396,6 +411,8 @@
             ['settings.index', 'settings.*', '🎨 تنظیمات و شخصی‌سازی', 'system.manage'],
             ['backups.index', 'backups.*', '🗄️ بک‌آپ‌گیری', 'system.manage'],
             ['updates.index', 'updates.*', '⬆ بروزرسانی سامانه', 'system.manage'],
+            ['reports.builder', 'reports.*', '📊 گزارش‌ساز دلخواه', null],
+            ['security.index', 'security.*', '🔐 امنیت حساب (2FA)', null],
             ['profile', 'profile', '👤 پروفایل و رمز عبور', null],
           ]],
         ];

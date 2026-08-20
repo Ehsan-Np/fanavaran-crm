@@ -50,8 +50,110 @@ class DemoFullSeeder extends Seeder
         $this->customersAndShipments();
         $this->ntswOrders();
         $this->v518Showcase();   // 🚀 دموی امکانات v5.13 تا v5.18 (شرح وظایف/بانک/نرخ بازه‌ای/انبارگردانی/PM/قالب نامه/GL)
+        $this->v521Showcase();   // 🏭 دموی v5.21: تولید/QC/چک/دارایی/ارزیابی/HSE/سرنخ/پیش‌فاکتور
 
         $this->command?->info('✓ DemoFullSeeder — دیتای کامل تست همه بخش‌ها ساخته شد.');
+    }
+
+    /* ═══════════ دموی v5.21: تولید + مالی پیشرفته + HR + قیف فروش ═══════════ */
+    private function v521Showcase(): void
+    {
+        $p1 = Personnel::orderByRaw('CAST(code AS INTEGER) ASC')->first();
+
+        /* 🏭 بچ تولید نمونه کامل (شارژ + مرحله + خروجی + QC + هزینه + بسته) */
+        if (\App\Models\ProductionBatch::count() === 0) {
+            $rec = \App\Models\WeighbridgeRecord::where('direction', 'in')->first();
+            if ($rec) {
+                $batch = \App\Models\ProductionBatch::create([
+                    'batch_no' => \App\Models\ProductionBatch::nextNo(),
+                    'jdate' => $this->jdate(6), 'date' => now()->subDays(6)->toDateString(),
+                    'status' => 'open', 'lot_token' => \App\Models\ProductionBatch::newToken(),
+                    'created_by' => $p1?->id,
+                ]);
+                $rate = \App\Models\PricePeriod::resolve('fisherman', $rec->fisherman_id, (string) $rec->jdate) ?? 120000;
+                \App\Models\ProductionBatchLoad::create(['batch_id' => $batch->id, 'weighbridge_record_id' => $rec->id,
+                    'used_kg' => (float) $rec->net_weight, 'cost' => round((float) $rec->net_weight * $rate)]);
+                $batch->update(['fish_input_kg' => (float) $rec->net_weight, 'fish_cost' => round((float) $rec->net_weight * $rate),
+                    'labor_cost' => 150000000, 'energy_cost' => 80000000]);
+                \App\Models\ProductionStage::create(['batch_id' => $batch->id, 'stage' => 'cook', 'start_time' => '07:00', 'end_time' => '09:30', 'temperature' => 95, 'operator_id' => $p1?->id]);
+                \App\Models\ProductionStage::create(['batch_id' => $batch->id, 'stage' => 'press', 'start_time' => '09:30', 'end_time' => '11:00']);
+                \App\Models\ProductionStage::create(['batch_id' => $batch->id, 'stage' => 'dry', 'start_time' => '11:00', 'end_time' => '15:00', 'temperature' => 80]);
+                $wi = \App\Models\WarehouseItem::where('active', true)->first();
+                \App\Models\ProductionOutput::create(['batch_id' => $batch->id, 'product' => 'fishmeal',
+                    'quantity_kg' => round((float) $rec->net_weight * 0.22), 'packages' => (int) round((float) $rec->net_weight * 0.22 / 50), 'warehouse_item_id' => $wi?->id]);
+                \App\Models\ProductionOutput::create(['batch_id' => $batch->id, 'product' => 'fishoil', 'quantity_kg' => round((float) $rec->net_weight * 0.05), 'packages' => 3]);
+                \App\Models\QcTest::create(['batch_id' => $batch->id, 'jdate' => $this->jdate(5),
+                    'protein_pct' => 66, 'moisture_pct' => 9, 'fat_pct' => 8.5, 'tvn' => 85, 'grade' => 'A', 'tested_by' => $p1?->id]);
+                $batch->update(['status' => 'closed']);
+            }
+        }
+
+        /* 🧾 چک نمونه (دریافتی نزد صندوق + پرداختی نزدیک سررسید) */
+        if (\App\Models\Cheque::count() === 0) {
+            \App\Models\Cheque::create(['kind' => 'received', 'cheque_no' => '453321', 'bank_name' => 'بانک ملت',
+                'amount' => 850000000, 'due_jdate' => \Morilog\Jalali\Jalalian::fromCarbon(now()->addDays(20))->format('Y/m/d'),
+                'due_date' => now()->addDays(20)->toDateString(), 'party_type' => 'customer', 'party_id' => \App\Models\Customer::first()?->id,
+                'party_name' => \App\Models\Customer::first()?->name ?? 'مشتری', 'status' => 'portfolio', 'description' => 'بابت فاکتور فروش پودر']);
+            \App\Models\Cheque::create(['kind' => 'issued', 'cheque_no' => '112890', 'bank_name' => 'بانک رفاه کارگران',
+                'amount' => 400000000, 'due_jdate' => \Morilog\Jalali\Jalalian::fromCarbon(now()->addDays(5))->format('Y/m/d'),
+                'due_date' => now()->addDays(5)->toDateString(), 'party_type' => 'supplier', 'party_id' => \App\Models\Supplier::first()?->id,
+                'party_name' => \App\Models\Supplier::first()?->name ?? 'تامین‌کننده', 'status' => 'portfolio', 'description' => 'خرید کیسه و ملزومات']);
+        }
+
+        /* 🏗 دارایی ثابت + بودجه نمونه */
+        if (\App\Models\FixedAsset::count() === 0) {
+            \App\Models\FixedAsset::create(['name' => 'دیگ بخار ۱۲ تن', 'machine_id' => \App\Models\Machine::first()?->id,
+                'cost' => 24000000000, 'salvage' => 0, 'useful_life_years' => 10, 'purchase_jdate' => '1400/01/15',
+                'purchase_date' => '2021-04-04', 'active' => true]);
+            \App\Models\FixedAsset::create(['name' => 'پرس مارپیچ اوکراینی', 'cost' => 8000000000, 'salvage' => 0,
+                'useful_life_years' => 12, 'purchase_jdate' => '1401/03/01', 'purchase_date' => '2022-05-22', 'active' => true]);
+        }
+        if (\App\Models\Budget::count() === 0) {
+            \App\Models\Budget::create(['year' => $this->jy, 'month' => null, 'gl_code' => '5105', 'amount' => 5000000000, 'note' => 'سقف سالانه هزینه‌های عمومی']);
+            \App\Models\Budget::create(['year' => $this->jy, 'month' => $this->jm, 'gl_code' => '5104', 'amount' => 800000000, 'note' => 'سقف کرایه حمل ماه']);
+        }
+
+        /* 🎯 سرنخ فروش + پیش‌فاکتور نمونه */
+        if (\App\Models\Lead::count() === 0) {
+            $lead = \App\Models\Lead::create(['name' => 'شرکت خوراک دام و طیور کرمان', 'phone' => '03412345678', 'city' => 'کرمان',
+                'source' => 'نمایشگاه', 'product_interest' => 'پودر ماهی ۶۵٪', 'status' => 'negotiation',
+                'expected_value' => 8000000000, 'next_followup_jdate' => \Morilog\Jalali\Jalalian::fromCarbon(now()->addDays(3))->format('Y/m/d'),
+                'assigned_to' => $p1?->id]);
+            \App\Models\LeadActivity::create(['lead_id' => $lead->id, 'kind' => 'call', 'jdate' => $this->jdate(2) . ' 10:30',
+                'note' => 'تماس اولیه — درخواست نمونه و آنالیز پروتئین. قرار شد پیش‌فاکتور ۱۰ تن ارسال شود.', 'by_personnel' => $p1?->id]);
+            $pf = \App\Models\Proforma::create(['pf_no' => \App\Models\Proforma::nextNo(), 'lead_id' => $lead->id,
+                'buyer_name' => $lead->name, 'jdate' => $this->jdate(1), 'validity_days' => 10, 'status' => 'sent',
+                'public_token' => \App\Models\Proforma::newToken(), 'terms' => 'تحویل درب کارخانه — تسویه ۵۰٪ پیش‌پرداخت']);
+            \App\Models\ProformaItem::create(['proforma_id' => $pf->id, 'title' => 'پودر ماهی ۶۵٪ درجه A', 'qty' => 10000, 'unit' => 'kg', 'fee' => 800000, 'total' => 8000000000]);
+            $pf->recalc();
+        }
+
+        /* 🦺 HSE + آموزش نمونه */
+        if (\App\Models\HseIncident::count() === 0) {
+            \App\Models\HseIncident::create(['incident_no' => \App\Models\HseIncident::nextNo(), 'jdate' => $this->jdate(10),
+                'time' => '11:20', 'kind' => 'near_miss', 'severity' => 'minor', 'location' => 'سالن خشک‌کن',
+                'description' => 'لغزندگی کف سالن به‌دلیل نشتی روغن — بدون مصدوم', 'actions' => 'نظافت فوری + نصب تابلو هشدار + تعمیر نشتی',
+                'status' => 'closed', 'reported_by' => $p1?->id]);
+        }
+        if (\App\Models\PersonnelTraining::count() === 0 && $p1) {
+            \App\Models\PersonnelTraining::create(['personnel_id' => $p1->id, 'title' => 'اپراتوری دیگ بخار',
+                'institute' => 'فنی و حرفه‌ای', 'cert_no' => 'TB-1403-458', 'issue_jdate' => '1403/02/15', 'expire_jdate' => '1406/02/15']);
+        }
+
+        /* ⭐ ارزیابی عملکرد نمونه */
+        if (\App\Models\PerformanceReview::count() === 0) {
+            $as = \App\Models\JobDescriptionAssignment::with('jobDescription.items')->first();
+            if ($as) {
+                $rv = \App\Models\PerformanceReview::create(['personnel_id' => $as->personnel_id,
+                    'job_description_id' => $as->job_description_id, 'year' => $this->jy, 'period' => (string) $this->jm,
+                    'status' => 'final', 'reviewer_id' => $p1?->id, 'jdate' => $this->jdate(3),
+                    'bonus_suggestion' => 20000000, 'summary' => 'عملکرد مطلوب — پیشنهاد پاداش تولید']);
+                foreach ($as->jobDescription->items as $item) {
+                    \App\Models\PerformanceReviewItem::create(['review_id' => $rv->id, 'criterion' => $item->body, 'score' => 4, 'weight' => 1]);
+                }
+                $rv->recalcScore();
+            }
+        }
     }
 
     /* ═══════════ دموی جامع امکانات نسخه‌های ۵.۱۳ تا ۵.۱۸ ═══════════ */
@@ -124,6 +226,9 @@ class DemoFullSeeder extends Seeder
             \App\Models\PricePeriod::create(['scope_type' => 'fisherman', 'scope_id' => null,
                 'from_jdate' => $this->jy . '/01/01', 'to_jdate' => $this->jy . '/06/31',
                 'price_per_kg' => 150000, 'note' => 'نرخ گروهی نیمه اول سال']);
+            \App\Models\PricePeriod::create(['scope_type' => 'fisherman', 'scope_id' => null,
+                'from_jdate' => ($this->jy - 1) . '/01/01', 'to_jdate' => ($this->jy - 1) . '/12/29',
+                'price_per_kg' => 120000, 'note' => 'نرخ گروهی سال قبل (پوشش قبض‌های دمو)']);
             if ($fisher) \App\Models\PricePeriod::create(['scope_type' => 'fisherman', 'scope_id' => $fisher->id,
                 'from_jdate' => $this->jy . '/04/01', 'to_jdate' => $this->jy . '/06/31',
                 'price_per_kg' => 165000, 'note' => 'توافق شخصی تابستان']);

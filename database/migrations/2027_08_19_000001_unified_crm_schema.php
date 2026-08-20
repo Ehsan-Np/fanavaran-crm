@@ -38,7 +38,7 @@ return new class extends Migration
     ];
 
     /** نام فایل‌های unified نسخه‌های قبلی — اگر ثبت شده باشند یعنی همه بخش‌های آن نسخه اجرا شده‌اند */
-    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema', '2027_08_11_000001_unified_crm_schema', '2027_08_12_000001_unified_crm_schema', '2027_08_13_000001_unified_crm_schema', '2027_08_14_000001_unified_crm_schema', '2027_08_15_000001_unified_crm_schema', '2027_08_16_000001_unified_crm_schema', '2027_08_17_000001_unified_crm_schema'];
+    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema', '2027_08_11_000001_unified_crm_schema', '2027_08_12_000001_unified_crm_schema', '2027_08_13_000001_unified_crm_schema', '2027_08_14_000001_unified_crm_schema', '2027_08_15_000001_unified_crm_schema', '2027_08_16_000001_unified_crm_schema', '2027_08_17_000001_unified_crm_schema', '2027_08_18_000001_unified_crm_schema'];
 
     /** آیا این بخش قبلاً (به هر شکلی) اجرا شده است؟ */
     private function legacyRan(string $section): bool
@@ -73,7 +73,312 @@ return new class extends Migration
         $this->upV516FullFeatures();   // 🚀 v5.16: بارکد فاکتور + نامه‌نگاری کامل + انبار/مشتری/تسک/PM/صیاد/چت/جستجو (گاردشده)
         $this->upV517BankFinance();    // 🏦 v5.17: درون‌ریزی صورتحساب بانکی + نرخ بازه‌ای + کماطی + مالی راننده (گاردشده)
         $this->upV518JobDescriptions();// 📋 v5.18: شرح وظایف پرسنل با نسخه‌بندی و ابلاغ (گاردشده)
+        $this->upV521Enterprise();     // 🏭 v5.21: تولید/QC/بهای تمام‌شده + چک + تطبیق بانکی + استهلاک + بودجه + ارزیابی + HSE + آموزش + قیف فروش + گزارش‌ساز + 2FA (گاردشده)
         $this->upPerformanceIndexes(); // ⚡ ایندکس‌های کارایی v5.7 (همیشه — idempotent)
+    }
+
+    /* ═══════════ v521 — ارتقای Enterprise: تولید، مالی پیشرفته، HR تکمیلی، قیف فروش ═══════════ */
+    private function upV521Enterprise(): void
+    {
+        /* ══════ ① تولید کارخانه: بچ → مراحل → خروجی + QC + بهای تمام‌شده + ردیابی Lot ══════ */
+        if (!Schema::hasTable('production_batches')) Schema::create('production_batches', function (Blueprint $t) {
+            $t->id();
+            $t->string('batch_no', 30)->unique();          // شماره بچ/Lot: LOT-1405-0001
+            $t->string('jdate', 12);                       // تاریخ شروع (شمسی)
+            $t->date('date');
+            $t->string('status', 15)->default('open');     // open در جریان | closed بسته (خروجی نهایی ثبت شد)
+            $t->decimal('fish_input_kg', 14, 2)->default(0);   // جمع ماهی شارژشده (از قبض‌های باسکول)
+            $t->decimal('fish_cost', 18, 0)->default(0);       // بهای ماهی (از باسکول/نرخ صیاد)
+            $t->decimal('labor_cost', 18, 0)->default(0);      // سهم دستمزد (خودکار از حقوق ماه ÷ بچ‌ها یا دستی)
+            $t->decimal('energy_cost', 18, 0)->default(0);     // انرژی (برق/گازوئیل — دستی)
+            $t->decimal('depreciation_cost', 18, 0)->default(0);// سهم استهلاک (خودکار از ماژول اموال یا دستی)
+            $t->decimal('overhead_cost', 18, 0)->default(0);   // سربار سایر
+            $t->string('lot_token', 64)->unique();         // توکن ردیابی عمومی /lot/{token}
+            $t->text('notes')->nullable();
+            $t->foreignId('created_by')->nullable()->constrained('personnel')->nullOnDelete();
+            $t->foreignId('gl_entry_id')->nullable();      // سند حسابداری بهای تمام‌شده
+            $t->timestamps();
+            $t->index(['status', 'date']);
+        });
+
+        // قبض‌های باسکول شارژشده به هر بچ (اتصال «ماهی ورودی» به تولید)
+        if (!Schema::hasTable('production_batch_loads')) Schema::create('production_batch_loads', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('batch_id')->constrained('production_batches')->cascadeOnDelete();
+            $t->foreignId('weighbridge_record_id')->constrained('weighbridge_records')->cascadeOnDelete();
+            $t->decimal('used_kg', 14, 2);                 // وزن استفاده‌شده از این قبض (ممکن است بخشی باشد)
+            $t->decimal('cost', 18, 0)->default(0);        // بهای این سهم (payable قبض یا وزن×نرخ صیاد)
+            $t->timestamps();
+            $t->unique(['batch_id', 'weighbridge_record_id'], 'pbl_batch_record_unique');
+        });
+
+        // مراحل فرآیند: شارژ → پخت → پرس → خشک‌کن → آسیاب/بسته‌بندی
+        if (!Schema::hasTable('production_stages')) Schema::create('production_stages', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('batch_id')->constrained('production_batches')->cascadeOnDelete();
+            $t->string('stage', 20);                       // charge | cook | press | dry | mill | pack
+            $t->string('start_time', 8)->nullable();       // HH:MM
+            $t->string('end_time', 8)->nullable();
+            $t->foreignId('machine_id')->nullable()->constrained('machines')->nullOnDelete();
+            $t->foreignId('operator_id')->nullable()->constrained('personnel')->nullOnDelete();
+            $t->decimal('temperature', 6, 1)->nullable();  // دما (پخت/خشک‌کن)
+            $t->string('note', 500)->nullable();
+            $t->timestamps();
+        });
+
+        // خروجی‌های بچ: پودر (کیسه) و روغن (بشکه/کیلو) — متصل به انبار
+        if (!Schema::hasTable('production_outputs')) Schema::create('production_outputs', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('batch_id')->constrained('production_batches')->cascadeOnDelete();
+            $t->string('product', 20);                     // fishmeal پودر | fishoil روغن | other
+            $t->decimal('quantity_kg', 14, 2);             // وزن خالص خروجی
+            $t->unsignedInteger('packages')->default(0);   // تعداد کیسه/بشکه
+            $t->foreignId('warehouse_item_id')->nullable()->constrained('warehouse_items')->nullOnDelete(); // ورود خودکار به انبار
+            $t->unsignedBigInteger('stock_txn_id')->nullable(); // تراکنش انبار ساخته‌شده
+            $t->timestamps();
+        });
+
+        // کنترل کیفیت: آزمایش هر بچ
+        if (!Schema::hasTable('qc_tests')) Schema::create('qc_tests', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('batch_id')->constrained('production_batches')->cascadeOnDelete();
+            $t->string('jdate', 12);
+            $t->decimal('protein_pct', 5, 2)->nullable();  // درصد پروتئین (عامل اصلی قیمت)
+            $t->decimal('moisture_pct', 5, 2)->nullable(); // رطوبت
+            $t->decimal('fat_pct', 5, 2)->nullable();      // چربی
+            $t->decimal('tvn', 6, 1)->nullable();          // TVN (تازگی — mg/100g)
+            $t->decimal('salt_pct', 5, 2)->nullable();     // نمک
+            $t->decimal('ffa_pct', 5, 2)->nullable();      // اسید چرب آزاد روغن
+            $t->string('grade', 5)->nullable();            // درجه نهایی: A | B | C (خودکار از پروتئین/TVN + قابل‌ویرایش)
+            $t->foreignId('tested_by')->nullable()->constrained('personnel')->nullOnDelete();
+            $t->string('note', 500)->nullable();
+            $t->timestamps();
+        });
+
+        /* ══════ ② مدیریت چک (دریافتی/پرداختی) ══════ */
+        if (!Schema::hasTable('cheques')) Schema::create('cheques', function (Blueprint $t) {
+            $t->id();
+            $t->string('kind', 10);                        // received دریافتی | issued پرداختی
+            $t->string('cheque_no', 40);                   // شماره چک
+            $t->string('sayad_no', 20)->nullable();        // شناسه صیادی ۱۶ رقمی
+            $t->string('bank_name', 100);
+            $t->string('branch', 100)->nullable();
+            $t->string('account_no', 40)->nullable();
+            $t->decimal('amount', 18, 0);
+            $t->string('issue_jdate', 12)->nullable();     // تاریخ صدور
+            $t->string('due_jdate', 12);                   // تاریخ سررسید (شمسی)
+            $t->date('due_date')->nullable();              // میلادی برای هشدار سررسید
+            $t->string('party_type', 20)->nullable();      // customer | supplier | fisherman | driver | personnel | other
+            $t->unsignedBigInteger('party_id')->nullable();
+            $t->string('party_name', 200);                 // نام طرف (اسنپ‌شات)
+            $t->string('status', 15)->default('portfolio');// portfolio نزد صندوق | deposited واگذار به بانک | cleared وصول | bounced برگشتی | spent خرج‌شده | returned عودت
+            $t->string('description', 500)->nullable();
+            $t->foreignId('gl_entry_id')->nullable();      // سند ثبت اولیه
+            $t->foreignId('clear_gl_entry_id')->nullable();// سند وصول/پاس
+            $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+            $t->timestamps();
+            $t->index(['kind', 'status']);
+            $t->index('due_date');
+        });
+
+        // تاریخچه تغییر وضعیت چک (رهگیری کامل)
+        if (!Schema::hasTable('cheque_events')) Schema::create('cheque_events', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('cheque_id')->constrained('cheques')->cascadeOnDelete();
+            $t->string('from_status', 15)->nullable();
+            $t->string('to_status', 15);
+            $t->string('jdate', 20);
+            $t->string('note', 300)->nullable();
+            $t->foreignId('by_user')->nullable()->constrained('users')->nullOnDelete();
+            $t->timestamps();
+        });
+
+        /* ══════ ③ تطبیق بانکی: اتصال گردش بانک به سند حسابداری ══════ */
+        Schema::table('bank_transactions', function (Blueprint $t) {
+            if (!Schema::hasColumn('bank_transactions', 'reconciled_at')) $t->timestamp('reconciled_at')->nullable();
+            if (!Schema::hasColumn('bank_transactions', 'reconciled_entry_id')) $t->unsignedBigInteger('reconciled_entry_id')->nullable();
+        });
+        Schema::table('gl_entries', function (Blueprint $t) {
+            if (!Schema::hasColumn('gl_entries', 'bank_reconciled_at')) $t->timestamp('bank_reconciled_at')->nullable();
+        });
+
+        /* ══════ ④ اموال و استهلاک (م۱۴۹ ق.م.م) ══════ */
+        if (!Schema::hasTable('fixed_assets')) Schema::create('fixed_assets', function (Blueprint $t) {
+            $t->id();
+            $t->string('name', 200);
+            $t->foreignId('machine_id')->nullable()->constrained('machines')->nullOnDelete(); // اتصال به شناسنامه دستگاه
+            $t->decimal('cost', 18, 0);                    // بهای تمام‌شده تحصیل
+            $t->decimal('salvage', 18, 0)->default(0);     // ارزش اسقاط
+            $t->unsignedSmallInteger('useful_life_years'); // عمر مفید (جدول استهلاکات م۱۴۹)
+            $t->string('purchase_jdate', 12);
+            $t->date('purchase_date')->nullable();
+            $t->decimal('accumulated', 18, 0)->default(0); // استهلاک انباشته تاکنون
+            $t->boolean('active')->default(true);
+            $t->string('note', 300)->nullable();
+            $t->timestamps();
+        });
+        if (!Schema::hasTable('depreciation_runs')) Schema::create('depreciation_runs', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedSmallInteger('year');              // سال شمسی
+            $t->unsignedTinyInteger('month');
+            $t->decimal('total_amount', 18, 0);
+            $t->foreignId('gl_entry_id')->nullable();
+            $t->text('details')->nullable();               // JSON ریز هر دارایی
+            $t->timestamps();
+            $t->unique(['year', 'month']);
+        });
+
+        /* ══════ ⑤ بودجه‌بندی سرفصل‌ها ══════ */
+        if (!Schema::hasTable('budgets')) Schema::create('budgets', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedSmallInteger('year');
+            $t->unsignedTinyInteger('month')->nullable();  // null = بودجه سالانه
+            $t->string('gl_code', 10);                     // سرفصل معین
+            $t->decimal('amount', 18, 0);                  // سقف بودجه
+            $t->string('note', 200)->nullable();
+            $t->timestamps();
+            $t->unique(['year', 'month', 'gl_code']);
+        });
+
+        /* ══════ ⑥ ارزیابی عملکرد (بر اساس شرح وظایف) ══════ */
+        if (!Schema::hasTable('performance_reviews')) Schema::create('performance_reviews', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('personnel_id')->constrained('personnel')->cascadeOnDelete();
+            $t->foreignId('job_description_id')->nullable()->constrained('job_descriptions')->nullOnDelete();
+            $t->unsignedSmallInteger('year');
+            $t->string('period', 10);                      // ماه «5» یا فصل «Q2» یا «سالانه»
+            $t->string('status', 15)->default('draft');    // draft | final
+            $t->decimal('total_score', 5, 2)->default(0);  // میانگین وزنی ۰ تا ۵
+            $t->decimal('bonus_suggestion', 18, 0)->default(0); // پیشنهاد پاداش (اتصال به پاداش تولید)
+            $t->foreignId('reviewer_id')->nullable()->constrained('personnel')->nullOnDelete();
+            $t->string('jdate', 12);
+            $t->text('summary')->nullable();
+            $t->timestamps();
+            $t->unique(['personnel_id', 'year', 'period'], 'perf_person_period_unique');
+        });
+        if (!Schema::hasTable('performance_review_items')) Schema::create('performance_review_items', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('review_id')->constrained('performance_reviews')->cascadeOnDelete();
+            $t->string('criterion', 300);                  // معیار (بند شرح وظایف یا معیار عمومی)
+            $t->decimal('score', 3, 1);                    // نمره ۰ تا ۵
+            $t->decimal('weight', 4, 1)->default(1);       // وزن
+            $t->string('note', 300)->nullable();
+            $t->timestamps();
+        });
+
+        /* ══════ ⑦ HSE: حوادث کار + تجهیزات حفاظت فردی ══════ */
+        if (!Schema::hasTable('hse_incidents')) Schema::create('hse_incidents', function (Blueprint $t) {
+            $t->id();
+            $t->string('incident_no', 20)->unique();       // HSE-1405-0001
+            $t->string('jdate', 12);
+            $t->string('time', 8)->nullable();
+            $t->string('kind', 20);                        // injury حادثه جرحی | near_miss شبه‌حادثه | property خسارت اموال | fire حریق
+            $t->string('severity', 15)->default('minor');  // minor | moderate | severe | fatal
+            $t->foreignId('personnel_id')->nullable()->constrained('personnel')->nullOnDelete(); // مصدوم
+            $t->string('location', 200)->nullable();
+            $t->text('description');
+            $t->unsignedSmallInteger('days_lost')->default(0);  // روزهای ازکارافتادگی
+            $t->boolean('reported_ta')->default(false);    // گزارش به تامین اجتماعی (م۶۵ — مهلت ۳ روز!)
+            $t->string('reported_ta_jdate', 12)->nullable();
+            $t->text('actions')->nullable();               // اقدامات اصلاحی
+            $t->string('status', 15)->default('open');     // open | closed
+            $t->foreignId('reported_by')->nullable()->constrained('personnel')->nullOnDelete();
+            $t->timestamps();
+        });
+        if (!Schema::hasTable('ppe_issues')) Schema::create('ppe_issues', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('personnel_id')->constrained('personnel')->cascadeOnDelete();
+            $t->string('item', 150);                       // کلاه/کفش/دستکش/ماسک/گوشی...
+            $t->unsignedSmallInteger('qty')->default(1);
+            $t->string('issue_jdate', 12);
+            $t->string('expire_jdate', 12)->nullable();    // تعویض بعدی
+            $t->string('note', 200)->nullable();
+            $t->timestamps();
+        });
+
+        /* ══════ ⑧ آموزش و گواهینامه‌های پرسنل ══════ */
+        if (!Schema::hasTable('personnel_trainings')) Schema::create('personnel_trainings', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('personnel_id')->constrained('personnel')->cascadeOnDelete();
+            $t->string('title', 200);                      // دوره: اپراتوری دیگ بخار، اطفاء حریق...
+            $t->string('institute', 200)->nullable();
+            $t->string('cert_no', 60)->nullable();
+            $t->string('issue_jdate', 12)->nullable();
+            $t->string('expire_jdate', 12)->nullable();    // انقضا (یادآور خودکار)
+            $t->string('file_path')->nullable();           // اسکن گواهینامه
+            $t->timestamps();
+        });
+
+        /* ══════ ⑨ قیف فروش: سرنخ → پیگیری → پیش‌فاکتور → فاکتور ══════ */
+        if (!Schema::hasTable('leads')) Schema::create('leads', function (Blueprint $t) {
+            $t->id();
+            $t->string('name', 200);                       // نام شخص/شرکت
+            $t->string('phone', 20)->nullable();
+            $t->string('city', 100)->nullable();
+            $t->string('source', 50)->nullable();          // معرفی/نمایشگاه/سایت/تماس سرد...
+            $t->string('product_interest', 200)->nullable();// پودر ۶۰٪ / روغن...
+            $t->string('status', 20)->default('new');      // new | contacted | negotiation | proforma | won | lost
+            $t->decimal('expected_value', 18, 0)->default(0);
+            $t->string('next_followup_jdate', 12)->nullable(); // یادآور پیگیری بعدی
+            $t->foreignId('assigned_to')->nullable()->constrained('personnel')->nullOnDelete();
+            $t->foreignId('customer_id')->nullable()->constrained('customers')->nullOnDelete(); // پس از برد
+            $t->string('lost_reason', 300)->nullable();
+            $t->text('notes')->nullable();
+            $t->timestamps();
+            $t->index(['status', 'next_followup_jdate']);
+        });
+        if (!Schema::hasTable('lead_activities')) Schema::create('lead_activities', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('lead_id')->constrained('leads')->cascadeOnDelete();
+            $t->string('kind', 20)->default('call');       // call | meeting | message | note
+            $t->string('jdate', 20);
+            $t->text('note');
+            $t->foreignId('by_personnel')->nullable()->constrained('personnel')->nullOnDelete();
+            $t->timestamps();
+        });
+        if (!Schema::hasTable('proformas')) Schema::create('proformas', function (Blueprint $t) {
+            $t->id();
+            $t->string('pf_no', 30)->unique();             // PF-1405-0001
+            $t->foreignId('lead_id')->nullable()->constrained('leads')->nullOnDelete();
+            $t->foreignId('customer_id')->nullable()->constrained('customers')->nullOnDelete();
+            $t->string('buyer_name', 200);
+            $t->string('jdate', 12);
+            $t->unsignedSmallInteger('validity_days')->default(7); // اعتبار پیشنهاد
+            $t->decimal('total', 18, 0)->default(0);
+            $t->string('status', 15)->default('draft');    // draft | sent | accepted | expired | converted
+            $t->foreignId('invoice_id')->nullable();       // فاکتور تبدیل‌شده
+            $t->string('public_token', 64)->unique();
+            $t->text('terms')->nullable();
+            $t->timestamps();
+        });
+        if (!Schema::hasTable('proforma_items')) Schema::create('proforma_items', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('proforma_id')->constrained('proformas')->cascadeOnDelete();
+            $t->string('title', 300);
+            $t->decimal('qty', 12, 2);
+            $t->string('unit', 30)->default('kg');
+            $t->decimal('fee', 18, 0);
+            $t->decimal('total', 18, 0);
+            $t->timestamps();
+        });
+
+        /* ══════ ⑩ گزارش‌ساز دلخواه ══════ */
+        if (!Schema::hasTable('saved_reports')) Schema::create('saved_reports', function (Blueprint $t) {
+            $t->id();
+            $t->string('name', 150);
+            $t->string('module', 40);                      // personnel | invoices | weighbridge | payslips | cheques | leads ...
+            $t->text('columns');                           // JSON ستون‌های انتخابی
+            $t->text('filters')->nullable();               // JSON فیلترها
+            $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+            $t->timestamps();
+        });
+
+        /* ══════ ⑪ 2FA و نشست‌ها ══════ */
+        Schema::table('users', function (Blueprint $t) {
+            if (!Schema::hasColumn('users', 'totp_secret')) $t->string('totp_secret', 64)->nullable();     // کلید TOTP (رمزشده)
+            if (!Schema::hasColumn('users', 'totp_enabled')) $t->boolean('totp_enabled')->default(false);  // ورود دومرحله‌ای
+            if (!Schema::hasColumn('users', 'session_epoch')) $t->unsignedInteger('session_epoch')->default(1); // خروج از همه دستگاه‌ها
+        });
     }
 
     /* ═══════════ v518 — شرح وظایف: سند وظایف + تخصیص + ابلاغ + تاییدیه ═══════════ */
@@ -765,6 +1070,7 @@ return new class extends Migration
 
     public function down(): void
     {
+        $this->downV521Enterprise();
         $this->downV518JobDescriptions();
         $this->downV517BankFinance();
         $this->downV516FullFeatures();
@@ -784,6 +1090,13 @@ return new class extends Migration
         $this->downPolygonPresenceFlags();
         $this->downAuditLogAndBotExpense();
         $this->downCreateFullCrmSchema();
+    }
+
+    private function downV521Enterprise(): void
+    {
+        foreach (['saved_reports','proforma_items','proformas','lead_activities','leads','personnel_trainings','ppe_issues','hse_incidents','performance_review_items','performance_reviews','budgets','depreciation_runs','fixed_assets','cheque_events','cheques','qc_tests','production_outputs','production_stages','production_batch_loads','production_batches'] as $tbl) {
+            Schema::dropIfExists($tbl);
+        }
     }
 
     private function downV518JobDescriptions(): void

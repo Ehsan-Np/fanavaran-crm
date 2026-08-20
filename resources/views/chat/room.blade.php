@@ -414,10 +414,19 @@ function encodeMp3(chunks, sampleRate) {
   return new Blob(out, { type: 'audio/mpeg' });
 }
 
-// رفرش خودکار هر ۱۵ ثانیه (Polling — سازگار با هاست اشتراکی) — هنگام تایپ/ضبط متوقف
-setInterval(() => {
+/* ⚡ بروزرسانی زنده (v5.21): polling سبک ۴ ثانیه‌ای — فقط شناسه آخرین پیام چک می‌شود
+ * (پاسخ چندبایتی؛ فشار سرور تقریباً صفر) و فقط وقتی پیام جدید آمد، صفحه رفرش می‌شود.
+ * جایگزین امن WebSocket برای هاست اشتراکی — تجربه نزدیک به آنی. */
+const LAST_MSG_ID = {{ $messages->last()->id ?? 0 }};
+setInterval(async () => {
   const t = document.getElementById('msgBody');
-  if (!recording && !t.value && document.getElementById('attachInput').files.length === 0) location.reload();
-}, 15000);
+  if (recording || t.value || document.getElementById('attachInput').files.length > 0) return;
+  try {
+    const res = await fetch('{{ route('chat.lastid', $room) }}', { headers: { 'Accept': 'application/json' } });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.last_id > LAST_MSG_ID) location.reload();
+  } catch (e) { /* آفلاین موقت — تلاش بعدی */ }
+}, 4000);
 </script>
 @endsection

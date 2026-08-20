@@ -10,7 +10,7 @@ class User extends Authenticatable
 {
     use \App\Models\Concerns\OnMainStore;
 
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, \Laravel\Sanctum\HasApiTokens;
 
     protected $guarded = [];
     protected $hidden = ['password', 'remember_token', 'otp_code'];

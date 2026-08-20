@@ -1031,3 +1031,118 @@ Route::prefix('seniority')->name('seniority.')->middleware(['auth', 'perm:payrol
     Route::delete('/row/{history}', [\App\Http\Controllers\SeniorityController::class, 'destroyRow'])->name('row.destroy');
     Route::post('/row/{history}/toggle', [\App\Http\Controllers\SeniorityController::class, 'toggleCounted'])->name('toggle');
 });
+
+/* ═══════════════ 🏭 نسخه 5.21 — ماژول‌های Enterprise ═══════════════ */
+
+/* ── تولید کارخانه (بچ/QC/بهای تمام‌شده/ردیابی) ── */
+Route::prefix('production')->name('production.')->middleware('perm:commerce.view')->group(function () {
+    Route::get('/', [\App\Http\Controllers\ProductionController::class, 'index'])->name('index');
+    Route::post('/', [\App\Http\Controllers\ProductionController::class, 'store'])->name('store');
+    Route::get('/{batch}', [\App\Http\Controllers\ProductionController::class, 'show'])->name('show');
+    Route::delete('/{batch}', [\App\Http\Controllers\ProductionController::class, 'destroy'])->middleware('act:commerce,delete')->name('destroy');
+    Route::post('/{batch}/loads', [\App\Http\Controllers\ProductionController::class, 'addLoad'])->name('loads.add');
+    Route::delete('/{batch}/loads/{load}', [\App\Http\Controllers\ProductionController::class, 'removeLoad'])->name('loads.remove');
+    Route::post('/{batch}/stages', [\App\Http\Controllers\ProductionController::class, 'addStage'])->name('stages.add');
+    Route::delete('/{batch}/stages/{stage}', [\App\Http\Controllers\ProductionController::class, 'destroyStage'])->name('stages.destroy');
+    Route::post('/{batch}/outputs', [\App\Http\Controllers\ProductionController::class, 'addOutput'])->name('outputs.add');
+    Route::delete('/{batch}/outputs/{output}', [\App\Http\Controllers\ProductionController::class, 'destroyOutput'])->name('outputs.destroy');
+    Route::post('/{batch}/qc', [\App\Http\Controllers\ProductionController::class, 'addQc'])->name('qc.add');
+    Route::delete('/{batch}/qc/{qc}', [\App\Http\Controllers\ProductionController::class, 'destroyQc'])->name('qc.destroy');
+    Route::post('/{batch}/costs', [\App\Http\Controllers\ProductionController::class, 'saveCosts'])->name('costs');
+    Route::get('/{batch}/suggest-costs', [\App\Http\Controllers\ProductionController::class, 'suggestCosts'])->name('costs.suggest');
+    Route::post('/{batch}/close', [\App\Http\Controllers\ProductionController::class, 'close'])->name('close');
+    Route::post('/{batch}/reopen', [\App\Http\Controllers\ProductionController::class, 'reopen'])->name('reopen');
+    Route::get('/{batch}/label', [\App\Http\Controllers\ProductionController::class, 'label'])->name('label');
+});
+// ردیابی عمومی Lot با اسکن QR کیسه (بدون ورود)
+Route::get('/lot/{token}', [\App\Http\Controllers\ProductionController::class, 'publicLot'])->name('production.lot');
+
+/* ── مدیریت چک ── */
+Route::prefix('cheques')->name('cheques.')->middleware('perm:finance.view')->group(function () {
+    Route::get('/', [\App\Http\Controllers\ChequeController::class, 'index'])->name('index');
+    Route::post('/', [\App\Http\Controllers\ChequeController::class, 'store'])->name('store');
+    Route::get('/export', [\App\Http\Controllers\ChequeController::class, 'export'])->name('export');
+    Route::put('/{cheque}', [\App\Http\Controllers\ChequeController::class, 'update'])->middleware('act:finance,edit')->name('update');
+    Route::delete('/{cheque}', [\App\Http\Controllers\ChequeController::class, 'destroy'])->middleware('act:finance,delete')->name('destroy');
+    Route::post('/{cheque}/status', [\App\Http\Controllers\ChequeController::class, 'setStatus'])->name('status');
+});
+
+/* ── مالی پیشرفته: تطبیق بانکی + صورت‌های مالی + اموال + بودجه ── */
+Route::prefix('financepro')->name('financepro.')->middleware('perm:finance.view')->group(function () {
+    Route::get('/reconcile', [\App\Http\Controllers\FinanceProController::class, 'reconcile'])->name('reconcile');
+    Route::post('/reconcile/auto', [\App\Http\Controllers\FinanceProController::class, 'autoReconcile'])->name('reconcile.auto');
+    Route::post('/reconcile/manual', [\App\Http\Controllers\FinanceProController::class, 'manualReconcile'])->name('reconcile.manual');
+    Route::post('/reconcile/{txn}/undo', [\App\Http\Controllers\FinanceProController::class, 'unreconcile'])->name('reconcile.undo');
+    Route::get('/statements', [\App\Http\Controllers\FinanceProController::class, 'statements'])->name('statements');
+    Route::get('/assets', [\App\Http\Controllers\FinanceProController::class, 'assets'])->name('assets');
+    Route::post('/assets', [\App\Http\Controllers\FinanceProController::class, 'storeAsset'])->name('assets.store');
+    Route::put('/assets/{asset}', [\App\Http\Controllers\FinanceProController::class, 'updateAsset'])->name('assets.update');
+    Route::delete('/assets/{asset}', [\App\Http\Controllers\FinanceProController::class, 'destroyAsset'])->name('assets.destroy');
+    Route::post('/depreciation/run', [\App\Http\Controllers\FinanceProController::class, 'runDepreciation'])->name('depreciation.run');
+    Route::get('/budgets', [\App\Http\Controllers\FinanceProController::class, 'budgets'])->name('budgets');
+    Route::post('/budgets', [\App\Http\Controllers\FinanceProController::class, 'storeBudget'])->name('budgets.store');
+    Route::delete('/budgets/{budget}', [\App\Http\Controllers\FinanceProController::class, 'destroyBudget'])->name('budgets.destroy');
+});
+
+/* ── HR پیشرفته: ارزیابی عملکرد + HSE + آموزش + چارت ── */
+Route::prefix('hrpro')->name('hrpro.')->middleware('perm:personnel.view')->group(function () {
+    Route::get('/reviews', [\App\Http\Controllers\HrProController::class, 'reviews'])->name('reviews');
+    Route::post('/reviews', [\App\Http\Controllers\HrProController::class, 'storeReview'])->name('reviews.store');
+    Route::get('/reviews/{review}', [\App\Http\Controllers\HrProController::class, 'showReview'])->name('reviews.show');
+    Route::post('/reviews/{review}/scores', [\App\Http\Controllers\HrProController::class, 'saveScores'])->name('reviews.scores');
+    Route::post('/reviews/{review}/finalize', [\App\Http\Controllers\HrProController::class, 'finalizeReview'])->name('reviews.finalize');
+    Route::delete('/reviews/{review}', [\App\Http\Controllers\HrProController::class, 'destroyReview'])->name('reviews.destroy');
+    Route::get('/hse', [\App\Http\Controllers\HrProController::class, 'hse'])->name('hse');
+    Route::post('/hse', [\App\Http\Controllers\HrProController::class, 'storeIncident'])->name('hse.store');
+    Route::post('/hse/{incident}/ta-reported', [\App\Http\Controllers\HrProController::class, 'markTaReported'])->name('hse.ta');
+    Route::post('/hse/{incident}/close', [\App\Http\Controllers\HrProController::class, 'closeIncident'])->name('hse.close');
+    Route::delete('/hse/{incident}', [\App\Http\Controllers\HrProController::class, 'destroyIncident'])->name('hse.destroy');
+    Route::post('/ppe', [\App\Http\Controllers\HrProController::class, 'storePpe'])->name('ppe.store');
+    Route::delete('/ppe/{ppe}', [\App\Http\Controllers\HrProController::class, 'destroyPpe'])->name('ppe.destroy');
+    Route::get('/trainings', [\App\Http\Controllers\HrProController::class, 'trainings'])->name('trainings');
+    Route::post('/trainings', [\App\Http\Controllers\HrProController::class, 'storeTraining'])->name('trainings.store');
+    Route::delete('/trainings/{training}', [\App\Http\Controllers\HrProController::class, 'destroyTraining'])->name('trainings.destroy');
+    Route::get('/orgchart', [\App\Http\Controllers\HrProController::class, 'orgChart'])->name('orgchart');
+});
+
+/* ── قیف فروش: سرنخ + پیش‌فاکتور ── */
+Route::prefix('sales')->name('sales.')->middleware('perm:commerce.view')->group(function () {
+    Route::get('/', [\App\Http\Controllers\SalesFunnelController::class, 'index'])->name('index');
+    Route::post('/', [\App\Http\Controllers\SalesFunnelController::class, 'store'])->name('store');
+    Route::get('/proformas', [\App\Http\Controllers\SalesFunnelController::class, 'proformas'])->name('proformas');
+    Route::post('/proformas', [\App\Http\Controllers\SalesFunnelController::class, 'storeProforma'])->name('proformas.store');
+    Route::post('/proformas/{proforma}/status', [\App\Http\Controllers\SalesFunnelController::class, 'setProformaStatus'])->name('proformas.status');
+    Route::post('/proformas/{proforma}/convert', [\App\Http\Controllers\SalesFunnelController::class, 'convertProforma'])->name('proformas.convert');
+    Route::delete('/proformas/{proforma}', [\App\Http\Controllers\SalesFunnelController::class, 'destroyProforma'])->name('proformas.destroy');
+    Route::get('/proformas/{proforma}/print', [\App\Http\Controllers\SalesFunnelController::class, 'printProforma'])->name('proformas.print');
+    Route::get('/{lead}', [\App\Http\Controllers\SalesFunnelController::class, 'show'])->name('show');
+    Route::put('/{lead}', [\App\Http\Controllers\SalesFunnelController::class, 'update'])->name('update');
+    Route::delete('/{lead}', [\App\Http\Controllers\SalesFunnelController::class, 'destroy'])->middleware('act:commerce,delete')->name('destroy');
+    Route::post('/{lead}/activities', [\App\Http\Controllers\SalesFunnelController::class, 'addActivity'])->name('activities.add');
+});
+
+/* ── گزارش‌ساز دلخواه ── */
+Route::prefix('reports')->name('reports.')->group(function () {
+    Route::get('/builder', [\App\Http\Controllers\ReportBuilderController::class, 'index'])->name('builder');
+    Route::get('/builder/export', [\App\Http\Controllers\ReportBuilderController::class, 'export'])->name('builder.export');
+    Route::post('/builder/save', [\App\Http\Controllers\ReportBuilderController::class, 'save'])->name('builder.save');
+    Route::get('/saved/{report}', [\App\Http\Controllers\ReportBuilderController::class, 'open'])->name('saved.open');
+    Route::delete('/saved/{report}', [\App\Http\Controllers\ReportBuilderController::class, 'destroySaved'])->name('saved.destroy');
+});
+
+/* ── داشبورد TV کارخانه ── */
+Route::get('/tv', [\App\Http\Controllers\FactoryTvController::class, 'index'])->name('tv.index');
+Route::get('/tv/data', [\App\Http\Controllers\FactoryTvController::class, 'data'])->name('tv.data');
+
+/* ── امنیت: 2FA + خروج همه دستگاه‌ها ── */
+Route::prefix('security')->name('security.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\SecurityController::class, 'index'])->name('index');
+    Route::post('/2fa/enable', [\App\Http\Controllers\SecurityController::class, 'enable'])->name('enable');
+    Route::post('/2fa/disable', [\App\Http\Controllers\SecurityController::class, 'disable'])->name('disable');
+    Route::post('/logout-all', [\App\Http\Controllers\SecurityController::class, 'logoutAll'])->name('logout-all');
+});
+Route::get('/login/2fa', [\App\Http\Controllers\SecurityController::class, 'challenge'])->name('security.challenge');
+Route::post('/login/2fa', [\App\Http\Controllers\SecurityController::class, 'verifyChallenge'])->name('security.challenge.verify');
+
+/* ── چت: شناسه آخرین پیام (بروزرسانی زنده) ── */
+Route::get('/chat/{room}/last-id', [\App\Http\Controllers\ChatController::class, 'lastId'])->middleware('module:chat')->name('chat.lastid');

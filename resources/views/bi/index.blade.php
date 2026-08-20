@@ -69,4 +69,35 @@ function biChart(array $labels, array $data, array $forecast = [], string $color
   پیش‌بینی با انباشت داده واقعی هر ماه دقیق‌تر می‌شود؛ پس از یک سال کامل داده، تعدیل فصلی صید نیز به مدل اضافه خواهد شد.
   روی هر ستون بروید تا مقدار دقیق را ببینید.
 </div>
+{{-- ═══ 🔮 پیش‌بینی هوشمند نقدینگی صیادان (v5.21) ═══ --}}
+@if(!empty($cashForecast))
+<div class="card">
+  <div class="card-h">🔮 پیش‌بینی نقدینگی واریز صیادان — ۳ ماه آینده <span class="badge b-gold">نرخ میانگین اخیر: {{ number_format($avgRate) }} ریال/کیلو</span></div>
+  <div class="card-b">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:center">
+      @foreach($cashForecast as $i => $cash)
+      <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:16px">
+        <div style="font-size:12px;color:var(--muted)">ماه {{ $i + 1 }} آینده — تناژ پیش‌بینی: {{ $forecast['in_tonnage'][$i] ?? '—' }} تن</div>
+        <div style="font-size:19px;font-weight:800;color:var(--navy);margin-top:6px">{{ \App\Services\Money::rial($cash) }} ریال</div>
+        <div style="font-size:11px;color:var(--muted)">نیاز نقدی تقریبی خرید ماهی</div>
+      </div>
+      @endforeach
+    </div>
+    <div style="font-size:11.5px;color:var(--muted);margin-top:10px">مبنا: رگرسیون خطی تناژ ورودی ۱۲ ماه اخیر × میانگین نرخ خرید ۶۰ بار آخر — برای برنامه‌ریزی خط اعتباری و چک‌های پرداختی.</div>
+  </div>
+</div>
+@endif
+
+{{-- ═══ راندمان تولید ۶ ماه (اتصال BI به ماژول تولید) ═══ --}}
+@if(!empty($prodYield) && collect($prodYield)->whereNotNull('yield')->count())
+<div class="card">
+  <div class="card-h">🏭 روند راندمان تبدیل ماهی به پودر (Yield ٪)</div>
+  <div class="card-b" style="padding:0;overflow-x:auto">
+    <table>
+      <tr>@foreach($prodYield as $py)<th>{{ $py['label'] }}</th>@endforeach</tr>
+      <tr>@foreach($prodYield as $py)<td style="text-align:center">@if($py['yield'] !== null)<span class="badge {{ $py['yield'] >= 20 ? 'b-green' : 'b-gold' }}">{{ $py['yield'] }}٪</span>@else <span style="color:var(--muted)">—</span> @endif</td>@endforeach</tr>
+    </table>
+  </div>
+</div>
+@endif
 @endsection

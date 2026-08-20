@@ -93,6 +93,14 @@ class ChatController extends Controller
         ]);
     }
 
+    /** ⚡ شناسه آخرین پیام گفتگو — برای بروزرسانی زنده سبک (v5.21) */
+    public function lastId(Request $r, ChatRoom $room)
+    {
+        $me = $this->viewer($r);
+        abort_unless($room->members->contains('personnel_id', $me->id), 403);
+        return response()->json(['last_id' => (int) ($room->messages()->max('id') ?? 0)]);
+    }
+
     /** ⭐ ستاره/برداشتن ستاره پیام (شخصی) */
     public function toggleStar(Request $r, ChatMessage $message)
     {

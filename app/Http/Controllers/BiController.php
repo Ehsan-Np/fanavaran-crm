@@ -58,11 +58,37 @@ class BiController extends Controller
             'payroll_to_sales' => $salesYear > 0 ? round($payrollYear / $salesYear * 100, 1) : 0, // نسبت هزینه پرسنلی به فروش ٪
         ];
 
+        /* 🔮 پیش‌بینی هوشمند نقدینگی صیادان (v5.21):
+         * تناژ پیش‌بینی ۳ ماه × میانگین نرخ خرید اخیر = نیاز نقدی تقریبی واریز صیادان */
+        $recentIn = \App\Models\WeighbridgeRecord::where('direction', 'in')
+            ->orderByDesc('date')->take(60)->get();
+        $avgRate = 0.0;
+        $rated = $recentIn->filter(fn ($w) => (float) $w->net_weight > 0 && ((float) $w->payable > 0 || (float) $w->goods_price > 0));
+        if ($rated->count()) {
+            $avgRate = $rated->sum(fn ($w) => (float) ($w->payable ?: $w->goods_price)) / max(1, $rated->sum('net_weight'));
+        }
+        $cashForecast = array_map(fn ($tons) => (int) round($tons * 1000 * $avgRate), $forecast['in_tonnage'] ?? []);
+
+        /* راندمان تولید ۶ ماه اخیر (اتصال BI به ماژول تولید) */
+        $prodYield = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $m = $i === 0 ? $now : $now->subMonths($i);
+            $prefix = sprintf('%d/%02d', $m->getYear(), $m->getMonth());
+            $batches = \App\Models\ProductionBatch::where('status', 'closed')->where('jdate', 'like', $prefix . '%')->get();
+            $fish = (float) $batches->sum('fish_input_kg');
+            $meal = 0.0;
+            foreach ($batches as $b) $meal += $b->mealKg();
+            $prodYield[] = ['label' => \App\Models\Payslip::monthName($m->getMonth()), 'yield' => $fish > 0 ? round($meal / $fish * 100, 1) : null];
+        }
+
         return view('bi.index', [
             'labels' => array_column($months, 'label'),
             'series' => $series,
             'forecast' => $forecast,
             'kpis' => $kpis,
+            'cashForecast' => $cashForecast,
+            'avgRate' => (int) round($avgRate),
+            'prodYield' => $prodYield,
         ]);
     }
 
