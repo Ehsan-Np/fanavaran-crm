@@ -37,6 +37,8 @@ Route::prefix('personnel')->name('personnel.')->middleware('perm:personnel.view'
     Route::get('/export', [PersonnelController::class, 'export'])->name('export');
     Route::post('/bulk', [PersonnelController::class, 'bulkAction'])->name('bulk');
     Route::post('/{person}/signature', [PersonnelController::class, 'uploadSignature'])->name('signature');
+    Route::post('/{person}/photo', [PersonnelController::class, 'uploadPhoto'])->name('photo');            // (v5.24) عکس ۳×۴
+    Route::delete('/{person}/photo', [PersonnelController::class, 'deletePhoto'])->name('photo.delete');
     Route::get('/{person}', [PersonnelController::class, 'show'])->name('show');
     Route::get('/{person}/edit', [PersonnelController::class, 'edit'])->name('edit');
     Route::put('/{person}', [PersonnelController::class, 'update'])->middleware('act:personnel,edit')->name('update');
@@ -75,11 +77,19 @@ Route::prefix('holidays')->name('holidays.')->middleware('perm:attendance.view')
     Route::post('/fetch-sources', [HolidayController::class, 'fetchSources'])->name('fetch-sources');
     Route::post('/rebuild-official', [HolidayController::class, 'rebuildOfficial'])->name('rebuild-official');
     Route::post('/import', [HolidayController::class, 'import'])->name('import');
+    Route::post('/rest-day', [HolidayController::class, 'setRestDay'])->name('rest-day');   // (v5.24) تعطیل هفتگی قابل تنظیم (تبصره ۱ م۶۲)
     Route::put('/{holiday}', [HolidayController::class, 'update'])->name('update');
     Route::delete('/{holiday}', [HolidayController::class, 'destroy'])->name('destroy');
 });
 
 // ---------- حقوق و دستمزد ----------
+/* ═══ (v5.24) فرم نامنویسی بیمه تامین اجتماعی — پرسشنامه اولیه فرم شماره یک ═══ */
+Route::prefix('insurance-enrollment')->name('insurance-enrollment.')->middleware('perm:personnel.view')->group(function () {
+    Route::get('/', [\App\Http\Controllers\InsuranceEnrollmentController::class, 'index'])->name('index');
+    Route::post('/settings', [\App\Http\Controllers\InsuranceEnrollmentController::class, 'saveSettings'])->middleware('perm:payroll.manage')->name('settings');
+    Route::get('/{person}/print', [\App\Http\Controllers\InsuranceEnrollmentController::class, 'printForm'])->name('print');
+});
+
 Route::prefix('payroll')->name('payroll.')->middleware('perm:payroll.view')->group(function () {
     Route::get('/', [PayrollController::class, 'index'])->name('index');
     Route::post('/calculate', [PayrollController::class, 'calculate'])->name('calculate');

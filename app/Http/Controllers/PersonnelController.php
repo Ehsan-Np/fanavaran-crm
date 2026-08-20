@@ -139,6 +139,27 @@ class PersonnelController extends Controller
         ]);
     }
 
+    /** (v5.24) بارگذاری عکس پرسنلی ۳×۴ — برای پروفایل و فرم نامنویسی بیمه تامین اجتماعی */
+    public function uploadPhoto(Request $r, Personnel $person)
+    {
+        $r->validate(['photo' => 'required|image|mimes:jpg,jpeg,png|max:4096'], [], ['photo' => 'عکس پرسنلی ۳×۴']);
+        // حذف عکس قبلی
+        if ($person->photo_path) @unlink(storage_path('app/' . $person->photo_path));
+        // ذخیره خارج از دیسک عمومی (داده شخصی) — سرو فقط از مسیر امن /media
+        $path = $r->file('photo')->store('personnel-photos', 'local');
+        $person->update(['photo_path' => $path]);
+        \App\Services\AuditLogger::updated($person, ['photo_path' => 'تغییر عکس پرسنلی']);
+        return back()->with('ok', 'عکس پرسنلی ۳×۴ بارگذاری شد — در پروفایل و فرم نامنویسی بیمه استفاده می‌شود.');
+    }
+
+    /** (v5.24) حذف عکس پرسنلی */
+    public function deletePhoto(Personnel $person)
+    {
+        if ($person->photo_path) @unlink(storage_path('app/' . $person->photo_path));
+        $person->update(['photo_path' => null]);
+        return back()->with('ok', 'عکس پرسنلی حذف شد.');
+    }
+
     /* ═══════════ (v5.23) سایر سطوح مزدی — مزایای اختصاصی حقوق هر پرسنل ═══════════ */
 
     public function storeAllowance(Request $r, Personnel $person)

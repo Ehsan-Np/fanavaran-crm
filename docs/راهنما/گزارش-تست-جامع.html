@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>گزارش تست جامع سامانه CRM فن آوران دریا — نسخه ۵.۲۳</title>
+<title>گزارش تست جامع سامانه CRM فن آوران دریا — نسخه ۵.۲۴</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; font-family:Vazirmatn,Tahoma,sans-serif; }
   body { background:#f1f5f9; color:#1e293b; line-height:2; padding:24px 12px; }
@@ -19,7 +19,7 @@
 <body>
 <div class="wrap">
   <div class="head">
-    <h1>✅ گزارش تست جامع — نسخه ۵.۲۳</h1>
+    <h1>✅ گزارش تست جامع — نسخه ۵.۲۴</h1>
     <p style="color:#bbf7d0;font-size:13px;margin-top:6px">همه تست‌ها با curl روی نصب واقعی + تست نصب از صفر روی بسته ZIP انجام شده است</p>
   </div>
 
@@ -76,7 +76,7 @@
   </div>
 
   <div class="card" style="text-align:center;color:#64748b;font-size:12px">
-    گزارش تست جامع — نسخه ۵.۲۳ | ورود دمو: 09024561001 / Demo@1234
+    گزارش تست جامع — نسخه ۵.۲۴ | ورود دمو: 09024561001 / Demo@1234
   </div>
 </div>
 
@@ -369,7 +369,7 @@
   </table>
 </div>
 <div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
-  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۲۳ — بهبودهای عملیاتی ۲۲گانه</h2>
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۲۴ — بهبودهای عملیاتی ۲۲گانه</h2>
   <table style="width:100%;border-collapse:collapse;font-size:12.5px">
     <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">تنظیمات حقوق: بلوک «بیمه غذای نقدی» رندر سالم + POST ذخیره ← food_allowance_insurable=TRUE و tax_table_confirmed=TRUE در دیتابیس تایید شد</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
@@ -389,7 +389,7 @@
   </table>
 </div>
 <div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
-  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۲۳ — سطوح مزدی و مالیات منطبق با آرای دیوان عدالت اداری</h2>
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۲۴ — سطوح مزدی و مالیات منطبق با آرای دیوان عدالت اداری</h2>
   <table style="width:100%;border-collapse:collapse;font-size:12.5px">
     <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">TaxEngine — راستی‌آزمایی عددی: درآمد ۶۵۳.۶م (مزد ۵۰۰م + اضافه‌کار ۵۰م + پاداش موردی ۲۰م + رفاهیات ۸۳.۶م) − بیمه ۴۰م ← مشمول دقیقاً ۵۳۰م ← مالیات پلکانی دقیقاً ۱۳م ریال</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
@@ -399,6 +399,18 @@
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">راستی‌آزمایی دستی رفاهیات معاف فیش: مسکن+بن+اولاد+تاهل+غذا+پاداش تولید+ایاب‌وذهاب = دقیقاً برابر tax_exempt_welfare ذخیره‌شده (MATCH)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">UI: بخش سطوح مزدی در پروفایل پرسنل (ثبت/ویرایش/تعلیق/حذف با Audit) + ریز ردیف‌ها با برچسب ماهیت در فیش و نسخه چاپی + اکسل فهرست مالیات م۸۶ با ستون «مزایای رفاهی معاف (آرای دیوان)» — همگی 200</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 PHPUnit کل مجموعه: ۱۶ تست / ۸۵ سنجش — همگی سبز</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۲۴ — فرم نامنویسی بیمه، عکس ۳×۴، تعطیل هفتگی قابل تنظیم</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">معافیت پاداش افزایش تولید (تست ایزوله): مالیات با پاداش ۸۰م و بدون آن دقیقاً برابر + پاداش کامل در رفاهیات معاف + انعکاس در tax_exempt_welfare فیش واقعی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">عکس ۳×۴: آپلود JPG ← ذخیره در personnel-photos (دیسک local خارج از public) ← نمایش در پروفایل از مسیر امن /media + حذف</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">فرم نامنویسی بیمه: ثبت اطلاعات کارگاه (کد ۱۰رقمی/نام/کارفرما/شعبه) + مهر تصویری ← چاپ حالت خام (جای خالی عکس/امضا/مهر — «محل الصاق عکس») = 200</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">چاپ دیجیتال ناقص: هشدار قرمز ارکان مفقود (امضا/اثرانگشت) ← پس از بارگذاری امضا و اثر انگشت: ۴ رکن تصویری (عکس+امضا+اثرانگشت+مهر) در فرم + صفر هشدار</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">تعطیل هفتگی: تغییر به پنجشنبه ← تقویم شهریور «پنجشنبه — تعطیل هفتگی کارگاه» (۴ مورد) و صفر جمعه‌تعطیل ← موظفی مهر ۱۴۰۵: پنجشنبه‌تعطیل ۱۸۳.۳۳ در برابر جمعه‌تعطیل ۱۹۰.۶۷ ساعت ← بازگردانی به جمعه</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 PHPUnit کل مجموعه: ۱۸ تست / ۹۸ سنجش — همگی سبز | نصب از صفر SQLite + MySQL</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
   </table>
 </div>
 </body>

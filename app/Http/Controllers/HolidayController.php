@@ -26,13 +26,13 @@ class HolidayController extends Controller
         for ($d = 1; $d <= $days; $d++) {
             $c = (new Jalalian($year, $month, $d))->toCarbon();
             $h = $holidays->first(fn ($x) => $x->date->isSameDay($c));
-            $isFriday = $c->dayOfWeek === \Carbon\Carbon::FRIDAY;
+            $isFriday = \App\Services\WorkCalendar::isRestDay($c); // (v5.24) تعطیل هفتگی قابل تنظیم
             if ($h) {
                 $h->is_friday = $isFriday;
                 $rows->push($h);
             } elseif ($isFriday) {
                 $v = new Holiday(['date' => $c, 'jdate' => sprintf('%d/%02d/%02d', $year, $month, $d),
-                    'title' => 'جمعه — تعطیل هفتگی (ماده ۶۲ قانون کار)', 'source' => 'friday']);
+                    'title' => \App\Services\WorkCalendar::restDayName() . ' — تعطیل هفتگی کارگاه (ماده ۶۲ قانون کار' . (\App\Services\WorkCalendar::isCustomized() ? ' — تبصره ۱: در حکم جمعه' : '') . ')', 'source' => 'friday']);
                 $v->is_friday = true;
                 $v->virtual = true; // رکورد دیتابیس نیست
                 $rows->push($v);
@@ -42,7 +42,23 @@ class HolidayController extends Controller
         return view('holidays.index', [
             'holidays' => $rows,
             'year' => $year, 'month' => $month, 'daysInMonth' => $days,
+            'restDay' => \App\Services\WorkCalendar::restDay(),          // (v5.24) روز تعطیل هفتگی فعلی
+            'restDayNames' => \App\Services\WorkCalendar::DAY_NAMES,
         ]);
+    }
+
+    /** (v5.24) تعیین روز تعطیل هفتگی کارگاه به‌جای جمعه — تبصره ۱ ماده ۶۲ ق.کار
+     *  (کاربرد: قطعی برق برنامه‌ریزی‌شده واحدهای صنعتی — روز اعلامی خاموشی در حکم جمعه) */
+    public function setRestDay(Request $r)
+    {
+        $r->validate(['rest_day' => 'required|integer|min:0|max:6'], [], ['rest_day' => 'روز تعطیل هفتگی']);
+        abort_unless(auth()->user()->hasPermission('payroll.manage') || auth()->user()->hasPermission('settings.manage'), 403,
+            'تغییر تعطیل هفتگی کارگاه فقط با مجوز مدیریت حقوق/تنظیمات مجاز است.');
+        $old = \App\Services\WorkCalendar::restDayName();
+        \App\Services\WorkCalendar::setRestDay((int) $r->rest_day);
+        $new = \App\Services\WorkCalendar::restDayName();
+        \App\Services\AuditLogger::created(new \App\Models\AppSetting(['key' => 'weekly_rest_day', 'value' => "{$old} → {$new}"]));
+        return back()->with('ok', "تعطیل هفتگی کارگاه به «{$new}» تغییر کرد — طبق تبصره ۱ ماده ۶۲ قانون کار، این روز در حکم جمعه است: مزد روز تعطیل، فوق‌العاده ۴۰٪ کار در این روز و محاسبه موظفی ماه از همین روز تبعیت می‌کنند. (فیش‌های ماه‌های باز را دوباره محاسبه کنید)");
     }
 
     public function fetchTimeIr(Request $r)

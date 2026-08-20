@@ -2,6 +2,39 @@
 @section('title', 'تقویم و تعطیلات رسمی')
 @section('content')
 
+{{-- ═══ (v5.24) تعطیل هفتگی قابل تنظیم کارگاه — تبصره ۱ ماده ۶۲ ق.کار ═══ --}}
+<div class="card" style="margin-bottom:14px;border:2px solid {{ $restDay === \Carbon\Carbon::FRIDAY ? 'var(--border)' : '#c9a227' }}">
+  <div class="card-h">📅 روز تعطیل هفتگی کارگاه
+    <span class="badge {{ $restDay === \Carbon\Carbon::FRIDAY ? 'b-gray' : 'b-gold' }}">فعلی: {{ $restDayNames[$restDay] }}{{ $restDay === \Carbon\Carbon::FRIDAY ? ' (پیش‌فرض قانونی)' : ' — جایگزین جمعه' }}</span>
+  </div>
+  <div class="card-b">
+    <div style="background:#eef4fb;border:1px solid #bfdbfe;border-radius:8px;padding:9px 12px;font-size:11.5px;line-height:2.1;margin-bottom:12px">
+      ⚖ <strong>ماده ۶۲ قانون کار:</strong> روز جمعه تعطیل هفتگی با مزد است؛ <strong>تبصره ۱:</strong> در کارگاه‌هایی که حسب نوع یا ضرورت کار و یا <strong>توافق طرفین</strong>، به‌طور مستمر روز دیگری تعیین شود، «همان روز در حکم تعطیل هفتگی» است (کاربرد: قطعی برق برنامه‌ریزی‌شده واحدهای صنعتی — بدون ایراد قانونی).
+      با تغییر این روز: مزد روز تعطیل، فوق‌العاده ۴۰٪ کار در روز تعطیل و محاسبه ساعت موظفی ماه همگی از روز جدید تبعیت می‌کنند و کار در جمعه، روز عادی محسوب می‌شود.
+      <strong>توصیه:</strong> توافق کتبی مستمر با پرسنل را در پرونده نگه دارید و پس از تغییر، فیش‌های ماه جاری را دوباره محاسبه کنید.
+    </div>
+    @if(auth()->user()->hasPermission('payroll.manage') || auth()->user()->hasPermission('settings.manage'))
+    <form method="POST" action="{{ route('holidays.rest-day') }}" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap"
+          onsubmit="return confirm('تعطیل هفتگی کارگاه تغییر کند؟ این تغییر روی محاسبه حقوق، موظفی ماه و فوق‌العاده ۴۰٪ اثر می‌گذارد.')">
+      @csrf
+      <div style="min-width:220px"><label>روز تعطیل هفتگی (در حکم جمعه) *</label>
+        <select name="rest_day">
+          @foreach($restDayNames as $num => $name)
+          <option value="{{ $num }}" @selected($restDay === $num)>{{ $name }}{{ $num === \Carbon\Carbon::FRIDAY ? ' — پیش‌فرض قانونی (م۶۲)' : '' }}</option>
+          @endforeach
+        </select>
+      </div>
+      <button class="btn btn-gold">💾 ثبت روز تعطیل هفتگی</button>
+      @if($restDay !== \Carbon\Carbon::FRIDAY)
+      <button name="rest_day" value="{{ \Carbon\Carbon::FRIDAY }}" class="btn btn-outline">↩ بازگشت به جمعه (پیش‌فرض)</button>
+      @endif
+    </form>
+    @else
+    <div style="font-size:12px;color:var(--muted)">تغییر این تنظیم فقط با مجوز مدیریت حقوق/تنظیمات امکان‌پذیر است.</div>
+    @endif
+  </div>
+</div>
+
 <div class="card">
   <div class="card-b toolbar">
     <form method="GET" class="toolbar">

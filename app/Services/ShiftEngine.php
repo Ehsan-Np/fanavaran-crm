@@ -162,10 +162,10 @@ class ShiftEngine
         $result['night_minutes'] = self::nightMinutes($startAbs, $endAbs);
 
         // جمعه‌کاری و تعطیل‌کاری — بخشی از بازه که در جمعه/تعطیل رسمی قرار می‌گیرد
-        $isFriday  = $date->dayOfWeek === Carbon::FRIDAY;
+        $isFriday  = \App\Services\WorkCalendar::isRestDay($date); // (v5.24) تعطیل هفتگی کارگاه
         $isHoliday = Holiday::whereDate('date', $date)->exists();
         $nextDay = $date->copy()->addDay();
-        $nextFriday  = $nextDay->dayOfWeek === Carbon::FRIDAY;
+        $nextFriday  = \App\Services\WorkCalendar::isRestDay($nextDay);
         $nextHoliday = Holiday::whereDate('date', $nextDay)->exists();
 
         $day1 = self::overlap($startAbs, $endAbs, 0, 1440);

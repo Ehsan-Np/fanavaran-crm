@@ -317,6 +317,7 @@
             ['roster.index', 'roster.*', '📆 جدول شیفت‌بندی ماهانه', 'attendance.view'],
             ['attendance.index', 'attendance.*', '📋 حضور و غیاب', 'attendance.view'],
             ['holidays.index', 'holidays.*', '📅 تقویم و تعطیلات', 'attendance.view'],
+            ['insurance-enrollment.index', 'insurance-enrollment.*', '🪪 فرم نامنویسی بیمه ت.اجتماعی', 'personnel.view'],
             ['gps.checkin', 'gps.checkin', '📍 ثبت حضور GPS', 'gps.checkin'],
             ['gps.sites', 'gps.sites', '🗺 سایت‌های کاری (ژئوفنس)', 'attendance.view'],
             ['gps.log', 'gps.log', '🛰 گزارش ترددهای GPS', 'attendance.view'],

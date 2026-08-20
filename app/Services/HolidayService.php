@@ -60,7 +60,7 @@ class HolidayService
         for ($d = 1; $d <= $daysInMonth; $d++) {
             $jal = new Jalalian($jYear, $jMonth, $d);
             $c = $jal->toCarbon();
-            if ($c->dayOfWeek === \Carbon\Carbon::FRIDAY) {
+            if (\App\Services\WorkCalendar::isRestDay($c)) { // (v5.24) تعطیل هفتگی قابل تنظیم
                 // جمعه در جدول تعطیلات ثبت نمی‌شود؛ جداگانه در موتور حقوق محاسبه می‌شود
                 continue;
             }

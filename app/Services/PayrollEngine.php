@@ -40,7 +40,7 @@ class PayrollEngine
         $workdays = 0;
         for ($d = 1; $d <= $days; $d++) {
             $c = (new Jalalian($jYear, $jMonth, $d))->toCarbon();
-            if ($c->dayOfWeek === \Carbon\Carbon::FRIDAY) continue; // جمعه
+            if (\App\Services\WorkCalendar::isRestDay($c)) continue; // تعطیل هفتگی کارگاه (پیش‌فرض جمعه — قابل تنظیم، تبصره ۱ م۶۲)
             $isHoliday = \App\Models\Holiday::whereDate('date', $c->toDateString())->exists();
             if ($isHoliday) continue; // تعطیل رسمی
             $workdays++;
@@ -159,7 +159,7 @@ class PayrollEngine
         $recByDay = $records->keyBy(fn ($rec) => (int) explode('/', $rec->jdate)[2]);
         for ($d = 1; $d <= $daysInMonth; $d++) {
             $c = (new Jalalian($jYear, $jMonth, $d))->toCarbon();
-            $isFri = $c->dayOfWeek === \Carbon\Carbon::FRIDAY;
+            $isFri = \App\Services\WorkCalendar::isRestDay($c); // (v5.24) تعطیل هفتگی قابل تنظیم — در حکم جمعه
             $isHol = !$isFri && \App\Models\Holiday::whereDate('date', $c->toDateString())->exists();
             if (!$isFri && !$isHol) continue;
             $worked = ($recByDay[$d] ?? null)?->worked_minutes > 0;

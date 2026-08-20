@@ -24,18 +24,19 @@ class Media
         'medical'    => ['personnel.view'],                    // پرونده پزشکی (داده حساس سلامت)
         'military'   => ['personnel.view'],                    // کارت پایان خدمت
         'biometric'  => ['personnel.view', 'payroll.view'],    // امضا/اثرانگشت پرسنل (بیومتریک)
+        'personnel-photos' => ['personnel.view', 'payroll.view'], // (v5.24) عکس پرسنلی ۳×۴
         'dependents' => ['personnel.view', 'payroll.view'],    // گواهی تحصیلی/مدارک فرزندان
     ];
 
     /** پوشه‌های مجاز برای سرو از این مسیر (وایت‌لیست ضد Path Traversal) */
     public const ALLOWED_FOLDERS = [
-        'medical', 'military', 'biometric', 'dependents',
+        'medical', 'military', 'biometric', 'dependents', 'personnel-photos',
         'chat', 'receipts', 'pettycash', 'missions', 'correspondence',
         'warehouse', 'letterheads', 'signatures', 'branding',
     ];
 
     /** پوشه‌هایی که فایل‌شان در storage/app (خارج از دیسک عمومی) است */
-    public const LOCAL_DISK_FOLDERS = ['biometric'];
+    public const LOCAL_DISK_FOLDERS = ['biometric', 'personnel-photos'];
 
     /** پوشه‌هایی که .htaccess منع دسترسی مستقیم می‌گیرند (دفاع لایه دوم) */
     public const HTACCESS_DENY = [

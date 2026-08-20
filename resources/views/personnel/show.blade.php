@@ -28,6 +28,33 @@
   </div>
 
   <div>
+    {{-- ═══ (v5.24) عکس پرسنلی ۳×۴ — برای پروفایل و فرم نامنویسی بیمه ═══ --}}
+    <div class="card">
+      <div class="card-h">🖼 عکس پرسنلی ۳×۴</div>
+      <div class="card-b" style="text-align:center">
+        @if($person->photo_path)
+          <img src="{{ \App\Services\Media::url($person->photo_path) }}" alt="عکس پرسنلی {{ $person->full_name }}"
+               style="width:120px;height:160px;object-fit:cover;border:2px solid var(--border);border-radius:8px;background:#f8fafc">
+        @else
+          <div style="width:120px;height:160px;border:2px dashed var(--border);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);font-size:11.5px;background:#f8fafc">بدون عکس<br>(نسبت ۳×۴)</div>
+        @endif
+        <form method="POST" action="{{ route('personnel.photo', $person) }}" enctype="multipart/form-data" style="margin-top:10px;display:grid;gap:8px">
+          @csrf
+          <input type="file" name="photo" accept=".jpg,.jpeg,.png" required style="font-size:11.5px">
+          <div style="display:flex;gap:6px;justify-content:center">
+            <button class="btn btn-sm btn-gold">📤 بارگذاری عکس ۳×۴</button>
+            @if($person->photo_path)
+            <button form="delPhotoForm" class="btn btn-sm btn-danger">🗑 حذف</button>
+            @endif
+          </div>
+        </form>
+        @if($person->photo_path)
+        <form id="delPhotoForm" method="POST" action="{{ route('personnel.photo.delete', $person) }}" onsubmit="return confirm('عکس پرسنلی حذف شود؟')">@csrf @method('DELETE')</form>
+        @endif
+        <div style="font-size:10.5px;color:var(--muted);margin-top:6px;line-height:1.9">در فرم نامنویسی بیمه تامین اجتماعی و پرونده پرسنلی استفاده می‌شود — JPG/PNG تا ۴MB</div>
+      </div>
+    </div>
+
     <div class="card">
       <div class="card-h">✍ نمونه امضا و اثر انگشت (برای امضای دیجیتال اسناد)</div>
     <div class="card-b">

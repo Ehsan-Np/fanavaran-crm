@@ -196,6 +196,49 @@ class CoreRegressionTest extends TestCase
         $this->assertArrayHasKey('production_bonus', $r['breakdown']['welfare']);
     }
 
+    /** (v5.24) راستی‌آزمایی صریح: پاداش افزایش تولید معاف از مالیات است (تبصره ۳ م۳۶ ق.کار + دادنامه ۱۱۸۵) */
+    public function test_production_bonus_is_tax_exempt(): void
+    {
+        $brackets = [['up_to' => 400000000, 'rate' => 0], ['up_to' => null, 'rate' => 0.10]];
+        // فقط مزد + پاداش تولید — بدون بیمه برای ایزوله‌کردن اثر
+        $withBonus = \App\Services\TaxEngine::compute(['monthly_wage' => 500000000, 'production_bonus' => 80000000], 0, $brackets, true);
+        $noBonus   = \App\Services\TaxEngine::compute(['monthly_wage' => 500000000], 0, $brackets, true);
+        // مالیات با و بدون پاداش تولید باید «دقیقاً یکسان» باشد = پاداش تولید کاملاً معاف
+        $this->assertEquals($noBonus['tax'], $withBonus['tax'], 'پاداش افزایش تولید نباید مالیات را تغییر دهد');
+        $this->assertEquals(80000000, $withBonus['exempt_welfare']);
+        $this->assertEquals(500000000, $withBonus['taxable'], 'مشمول = فقط مزد');
+        // در فیش واقعی هم: production_bonus داخل tax_exempt_welfare می‌نشیند
+        $p = \App\Models\Personnel::where('status', 'active')->orderByRaw('CAST(code AS INTEGER) ASC')->first();
+        $slip = \App\Services\PayrollEngine::calculate($p, 1405, 5, ['production_bonus' => 12345000]);
+        $this->assertTrue((int) $slip->tax_exempt_welfare >= 12345000, 'پاداش تولید فیش باید در رفاهیات معاف باشد');
+        \App\Services\PayrollEngine::calculate($p, 1405, 5, ['production_bonus' => 0]); // بازگردانی
+    }
+
+    /** (v5.24) تقویم کاری: تعطیل هفتگی قابل تنظیم (تبصره ۱ م۶۲) */
+    public function test_work_calendar_rest_day(): void
+    {
+        // پیش‌فرض: جمعه
+        \App\Models\AppSetting::set('weekly_rest_day', '');
+        $ref = new \ReflectionProperty(\App\Services\WorkCalendar::class, 'cache');
+        $ref->setValue(null, null);
+        $this->assertEquals(\Carbon\Carbon::FRIDAY, \App\Services\WorkCalendar::restDay());
+        $this->assertEquals('جمعه', \App\Services\WorkCalendar::restDayName());
+        $this->assertFalse(\App\Services\WorkCalendar::isCustomized());
+        // تغییر به پنجشنبه (سناریوی قطعی برق)
+        \App\Services\WorkCalendar::setRestDay(\Carbon\Carbon::THURSDAY);
+        $this->assertEquals('پنجشنبه', \App\Services\WorkCalendar::restDayName());
+        $this->assertTrue(\App\Services\WorkCalendar::isCustomized());
+        $thu = \Carbon\Carbon::parse('2026-08-20'); // پنجشنبه
+        $fri = \Carbon\Carbon::parse('2026-08-21'); // جمعه
+        $this->assertTrue(\App\Services\WorkCalendar::isRestDay($thu), 'پنجشنبه باید تعطیل هفتگی باشد');
+        $this->assertFalse(\App\Services\WorkCalendar::isRestDay($fri), 'جمعه دیگر تعطیل هفتگی نیست');
+        // موظفی ماه هم باید تغییر کند (پنجشنبه‌ها حذف، جمعه‌ها اضافه می‌شوند)
+        $hoursThu = \App\Services\PayrollEngine::legalMonthlyHours(1405, 5);
+        \App\Services\WorkCalendar::setRestDay(\Carbon\Carbon::FRIDAY); // بازگردانی
+        $this->assertEquals(\Carbon\Carbon::FRIDAY, \App\Services\WorkCalendar::restDay());
+        $this->assertGreaterThan(0, $hoursThu);
+    }
+
     /** (v5.23) سایر سطوح مزدی: اعتبار زمانی + اثر ماهیت مالیاتی در فیش */
     public function test_personnel_allowances_in_payroll(): void
     {
