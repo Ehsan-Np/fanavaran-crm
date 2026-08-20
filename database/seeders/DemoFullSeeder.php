@@ -51,11 +51,28 @@ class DemoFullSeeder extends Seeder
         $this->ntswOrders();
         $this->v518Showcase();   // 🚀 دموی امکانات v5.13 تا v5.18 (شرح وظایف/بانک/نرخ بازه‌ای/انبارگردانی/PM/قالب نامه/GL)
         $this->v521Showcase();   // 🏭 دموی v5.21: تولید/QC/چک/دارایی/ارزیابی/HSE/سرنخ/پیش‌فاکتور
+        $this->v523Showcase();   // 💰 دموی v5.23: سایر سطوح مزدی با ماهیت مالیاتی متفاوت
 
         $this->command?->info('✓ DemoFullSeeder — دیتای کامل تست همه بخش‌ها ساخته شد.');
     }
 
     /* ═══════════ دموی v5.21: تولید + مالی پیشرفته + HR + قیف فروش ═══════════ */
+    /** (v5.23) دموی «سایر سطوح مزدی» — دو پرسنل با ردیف‌های اختصاصی و ماهیت مالیاتی متفاوت */
+    private function v523Showcase(): void
+    {
+        if (\App\Models\PersonnelAllowance::count() > 0) return;
+        $p1 = \App\Models\Personnel::where('status', 'active')->orderByRaw('CAST(code AS INTEGER) ASC')->first();
+        $p2 = \App\Models\Personnel::where('status', 'active')->orderByRaw('CAST(code AS INTEGER) ASC')->skip(1)->first();
+        if ($p1) {
+            \App\Models\PersonnelAllowance::create(['personnel_id' => $p1->id, 'title' => 'حق سرپرستی', 'amount' => 25000000, 'nature' => 'job', 'insurable' => true, 'active' => true, 'note' => 'سرپرست شیفت — مشمول مالیات م۸۳']);
+            \App\Models\PersonnelAllowance::create(['personnel_id' => $p1->id, 'title' => 'ایاب و ذهاب', 'amount' => 9000000, 'nature' => 'welfare', 'insurable' => false, 'active' => true, 'note' => 'رفاهی — معاف مالیات (آرای دیوان عدالت اداری)']);
+        }
+        if ($p2) {
+            \App\Models\PersonnelAllowance::create(['personnel_id' => $p2->id, 'title' => 'فوق‌العاده سختی کار', 'amount' => 18000000, 'nature' => 'job', 'insurable' => true, 'active' => true]);
+            \App\Models\PersonnelAllowance::create(['personnel_id' => $p2->id, 'title' => 'کمک‌هزینه مهدکودک', 'amount' => 6000000, 'nature' => 'welfare', 'insurable' => false, 'active' => true]);
+        }
+    }
+
     private function v521Showcase(): void
     {
         $p1 = Personnel::orderByRaw('CAST(code AS INTEGER) ASC')->first();

@@ -131,12 +131,60 @@ class PersonnelController extends Controller
 
     public function show(Personnel $person)
     {
-        $person->load(['dependents', 'department', 'jobTitle', 'shiftAssignments.pattern', 'payslips']);
+        $person->load(['dependents', 'department', 'jobTitle', 'shiftAssignments.pattern', 'payslips', 'allowances']);
         return view('personnel.show', [
             'person' => $person,
             'patterns' => ShiftPattern::where('active', 1)->get(),
             'dossier' => $this->buildDossier($person), // (v5.14) پرونده جامع ۳۶۰ درجه
         ]);
+    }
+
+    /* ═══════════ (v5.23) سایر سطوح مزدی — مزایای اختصاصی حقوق هر پرسنل ═══════════ */
+
+    public function storeAllowance(Request $r, Personnel $person)
+    {
+        $data = $r->validate([
+            'title' => 'required|string|max:150',
+            'amount' => 'required|numeric|min:0',
+            'nature' => 'required|in:welfare,job',
+            'insurable' => 'nullable|boolean',
+            'from_jdate' => 'nullable|string|max:10',
+            'to_jdate' => 'nullable|string|max:10',
+            'note' => 'nullable|string|max:300',
+        ], [], ['title' => 'عنوان مزایا', 'amount' => 'مبلغ', 'nature' => 'ماهیت مالیاتی']);
+
+        $al = $person->allowances()->create($data + [
+            'insurable' => $r->boolean('insurable'),
+            'active' => true,
+            'created_by' => auth()->id(),
+        ]);
+        \App\Services\AuditLogger::created($al);
+        return back()->with('ok', "ردیف مزدی «{$al->title}» (" . number_format((float) $al->amount) . ' ریال — '
+            . ($al->nature === 'welfare' ? 'رفاهی، معاف از مالیات طبق آرای دیوان عدالت اداری' : 'مربوط به شغل، مشمول مالیات م۸۳')
+            . ') ثبت شد — از محاسبه بعدی حقوق اعمال می‌شود.');
+    }
+
+    public function updateAllowance(Request $r, \App\Models\PersonnelAllowance $allowance)
+    {
+        $data = $r->validate([
+            'title' => 'required|string|max:150',
+            'amount' => 'required|numeric|min:0',
+            'nature' => 'required|in:welfare,job',
+            'from_jdate' => 'nullable|string|max:10',
+            'to_jdate' => 'nullable|string|max:10',
+            'note' => 'nullable|string|max:300',
+        ]);
+        $original = $allowance->getOriginal();
+        $allowance->update($data + ['insurable' => $r->boolean('insurable'), 'active' => $r->boolean('active', true)]);
+        \App\Services\AuditLogger::updated($allowance, $original);
+        return back()->with('ok', "ردیف مزدی «{$allowance->title}» ویرایش شد.");
+    }
+
+    public function destroyAllowance(\App\Models\PersonnelAllowance $allowance)
+    {
+        \App\Services\AuditLogger::deleted($allowance);
+        $allowance->delete();
+        return back()->with('ok', 'ردیف مزدی حذف شد — فیش‌های قبلاً صادرشده دست‌نخورده می‌مانند (اسنپ‌شات دارند).');
     }
 
     /**

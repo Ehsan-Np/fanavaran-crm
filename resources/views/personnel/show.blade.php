@@ -238,6 +238,116 @@
   </div>
 </div>
 
+{{-- ═══ (v5.23) سایر سطوح مزدی — مزایای اضافه حقوق و دستمزد اختصاصی این پرسنل ═══ --}}
+@php $canPayroll = auth()->user()->hasPermission('payroll.manage'); @endphp
+<div class="card">
+  <div class="card-h">💰 سایر سطوح مزدی — مزایای اختصاصی حقوق {{ $person->full_name }}
+    <span class="badge b-gold">{{ $person->allowances->where('active', true)->count() }} ردیف فعال — جمع ماهانه: {{ number_format($person->allowances->where('active', true)->sum('amount')) }} ریال</span>
+  </div>
+  <div class="card-b">
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:9px 12px;font-size:11.5px;line-height:2.1;margin-bottom:12px">
+      ⚖ <strong>ماهیت مالیاتی هر ردیف را درست انتخاب کنید:</strong>
+      «<strong style="color:#166534">رفاهی/انگیزشی</strong>» (ایاب‌وذهاب، مهدکودک، تلفن، یارانه غذا، پاداش افزایش تولید و…) طبق آرای هیات عمومی دیوان عدالت اداری
+      (از جمله دادنامه‌های ۱۰۶۵۴۱۱ مورخ ۱۴۰۳/۵/۹ و ۸۷۶۵۴۶ مورخ ۱۴۰۵/۴/۹) و بخشنامه ۲۰۰/۱۴۰۳/۳۹ <strong>معاف از مالیات حقوق</strong> است؛
+      «<strong style="color:#1e3a5f">مربوط به شغل</strong>» (حق سرپرستی، سختی کار، فوق‌العاده مسئولیت و…) طبق ماده ۸۳ ق.م.م <strong>مشمول مالیات</strong> است.
+      بیمه مستقل از مالیات است: مزایای «نقدی مستمر» طبق ماده ۳۰ ق.تامین اجتماعی مشمول کسر حق بیمه‌اند.
+    </div>
+
+    @if($canPayroll)
+    <form method="POST" action="{{ route('personnel.allowances.store', $person) }}" style="border:1.5px dashed var(--border);border-radius:10px;padding:12px;margin-bottom:14px">
+      @csrf
+      <div style="display:grid;grid-template-columns:2fr 1.2fr 1.6fr 1fr 1fr;gap:10px">
+        <div><label>عنوان مزایا *</label>
+          <input name="title" list="allowPresets" placeholder="حق سرپرستی / ایاب و ذهاب / ..." required>
+          <datalist id="allowPresets">
+            @foreach(\App\Models\PersonnelAllowance::PRESETS as $pr)<option value="{{ $pr[0] }}">@endforeach
+          </datalist>
+        </div>
+        <div><label>مبلغ ماهانه (ریال) *</label><input name="amount" type="number" min="0" required></div>
+        <div><label>ماهیت مالیاتی *</label>
+          <select name="nature">
+            @foreach(\App\Models\PersonnelAllowance::NATURES as $nk => $nv)<option value="{{ $nk }}">{{ $nv }}</option>@endforeach
+          </select>
+        </div>
+        <div><label>از ماه (اختیاری)</label><input name="from_jdate" placeholder="1405/06/01" style="direction:ltr;text-align:center"></div>
+        <div><label>تا ماه (اختیاری)</label><input name="to_jdate" placeholder="خالی = دائمی" style="direction:ltr;text-align:center"></div>
+      </div>
+      <div style="display:flex;gap:14px;align-items:center;margin-top:10px;flex-wrap:wrap">
+        <label style="display:flex;gap:8px;align-items:center;font-weight:400;font-size:12.5px;margin:0;cursor:pointer">
+          <input type="checkbox" name="insurable" value="1" checked style="width:18px;height:18px"> مشمول کسر حق بیمه (نقدی مستمر — م۳۰ ق.ت.ا)
+        </label>
+        <input name="note" placeholder="مبنای پرداخت / توضیح (اختیاری)" style="flex:1;min-width:200px">
+        <button class="btn btn-gold">➕ افزودن ردیف مزدی</button>
+      </div>
+    </form>
+    @endif
+
+    @if($person->allowances->count())
+    <div style="overflow-x:auto">
+    <table>
+      <tr><th>عنوان</th><th>مبلغ ماهانه (ریال)</th><th>ماهیت مالیاتی</th><th>بیمه</th><th>بازه اعتبار</th><th>وضعیت</th><th>توضیح</th>@if($canPayroll)<th></th>@endif</tr>
+      @foreach($person->allowances as $al)
+      <tr style="{{ $al->active ? '' : 'opacity:.55' }}">
+        <td><strong>{{ $al->title }}</strong></td>
+        <td class="money"><strong>{{ number_format((float)$al->amount) }}</strong></td>
+        <td><span class="badge {{ $al->nature === 'welfare' ? 'b-green' : 'b-blue' }}" style="font-size:10.5px">{{ $al->nature === 'welfare' ? '🟢 رفاهی — معاف مالیات' : '🔵 شغلی — مشمول مالیات' }}</span></td>
+        <td>{{ $al->insurable ? '✓ مشمول بیمه' : '— معاف بیمه' }}</td>
+        <td style="font-size:11.5px;direction:ltr;text-align:center">{{ $al->from_jdate ?: '∞' }} ← {{ $al->to_jdate ?: '∞' }}</td>
+        <td><span class="badge {{ $al->active ? 'b-green' : 'b-gray' }}" style="font-size:10px">{{ $al->active ? 'فعال' : 'معلق' }}</span></td>
+        <td style="font-size:11.5px;color:var(--muted)">{{ $al->note ?: '—' }}</td>
+        @if($canPayroll)
+        <td style="white-space:nowrap">
+          <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('editAl{{ $al->id }}').style.display='flex'">✏</button>
+          <form method="POST" action="{{ route('personnel.allowances.destroy', $al) }}" style="display:inline" onsubmit="return confirm('حذف ردیف «{{ $al->title }}»؟ (فیش‌های قبلی دست‌نخورده می‌مانند)')">
+            @csrf @method('DELETE')<button class="btn btn-sm btn-danger">🗑</button>
+          </form>
+          {{-- مودال ویرایش --}}
+          <div id="editAl{{ $al->id }}" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:999;align-items:center;justify-content:center" onclick="if(event.target===this)this.style.display='none'">
+            <div class="card" style="width:480px;max-width:94vw;margin:0;text-align:right" onclick="event.stopPropagation()">
+              <div class="card-h">✏ ویرایش ردیف مزدی — {{ $al->title }}</div>
+              <div class="card-b">
+                <form method="POST" action="{{ route('personnel.allowances.update', $al) }}">
+                  @csrf @method('PUT')
+                  <div style="display:grid;gap:10px">
+                    <div><label>عنوان *</label><input name="title" value="{{ $al->title }}" required></div>
+                    <div><label>مبلغ ماهانه (ریال) *</label><input name="amount" type="number" min="0" value="{{ (int)$al->amount }}" required></div>
+                    <div><label>ماهیت مالیاتی *</label>
+                      <select name="nature">
+                        @foreach(\App\Models\PersonnelAllowance::NATURES as $nk => $nv)<option value="{{ $nk }}" @selected($al->nature==$nk)>{{ $nv }}</option>@endforeach
+                      </select>
+                    </div>
+                    <div style="display:flex;gap:8px">
+                      <div style="flex:1"><label>از ماه</label><input name="from_jdate" value="{{ $al->from_jdate }}" style="direction:ltr;text-align:center"></div>
+                      <div style="flex:1"><label>تا ماه</label><input name="to_jdate" value="{{ $al->to_jdate }}" style="direction:ltr;text-align:center"></div>
+                    </div>
+                    <label style="display:flex;gap:8px;align-items:center;font-weight:400;font-size:12.5px;margin:0;cursor:pointer">
+                      <input type="checkbox" name="insurable" value="1" @checked($al->insurable) style="width:18px;height:18px"> مشمول کسر حق بیمه
+                    </label>
+                    <label style="display:flex;gap:8px;align-items:center;font-weight:400;font-size:12.5px;margin:0;cursor:pointer">
+                      <input type="checkbox" name="active" value="1" @checked($al->active) style="width:18px;height:18px"> فعال (برداشتن تیک = تعلیق بدون حذف سابقه)
+                    </label>
+                    <div><label>توضیح</label><input name="note" value="{{ $al->note }}"></div>
+                    <div style="display:flex;gap:8px">
+                      <button class="btn btn-gold" style="flex:1">💾 ذخیره</button>
+                      <button type="button" class="btn btn-outline" onclick="document.getElementById('editAl{{ $al->id }}').style.display='none'">انصراف</button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </td>
+        @endif
+      </tr>
+      @endforeach
+    </table>
+    </div>
+    @else
+    <div style="color:var(--muted);font-size:12.5px;text-align:center;padding:12px">ردیف مزدی اختصاصی ثبت نشده — دستمزد این پرسنل فقط بر اساس مزد روزانه + مزایای عمومی سال محاسبه می‌شود.</div>
+    @endif
+  </div>
+</div>
+
 <div class="card">
   <div class="card-h">فیش‌های حقوقی</div>
   <div class="card-b" style="padding:0">

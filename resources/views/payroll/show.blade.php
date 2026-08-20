@@ -80,7 +80,21 @@
           <tr><td>حق جذب</td><td>—</td><td class="money">{{ number_format($slip->attraction_allowance) }}</td></tr>
           <tr><td>کمک‌هزینه غذا {!! \App\Services\LegalGuide::icon('wage.food') !!}</td><td>پرداختی کارخانه</td><td class="money">{{ number_format($slip->food_allowance ?? 0) }}</td></tr>
           <tr><td>کمک‌هزینه استعلاجی (تکمیلی) {!! \App\Services\LegalGuide::icon('wage.sick') !!}</td><td>{{ (float)($slip->sick_paid_days ?? 0) > 0 ? $slip->sick_paid_days . ' روز' : '—' }}</td><td class="money">{{ number_format($slip->sick_pay_amount ?? 0) }}</td></tr>
+          {{-- (v5.23) سایر سطوح مزدی — ریز ردیف‌های اختصاصی این پرسنل با ماهیت مالیاتی --}}
+          @php $extraRows = $slip->extra_allowances_json ? json_decode($slip->extra_allowances_json, true) : []; @endphp
+          @foreach($extraRows ?: [] as $er)
+          <tr style="background:#fdfaf1">
+            <td>💰 {{ $er['title'] }} <span class="badge {{ ($er['nature'] ?? '') === 'welfare' ? 'b-green' : 'b-blue' }}" style="font-size:9.5px">{{ ($er['nature'] ?? '') === 'welfare' ? 'رفاهی — معاف مالیات' : 'شغلی — مشمول' }}</span></td>
+            <td>سطح مزدی اختصاصی</td>
+            <td class="money">{{ number_format($er['amount'] ?? 0) }}</td>
+          </tr>
+          @endforeach
           <tr style="background:#e6f4ea"><td><strong>جمع حقوق و مزایا</strong></td><td>—</td><td class="money"><strong>{{ number_format($slip->total_earnings) }}</strong></td></tr>
+          @if((int)($slip->tax_exempt_welfare ?? 0) > 0)
+          <tr><td colspan="3" style="font-size:10.5px;color:#166534;background:#f0fdf4">
+            ⚖ مزایای رفاهی معاف از مالیات این فیش: <strong>{{ number_format($slip->tax_exempt_welfare) }} ریال</strong> — درآمد مشمول مالیات: <strong>{{ number_format($slip->taxable_income ?? 0) }} ریال</strong> (آرای هیات عمومی دیوان عدالت اداری + بخشنامه ۲۰۰/۱۴۰۳/۳۹)
+          </td></tr>
+          @endif
         </table>
       </div>
       <div>

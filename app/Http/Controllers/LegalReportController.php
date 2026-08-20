@@ -111,13 +111,14 @@ class LegalReportController extends Controller
         $sheet = $ss->getActiveSheet();
         $sheet->setRightToLeft(true);
         $sheet->setTitle("مالیات $year-$month");
-        $headers = ['ردیف', 'کد ملی', 'نام و نام خانوادگی', 'شغل', 'کارکرد (روز)', 'کل حقوق و مزایا', 'حق اولاد (معاف)', 'بیمه سهم کارگر (معاف)', 'درآمد مشمول مالیات', 'مالیات متعلق'];
+        // (v5.23) ستون «مزایای رفاهی معاف» طبق آرای هیات عمومی دیوان عدالت اداری
+        $headers = ['ردیف', 'کد ملی', 'نام و نام خانوادگی', 'شغل', 'کارکرد (روز)', 'کل حقوق و مزایا', 'مزایای رفاهی معاف (آرای دیوان)', 'بیمه سهم کارگر (معاف)', 'درآمد مشمول مالیات', 'مالیات متعلق'];
         $sheet->fromArray($headers, null, 'A1');
         $rowNum = 2;
         foreach ($tax['rows'] as $i => $row) {
             $sheet->fromArray([
                 $i + 1, $row['national_code'], $row['name'], $row['job'], $row['work_days'],
-                $row['total_earnings'], $row['child_allowance_exempt'], $row['insurance_exempt'],
+                $row['total_earnings'], $row['welfare_exempt'], $row['insurance_exempt'],
                 $row['taxable'], $row['tax'],
             ], null, 'A' . $rowNum);
             $sheet->getCell('B' . $rowNum)->setValueExplicit($row['national_code'], \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);

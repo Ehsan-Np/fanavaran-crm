@@ -354,10 +354,28 @@ class PayrollEngine
         // غیبت در محاسبه workDays لحاظ شد؛ این فیلد صرفاً نمایشی/دستی
         $absenceDeduction = (float)($manual['absence_deduction'] ?? 0);
 
+        /* ═══ (v5.23) سایر سطوح مزدی — مزایای اختصاصی ماهانه این پرسنل ═══
+         * هر ردیف عنوان/مبلغ/ماهیت مالیاتی (welfare|job) و پرچم بیمه مستقل دارد؛
+         * فقط ردیف‌های فعال و معتبر در همین ماه شمسی لحاظ می‌شوند. */
+        $monthAllowances = \App\Models\PersonnelAllowance::forMonth($p->id, $jYear, $jMonth);
+        $extraWelfare = 0.0;   // رفاهی/انگیزشی (معاف مالیات طبق آرای دیوان)
+        $extraJob = 0.0;       // مربوط به شغل (مشمول مالیات م۸۳)
+        $extraInsurable = 0.0; // جمع مشمول بیمه از سطوح مزدی (م۳۰ ق.ت.ا)
+        $extraSnapshot = [];
+        foreach ($monthAllowances as $al) {
+            $amt = (float) $al->amount;
+            if ($al->nature === 'welfare') $extraWelfare += $amt; else $extraJob += $amt;
+            if ($al->insurable) $extraInsurable += $amt;
+            $extraSnapshot[] = ['title' => $al->title, 'amount' => (int) $amt,
+                'nature' => $al->nature, 'insurable' => (bool) $al->insurable];
+        }
+        $extraAllowances = $extraWelfare + $extraJob;
+
         // ---------- جمع مشمول بیمه ----------
         // مشمول: مزد + نوبت‌کاری + اضافه‌کار + شب‌کاری + جمعه/تعطیل‌کاری + مسکن + بن + جذب
+        // + ردیف‌های بیمه‌پذیر سطوح مزدی (v5.23)
         $insurable = $monthlyWage + $shiftAmount + $otAmount + $nightAmount + $fridayAmount
-                   + $holidayAmount + $housing + $grocery + $attraction;
+                   + $holidayAmount + $housing + $grocery + $attraction + $extraInsurable;
         /* (v5.12) کمک‌هزینه غذای «نقدی مستمر»: طبق ماده ۳۰ ق.ت.ا و بخشنامه‌های درآمد،
          * مزایای نقدی مستمر مشمول کسر حق بیمه است؛ سوییچ در تنظیمات حقوق —
          * اگر غذا به‌صورت غیرنقدی (ژتون/سلف) است، خاموش بماند (معاف). */
@@ -381,12 +399,40 @@ class PayrollEngine
         $totalEarnings = $monthlyWage + $marriageAllowance + $childAllowance + $housing + $grocery
             + $otAmount + $fridayAmount + $nightAmount + $holidayAmount + $shiftAmount
             + $unusedLeaveAmount + $productionBonus + $reward + $attraction + $foodAllowance
-            + $sickPayAmount; // کمک‌هزینه استعلاجی تکمیلی کارفرما (سیاست کارگاه — برچسب شفاف در فیش)
+            + $sickPayAmount  // کمک‌هزینه استعلاجی تکمیلی کارفرما (سیاست کارگاه — برچسب شفاف در فیش)
+            + $extraAllowances; // (v5.23) سایر سطوح مزدی اختصاصی پرسنل
 
-        // ---------- مالیات ----------
-        // مشمول مالیات: کل درآمد منهای معافیت‌ها (حق اولاد تا سقف، عیدی تا سقف و...)
-        $taxable = $totalEarnings - $childAllowance - $insurance;
-        $tax = self::calcTax($taxable, $settings->tax_brackets ?? []);
+        /* ═══ (v5.23) مالیات — موتور متمرکز TaxEngine منطبق با آرای دیوان عدالت اداری ═══
+         * مزایای رفاهی/انگیزشی «به تبع شاغل» (مسکن، بن، اولاد، تاهل، یارانه غذا،
+         * پاداش افزایش تولید، کمک‌هزینه استعلاجی و ردیف‌های welfare سطوح مزدی)
+         * از درآمد مشمول مالیات خارج می‌شوند — دادنامه‌های ۶۰۱/۷۳/۱۹۵۶-۷/۱۱۸۵/
+         * ۱۰۶۵۴۱۱/۷۰۸۱۸۹/۸۷۶۵۴۶ هیات عمومی دیوان + بخشنامه ۲۰۰/۱۴۰۳/۳۹.
+         * حق بیمه سهم کارگر نیز از مشمول کسر می‌شود (م۱۳۷ ق.م.م + رای ۱۴۱۵).
+         * «پاداش موردی» (reward) مشمول می‌ماند (قوانین بودجه اخیر + دادنامه ۷۰۸۱۸۹). */
+        $taxResult = TaxEngine::compute([
+            // مشمول مالیات (مزد و مزایای مربوط به شغل — م۸۳ ق.م.م)
+            'monthly_wage'       => $monthlyWage,
+            'overtime'           => $otAmount,
+            'friday'             => $fridayAmount,
+            'night'              => $nightAmount,
+            'holiday'            => $holidayAmount,
+            'shift'              => $shiftAmount,
+            'unused_leave'       => $unusedLeaveAmount,
+            'reward'             => $reward,
+            'attraction'         => $attraction,
+            'job_allowances'     => $extraJob,
+            // رفاهی/انگیزشی به تبع شاغل (معاف در حالت قانونی)
+            'housing'            => $housing,
+            'grocery'            => $grocery,
+            'child_allowance'    => $childAllowance,
+            'marriage_allowance' => $marriageAllowance,
+            'food_allowance'     => $foodAllowance,
+            'production_bonus'   => $productionBonus,
+            'sick_pay'           => $sickPayAmount,
+            'welfare_allowances' => $extraWelfare,
+        ], $insurance, $settings->tax_brackets ?? [], (bool) ($settings->welfare_tax_exempt ?? true));
+        $taxable = $taxResult['taxable'];
+        $tax = $taxResult['tax'];
 
         // توجه: وام/مساعده اینجا فقط پایه اولیه است؛ مرجع نهایی «دفتر بدهی» است
         // که بلافاصله پس از ذخیره توسط PayslipLedgerSync اعمال می‌شود.
@@ -426,6 +472,11 @@ class PayrollEngine
                 'production_bonus' => $productionBonus, 'reward' => $reward,
                 'attraction_allowance' => $attraction,
                 'food_allowance' => $foodAllowance,
+                // (v5.23) سایر سطوح مزدی + تفکیک شفاف مالیاتی
+                'extra_allowances' => $extraAllowances,
+                'extra_allowances_json' => $extraSnapshot ? json_encode($extraSnapshot, JSON_UNESCAPED_UNICODE) : null,
+                'taxable_income' => $taxable,
+                'tax_exempt_welfare' => $taxResult['exempt_welfare'],
                 'insurance_deduction' => $insurance,
                 'tax_deduction' => $tax,
                 'absence_deduction' => $absenceDeduction,
@@ -464,8 +515,15 @@ class PayrollEngine
         };
     }
 
-    /** مالیات پلکانی ماهانه بر اساس براکت‌های تنظیمات سال */
+    /** مالیات پلکانی ماهانه بر اساس براکت‌های تنظیمات سال
+     *  (v5.23) منبع واحد: TaxEngine::bracketTax — این متد برای سازگاری حفظ شده است. */
     public static function calcTax(float $taxable, array $brackets): float
+    {
+        return TaxEngine::bracketTax($taxable, $brackets);
+    }
+
+    /** نسخه قدیمی محاسبه پلکانی (مرجع تاریخی — استفاده نشود) */
+    private static function legacyCalcTax(float $taxable, array $brackets): float
     {
         if (empty($brackets) || $taxable <= 0) return 0;
         $tax = 0; $prev = 0;

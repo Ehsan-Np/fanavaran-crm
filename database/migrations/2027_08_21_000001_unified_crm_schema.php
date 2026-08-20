@@ -38,7 +38,7 @@ return new class extends Migration
     ];
 
     /** نام فایل‌های unified نسخه‌های قبلی — اگر ثبت شده باشند یعنی همه بخش‌های آن نسخه اجرا شده‌اند */
-    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema', '2027_08_11_000001_unified_crm_schema', '2027_08_12_000001_unified_crm_schema', '2027_08_13_000001_unified_crm_schema', '2027_08_14_000001_unified_crm_schema', '2027_08_15_000001_unified_crm_schema', '2027_08_16_000001_unified_crm_schema', '2027_08_17_000001_unified_crm_schema', '2027_08_18_000001_unified_crm_schema', '2027_08_19_000001_unified_crm_schema'];
+    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema', '2027_08_11_000001_unified_crm_schema', '2027_08_12_000001_unified_crm_schema', '2027_08_13_000001_unified_crm_schema', '2027_08_14_000001_unified_crm_schema', '2027_08_15_000001_unified_crm_schema', '2027_08_16_000001_unified_crm_schema', '2027_08_17_000001_unified_crm_schema', '2027_08_18_000001_unified_crm_schema', '2027_08_19_000001_unified_crm_schema', '2027_08_20_000001_unified_crm_schema'];
 
     /** آیا این بخش قبلاً (به هر شکلی) اجرا شده است؟ */
     private function legacyRan(string $section): bool
@@ -75,7 +75,57 @@ return new class extends Migration
         $this->upV518JobDescriptions();// 📋 v5.18: شرح وظایف پرسنل با نسخه‌بندی و ابلاغ (گاردشده)
         $this->upV521Enterprise();     // 🏭 v5.21: تولید/QC/بهای تمام‌شده + چک + تطبیق بانکی + استهلاک + بودجه + ارزیابی + HSE + آموزش + قیف فروش + گزارش‌ساز + 2FA (گاردشده)
         $this->upV522Enhancements();   // 🛠 v5.22: نامه بانکی انتخابی + بارکد فرم‌ها + تاریخچه رویت درخواست‌ها + مرخصی↔حضورغیاب + آنالیز کامل QC + قطعات مشترک دستگاه‌ها + توکن صورتحساب طرف حساب (گاردشده)
+        $this->upV523WageLevelsAndTax();// 💰 v5.23: سایر سطوح مزدی هر پرسنل + معافیت مالیاتی مزایای رفاهی طبق آرای دیوان عدالت اداری (گاردشده)
         $this->upPerformanceIndexes(); // ⚡ ایندکس‌های کارایی v5.7 (همیشه — idempotent)
+    }
+
+    /* ═══════════ v523 — سایر سطوح مزدی اختصاصی هر پرسنل + موتور مالیات منطبق با آرای دیوان عدالت اداری ═══════════ */
+    private function upV523WageLevelsAndTax(): void
+    {
+        /* ① «سایر سطوح مزدی» — مزایای اختصاصی حقوق هر پرسنل (ماده ۳۶ ق.کار):
+         *    هر پرسنل می‌تواند بی‌نهایت ردیف مزایای ماهانه با شرایط متفاوت داشته باشد.
+         *    برای هر ردیف، ماهیت مالیاتی/بیمه‌ای جداگانه مشخص می‌شود:
+         *    - nature=welfare  → مزایای رفاهی/انگیزشی «به تبع شاغل» — معاف از مالیات حقوق
+         *      (آرای هیات عمومی دیوان عدالت اداری: ۶۰۱ مورخ ۸۹/۱۲/۹، اصلاحی ۷۳ مورخ ۹۸/۱/۲۷،
+         *       ۱۹۵۶-۱۹۵۷ مورخ ۹۹/۱۲/۱۹، ۱۱۸۵ مورخ ۱۴۰۱/۶/۲۹، ۱۰۶۵۴۱۱ مورخ ۱۴۰۳/۵/۹،
+         *       ۷۰۸۱۸۹ مورخ ۱۴۰۴/۳/۲۰ و ۸۷۶۵۴۶ مورخ ۱۴۰۵/۴/۹ + بخشنامه ۲۰۰/۱۴۰۳/۳۹)
+         *    - nature=job      → مزایای «مربوط به شغل» ماده ۸۳ ق.م.م — مشمول مالیات
+         */
+        if (!Schema::hasTable('personnel_allowances')) Schema::create('personnel_allowances', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('personnel_id')->constrained('personnel')->cascadeOnDelete();
+            $t->string('title', 150);                          // عنوان: حق سرپرستی، فوق‌العاده سختی کار، ایاب و ذهاب...
+            $t->decimal('amount', 15, 0)->default(0);          // مبلغ ماهانه (ریال)
+            $t->string('nature', 12)->default('welfare');      // welfare رفاهی/انگیزشی (معاف مالیات) | job مربوط به شغل (مشمول)
+            $t->boolean('insurable')->default(true);           // مشمول کسر حق بیمه؟ (م۳۰ ق.ت.ا — نقدی مستمر)
+            $t->boolean('active')->default(true);              // فعال؟ (تعلیق بدون حذف سابقه)
+            $t->string('from_jdate', 10)->nullable();          // شروع اعتبار (خالی = همیشه)
+            $t->string('to_jdate', 10)->nullable();            // پایان اعتبار (خالی = تا اطلاع ثانوی)
+            $t->string('note', 300)->nullable();               // مبنای پرداخت/توضیح
+            $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+            $t->timestamps();
+            $t->index(['personnel_id', 'active'], 'idx_pallow_person_active');
+        });
+
+        /* ② ستون‌های جدید فیش: جمع سطوح مزدی + تفکیک شفاف مشمول/معاف مالیات
+         *    (برای فهرست مالیات ماده ۸۶ و شفافیت رقم‌به‌رقم فیش) */
+        Schema::table('payslips', function (Blueprint $t) {
+            if (!Schema::hasColumn('payslips', 'extra_allowances'))      $t->decimal('extra_allowances', 15, 0)->default(0);      // جمع «سایر سطوح مزدی» ماه
+            if (!Schema::hasColumn('payslips', 'extra_allowances_json')) $t->text('extra_allowances_json')->nullable();           // ریز ردیف‌ها (اسنپ‌شات JSON)
+            if (!Schema::hasColumn('payslips', 'taxable_income'))        $t->decimal('taxable_income', 15, 0)->default(0);        // درآمد مشمول مالیات (پس از کسر رفاهیات معاف)
+            if (!Schema::hasColumn('payslips', 'tax_exempt_welfare'))    $t->decimal('tax_exempt_welfare', 15, 0)->default(0);    // جمع مزایای رفاهی معاف (مستند آرای دیوان)
+        });
+
+        /* ③ کلید سیاست مالیاتی در تنظیمات سال حقوق:
+         *    welfare_tax_exempt = معافیت مزایای رفاهی طبق آرای دیوان (پیش‌فرض روشن — قانونی) */
+        Schema::table('payroll_settings', function (Blueprint $t) {
+            if (!Schema::hasColumn('payroll_settings', 'welfare_tax_exempt')) $t->boolean('welfare_tax_exempt')->default(true);
+        });
+    }
+
+    private function downV523WageLevelsAndTax(): void
+    {
+        Schema::dropIfExists('personnel_allowances');
     }
 
     /* ═══════════ v522 — بهبودهای عملیاتی: نامه بانکی انتخابی، بارکد فرم‌ها، تاریخچه رویت، مرخصی↔حضورغیاب، آنالیز QC، قطعات مشترک ═══════════ */

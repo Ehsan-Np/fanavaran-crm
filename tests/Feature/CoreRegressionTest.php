@@ -156,4 +156,71 @@ class CoreRegressionTest extends TestCase
         $this->withHeader('Authorization', 'Bearer ' . $token)->getJson('/api/v1/me')->assertStatus(200);
         $this->withHeader('Authorization', 'Bearer ' . $token)->getJson('/api/v1/my/payslips')->assertStatus(200);
     }
+
+    /** (v5.23) موتور مالیات: معافیت مزایای رفاهی طبق آرای هیات عمومی دیوان عدالت اداری */
+    public function test_tax_engine_welfare_exemption(): void
+    {
+        $brackets = [
+            ['up_to' => 400000000, 'rate' => 0],
+            ['up_to' => 800000000, 'rate' => 0.10],
+            ['up_to' => null, 'rate' => 0.15],
+        ];
+        $earnings = [
+            'monthly_wage' => 500000000,      // مشمول
+            'overtime' => 50000000,           // مشمول
+            'reward' => 20000000,             // پاداش موردی — مشمول (بودجه اخیر + دادنامه ۷۰۸۱۸۹)
+            'housing' => 30000000,            // رفاهی — معاف
+            'grocery' => 22000000,            // رفاهی — معاف
+            'child_allowance' => 16625550,    // رفاهی — معاف
+            'marriage_allowance' => 5000000,  // رفاهی — معاف
+            'production_bonus' => 10000000,   // پاداش افزایش تولید — رفاهی/انگیزه‌ای (دادنامه ۱۱۸۵) — معاف
+        ];
+        $insurance = 40000000;
+
+        // ① حالت قانونی (پیش‌فرض): رفاهیات + بیمه از مشمول خارج می‌شوند
+        $r = \App\Services\TaxEngine::compute($earnings, $insurance, $brackets, true);
+        // مشمول = (500+50+20)م − 40م بیمه = 530م | رفاهیات معاف = 83.62555م
+        $this->assertEquals(530000000, $r['taxable'], 'مشمول = مزد+اضافه‌کار+پاداش − بیمه');
+        $this->assertEquals(83625550, $r['exempt_welfare'], 'جمع رفاهیات معاف');
+        // مالیات: پله صفر تا 400م + 130م × ۱۰٪ = 13م
+        $this->assertEquals(13000000, $r['tax'], 'مالیات پلکانی روی مشمول');
+
+        // ② حالت محافظه‌کارانه (کلید خاموش): فقط حق اولاد و بیمه معاف
+        $r2 = \App\Services\TaxEngine::compute($earnings, $insurance, $brackets, false);
+        $total = array_sum($earnings);
+        $this->assertEquals($total - 16625550 - $insurance, $r2['taxable']);
+        $this->assertTrue($r2['tax'] > $r['tax'], 'حالت محافظه‌کارانه مالیات بیشتری کسر می‌کند');
+
+        // ③ تفکیک در breakdown: پاداش موردی مشمول، پاداش تولید معاف
+        $this->assertArrayHasKey('reward', $r['breakdown']['taxable']);
+        $this->assertArrayHasKey('production_bonus', $r['breakdown']['welfare']);
+    }
+
+    /** (v5.23) سایر سطوح مزدی: اعتبار زمانی + اثر ماهیت مالیاتی در فیش */
+    public function test_personnel_allowances_in_payroll(): void
+    {
+        $p = \App\Models\Personnel::where('status', 'active')->orderByRaw('CAST(code AS INTEGER) ASC')->first();
+        $this->assertNotNull($p);
+        \App\Models\PersonnelAllowance::where('personnel_id', $p->id)->delete();
+
+        // دو ردیف: یکی رفاهی معاف، یکی شغلی مشمول + یک ردیف منقضی‌شده که نباید بیاید
+        \App\Models\PersonnelAllowance::create(['personnel_id' => $p->id, 'title' => 'ایاب و ذهاب تست', 'amount' => 8000000, 'nature' => 'welfare', 'insurable' => false, 'active' => true]);
+        \App\Models\PersonnelAllowance::create(['personnel_id' => $p->id, 'title' => 'حق سرپرستی تست', 'amount' => 12000000, 'nature' => 'job', 'insurable' => true, 'active' => true]);
+        \App\Models\PersonnelAllowance::create(['personnel_id' => $p->id, 'title' => 'منقضی تست', 'amount' => 99000000, 'nature' => 'job', 'insurable' => true, 'active' => true, 'to_jdate' => '1400/01/01']);
+
+        $valid = \App\Models\PersonnelAllowance::forMonth($p->id, 1405, 5);
+        $this->assertCount(2, $valid, 'ردیف منقضی نباید در ماه جاری بیاید');
+        $this->assertEquals(20000000, $valid->sum('amount'));
+
+        // محاسبه فیش: باید هر دو ردیف در درآمد و تفکیک مالیاتی منعکس شوند
+        $slip = \App\Services\PayrollEngine::calculate($p, 1405, 5);
+        $this->assertEquals(20000000, (int) $slip->extra_allowances, 'جمع سطوح مزدی در فیش');
+        $rows = json_decode($slip->extra_allowances_json, true);
+        $this->assertCount(2, $rows);
+        $this->assertTrue((int) $slip->tax_exempt_welfare >= 8000000, 'ایاب‌وذهاب رفاهی باید داخل رفاهیات معاف باشد');
+        $this->assertEquals((int) $slip->total_earnings - (int) $slip->total_deductions, (int) $slip->net_pay);
+
+        \App\Models\PersonnelAllowance::where('personnel_id', $p->id)->delete();
+        \App\Services\PayrollEngine::calculate($p, 1405, 5); // بازگردانی فیش بدون ردیف تست
+    }
 }

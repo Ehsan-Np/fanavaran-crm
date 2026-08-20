@@ -42,6 +42,10 @@ Route::prefix('personnel')->name('personnel.')->middleware('perm:personnel.view'
     Route::put('/{person}', [PersonnelController::class, 'update'])->middleware('act:personnel,edit')->name('update');
     Route::delete('/{person}', [PersonnelController::class, 'destroy'])->middleware('act:personnel,delete')->name('destroy');
     Route::post('/{person}/shift', [PersonnelController::class, 'assignShift'])->name('assign-shift');
+    // (v5.23) سایر سطوح مزدی — مزایای اختصاصی حقوق هر پرسنل (فقط با مجوز مدیریت حقوق)
+    Route::post('/{person}/allowances', [PersonnelController::class, 'storeAllowance'])->middleware('perm:payroll.manage')->name('allowances.store');
+    Route::put('/allowances/{allowance}', [PersonnelController::class, 'updateAllowance'])->middleware('perm:payroll.manage')->name('allowances.update');
+    Route::delete('/allowances/{allowance}', [PersonnelController::class, 'destroyAllowance'])->middleware('perm:payroll.manage')->name('allowances.destroy');
 });
 
 // ---------- شیفت‌ها ----------

@@ -167,7 +167,21 @@
             <td class="num">{{ (float)$val > 0 ? number_format($val) : '۰' }}</td>
           </tr>
         @endforeach
+        {{-- (v5.23) سایر سطوح مزدی اختصاصی این پرسنل — ریز ردیف‌ها با ماهیت مالیاتی --}}
+        @php $extraRows = $slip->extra_allowances_json ? (json_decode($slip->extra_allowances_json, true) ?: []) : []; @endphp
+        @foreach($extraRows as $er)
+          <tr style="background:#fdfaf1">
+            <td>💰 {{ $er['title'] }}</td>
+            <td style="font-size:8px">{{ ($er['nature'] ?? '') === 'welfare' ? 'رفاهی — معاف مالیات (آرای دیوان)' : 'شغلی — مشمول م۸۳' }}</td>
+            <td class="num">{{ number_format($er['amount'] ?? 0) }}</td>
+          </tr>
+        @endforeach
         <tr style="background:#e6f4ea"><th colspan="2">جمع حقوق و مزایا</th><th class="num">{{ number_format($slip->total_earnings) }}</th></tr>
+        @if((int)($slip->tax_exempt_welfare ?? 0) > 0)
+        <tr><td colspan="3" style="font-size:7.5px;color:#166534;background:#f0fdf4">
+          ⚖ رفاهیات معاف مالیات: {{ number_format($slip->tax_exempt_welfare) }} ریال | مشمول مالیات: {{ number_format($slip->taxable_income ?? 0) }} ریال — آرای هیات عمومی دیوان عدالت اداری (۶۰۱-۸۹، ۷۳-۹۸، ۱۰۶۵۴۱۱-۱۴۰۳، ۸۷۶۵۴۶-۱۴۰۵) + بخشنامه ۲۰۰/۱۴۰۳/۳۹
+        </td></tr>
+        @endif
       </table>
     </div>
     <div style="flex:1">

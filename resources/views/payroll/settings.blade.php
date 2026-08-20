@@ -70,10 +70,19 @@
           <span><strong>کمک‌هزینه غذای نقدی مشمول کسر حق بیمه باشد</strong><br>
           <span style="color:var(--muted);font-size:11.5px">ماده ۳۰ ق.تامین اجتماعی: مزایای «نقدی مستمر» مشمول بیمه است؛ اگر غذا غیرنقدی (سلف/ژتون) می‌دهید خاموش بماند (معاف).</span></span>
         </label>
-        <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:12.5px">
+        <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:12.5px;margin-bottom:8px">
           <input type="checkbox" name="tax_table_confirmed" value="1" style="width:17px;height:17px;margin-top:4px" @checked(old('tax_table_confirmed', $setting->tax_table_confirmed ?? false))>
           <span><strong>جدول مالیات این سال را با بخشنامه رسمی بودجه تطبیق داده‌ام</strong><br>
           <span style="color:var(--muted);font-size:11.5px">تا وقتی تایید نشود، بالای صفحه حقوق یادآور بروزرسانی معافیت ماده ۸۴ و پلکان‌ها نمایش داده می‌شود.</span></span>
+        </label>
+        {{-- (v5.23) معافیت مالیاتی مزایای رفاهی — آرای هیات عمومی دیوان عدالت اداری --}}
+        <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:12.5px">
+          <input type="checkbox" name="welfare_tax_exempt" value="1" style="width:17px;height:17px;margin-top:4px" @checked(old('welfare_tax_exempt', $setting->welfare_tax_exempt ?? true))>
+          <span><strong>معافیت مالیاتی مزایای رفاهی و انگیزشی (آرای هیات عمومی دیوان عدالت اداری) — پیش‌فرض قانونی: روشن</strong><br>
+          <span style="color:var(--muted);font-size:11.5px">مزایای «به تبع شاغل» (حق مسکن، بن، اولاد، تاهل، یارانه غذا، پاداش افزایش تولید، ایاب‌وذهاب و ردیف‌های «رفاهی» سطوح مزدی) از درآمد مشمول مالیات حقوق خارج می‌شوند.
+          مستندات: دادنامه‌های ۶۰۱ (۸۹/۱۲/۹)، اصلاحی ۷۳ (۹۸/۱/۲۷)، ۱۹۵۶-۱۹۵۷ (۹۹/۱۲/۱۹)، ۱۱۸۵ (۱۴۰۱/۶/۲۹)، ۱۰۶۵۴۱۱ (۱۴۰۳/۵/۹)، ۷۰۸۱۸۹ (۱۴۰۴/۳/۲۰) و ۸۷۶۵۴۶ (۱۴۰۵/۴/۹ — ابلاغی ۱۴۰۵/۵/۲۸) + بخشنامه ۲۰۰/۱۴۰۳/۳۹ رئیس سازمان امور مالیاتی.
+          حق بیمه سهم کارگر نیز طبق م۱۳۷ ق.م.م و رای ۱۴۱۵ از مشمول کسر می‌شود. «پاداش موردی» طبق قوانین بودجه اخیر مشمول می‌ماند (متمایز از «پاداش افزایش تولید» که رفاهی/انگیزه‌ای تبصره ۳ م۳۶ ق.کار است).
+          خاموش‌کردن = رویه محافظه‌کارانه (فقط حق اولاد و بیمه معاف — مالیات بیشتر کسر می‌شود).</span></span>
         </label>
       </div>
 

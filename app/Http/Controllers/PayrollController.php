@@ -482,6 +482,8 @@ class PayrollController extends Controller
         // (v5.12) بیمه‌پذیری کمک‌هزینه غذای نقدی (م۳۰ ق.ت.ا) + تایید جدول مالیات سال
         $data['food_allowance_insurable'] = $r->boolean('food_allowance_insurable');
         $data['tax_table_confirmed'] = $r->boolean('tax_table_confirmed');
+        // (v5.23) معافیت مالیاتی مزایای رفاهی/انگیزشی — آرای هیات عمومی دیوان عدالت اداری
+        $data['welfare_tax_exempt'] = $r->boolean('welfare_tax_exempt');
 
         // پلکان مالیات
         $brackets = [];

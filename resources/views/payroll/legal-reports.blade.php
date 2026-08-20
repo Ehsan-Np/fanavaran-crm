@@ -100,20 +100,32 @@
 <div class="card">
   <div class="card-h">💵 فهرست مالیات حقوق {{ \App\Models\Payslip::monthName($month) }} {{ $year }} — جمع مالیات: {{ number_format($tax['totals']['tax']) }} ریال</div>
   <div class="card-b">
+    {{-- (v5.23) مبنای قانونی معافیت رفاهیات --}}
+    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:8px 12px;font-size:11.5px;line-height:2;margin-bottom:10px">
+      ⚖ <strong>مبنای معافیت «مزایای رفاهی»:</strong> {{ $tax['legal_basis'] ?? \App\Services\TaxEngine::legalBasis() }} — مزایای رفاهی/انگیزشی به تبع شاغل (مسکن، بن، اولاد، تاهل، یارانه غذا، پاداش افزایش تولید و…) از شمول مواد ۸۲ و ۸۳ ق.م.م خارج است.
+    </div>
     <div class="table-wrap">
     <table>
-      <tr><th>#</th><th>کد ملی</th><th>نام</th><th>کارکرد</th><th>کل حقوق و مزایا</th><th>معاف: حق اولاد</th><th>معاف: بیمه کارگر</th><th>مشمول مالیات</th><th>مالیات</th></tr>
+      <tr><th>#</th><th>کد ملی</th><th>نام</th><th>کارکرد</th><th>کل حقوق و مزایا</th><th>معاف: مزایای رفاهی (آرای دیوان)</th><th>معاف: بیمه کارگر</th><th>مشمول مالیات</th><th>مالیات</th></tr>
       @foreach($tax['rows'] as $i => $row)
       <tr>
         <td>{{ $i+1 }}</td><td>{{ $row['national_code'] }}</td><td>{{ $row['name'] }}</td>
         <td>{{ $row['work_days'] }}</td>
         <td class="money">{{ number_format($row['total_earnings']) }}</td>
-        <td class="money">{{ number_format($row['child_allowance_exempt']) }}</td>
+        <td class="money" style="color:var(--green)">{{ number_format($row['welfare_exempt']) }}</td>
         <td class="money">{{ number_format($row['insurance_exempt']) }}</td>
         <td class="money">{{ number_format($row['taxable']) }}</td>
         <td class="money" style="font-weight:700">{{ number_format($row['tax']) }}</td>
       </tr>
       @endforeach
+      <tr style="background:#eef2f7;font-weight:800">
+        <td colspan="4">جمع کل</td>
+        <td class="money">{{ number_format($tax['totals']['total_earnings']) }}</td>
+        <td class="money" style="color:var(--green)">{{ number_format($tax['totals']['welfare_exempt'] ?? 0) }}</td>
+        <td></td>
+        <td class="money">{{ number_format($tax['totals']['taxable']) }}</td>
+        <td class="money">{{ number_format($tax['totals']['tax']) }}</td>
+      </tr>
     </table>
     </div>
   </div>

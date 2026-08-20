@@ -26,6 +26,8 @@ class Personnel extends Model {
     public function shiftAssignments() { return $this->hasMany(ShiftAssignment::class); }
     public function attendance() { return $this->hasMany(AttendanceRecord::class); }
     public function payslips() { return $this->hasMany(Payslip::class); }
+    /** (v5.23) سایر سطوح مزدی — مزایای اختصاصی ماهانه این پرسنل */
+    public function allowances() { return $this->hasMany(PersonnelAllowance::class)->orderByDesc('active')->orderBy('id'); }
     public function leaveRequests() { return $this->hasMany(LeaveRequest::class); }
     public function botRegistrations() { return $this->hasMany(BotRegistration::class); }
     public function contracts() { return $this->hasMany(Contract::class); }
