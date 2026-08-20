@@ -143,7 +143,7 @@ class CoreRegressionTest extends TestCase
         \App\Models\PricePeriod::create(['scope_type' => 'fisherman', 'scope_id' => 999888, 'from_jdate' => '1404/02/01', 'to_jdate' => '1404/02/31', 'price_per_kg' => 120000, 'note' => 'تست‌یونیت شخصی']);
         $this->assertEquals(100000, \App\Models\PricePeriod::resolve('fisherman', 999888, '1404/01/15'), 'فقط گروهی');
         $this->assertEquals(120000, \App\Models\PricePeriod::resolve('fisherman', 999888, '1404/02/15'), 'شخصی مقدم');
-        $this->assertNull(\App\Models\PricePeriod::resolve('fisherman', 999888, '1404/05/01'), 'خارج بازه');
+        $this->assertNull(\App\Models\PricePeriod::resolve('fisherman', 999888, '1399/05/01'), 'خارج همه بازه‌ها');
         \App\Models\PricePeriod::where('note', 'like', 'تست‌یونیت%')->delete();
     }
 
