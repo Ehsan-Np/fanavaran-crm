@@ -126,7 +126,9 @@
             <td><span class="badge {{ ['draft'=>'b-gray','sent'=>'b-blue','paid'=>'b-green'][$l->status] ?? 'b-gray' }}">{{ $l->statusLabel() }}</span></td>
             <td style="white-space:nowrap">
               <a class="btn btn-sm btn-primary" href="{{ route('bankletter.show', $l) }}">مدیریت</a>
-              <a class="btn btn-sm btn-outline" href="{{ route('bankletter.print', $l) }}" target="_blank">🖨</a>
+              <a class="btn btn-sm btn-outline" href="{{ route('bankletter.print', $l) }}" target="_blank" title="چاپ">🖨</a>
+              <a class="btn btn-sm btn-outline" href="{{ route('bankletter.pdf', $l) }}" title="دانلود PDF">📄</a>
+              <a class="btn btn-sm btn-outline" href="{{ route('bankletter.excel', $l) }}" title="خروجی اکسل">📊</a>
             </td>
           </tr>
           @empty

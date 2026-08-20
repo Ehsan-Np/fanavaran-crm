@@ -747,6 +747,8 @@ Route::prefix('bank-letters')->name('bankletter.')->middleware('perm:payroll.vie
     Route::put('/{letter}', [\App\Http\Controllers\BankPayrollLetterController::class, 'update'])->middleware(['act:bankletter,edit', 'perm:payroll.manage'])->name('update');
     Route::delete('/{letter}', [\App\Http\Controllers\BankPayrollLetterController::class, 'destroy'])->middleware(['act:bankletter,delete', 'perm:payroll.manage'])->name('destroy');
     Route::get('/{letter}/print', [\App\Http\Controllers\BankPayrollLetterController::class, 'printView'])->name('print');
+    Route::get('/{letter}/excel', [\App\Http\Controllers\BankPayrollLetterController::class, 'exportExcel'])->name('excel');  // (v5.26) خروجی اکسل
+    Route::get('/{letter}/pdf', [\App\Http\Controllers\BankPayrollLetterController::class, 'exportPdf'])->name('pdf');        // (v5.26) دانلود PDF
     Route::post('/{letter}/sent', [\App\Http\Controllers\BankPayrollLetterController::class, 'markSent'])->middleware('perm:payroll.manage')->name('sent');
     Route::post('/{letter}/pay-all', [\App\Http\Controllers\BankPayrollLetterController::class, 'payAll'])->middleware('perm:payroll.manage')->name('pay-all');
     Route::post('/items/{item}/pay', [\App\Http\Controllers\BankPayrollLetterController::class, 'payItem'])->middleware('perm:payroll.manage')->name('pay-item');

@@ -38,6 +38,8 @@ class InsuranceEnrollmentController extends Controller
         'ins_workshop_code'   => 'شماره کارگاه (کد ۱۰ رقمی)',
         'ins_workshop_name'   => 'نام کارگاه',
         'ins_employer_name'   => 'نام کارفرما',
+        'ins_employer_national' => 'شماره ملی کارفرما',            // (v5.26) فرم رسمی
+        'ins_workshop_legal_id' => 'شناسه حقوقی کارگاه',           // (v5.26) فرم رسمی
         'ins_workshop_address'=> 'نشانی کارگاه',
         'ins_workshop_phone'  => 'تلفن کارگاه',
         'ins_branch_name'     => 'نام شعبه تامین اجتماعی',
@@ -71,6 +73,8 @@ class InsuranceEnrollmentController extends Controller
             'ins_workshop_code' => 'required|string|max:20',
             'ins_workshop_name' => 'required|string|max:180',
             'ins_employer_name' => 'required|string|max:150',
+            'ins_employer_national' => 'nullable|string|max:11',
+            'ins_workshop_legal_id' => 'nullable|string|max:14',
             'ins_workshop_address' => 'nullable|string|max:400',
             'ins_workshop_phone' => 'nullable|string|max:20',
             'ins_branch_name' => 'nullable|string|max:120',
@@ -120,5 +124,29 @@ class InsuranceEnrollmentController extends Controller
             'mode' => $mode,
             'missing' => $missing,
         ]);
+    }
+
+    /**
+     * (v5.26) تولید خانه‌های حرف‌به‌حرف فرم رسمی — متن در خانه‌ها، خانه‌های خالی «خط تیره»:
+     *  boxes('احسان', 15) → [ا][ح][س][ا][ن][—][—]...[—]
+     * برای اعداد (کد ملی/کدپستی/حساب) رقم‌به‌رقم؛ فاصله‌ی وسط نام خانوادگی حذف می‌شود
+     * (مطابق الگوی درخواستی: «ن ا د ر ی پ ن ا ه»).
+     */
+    public static function boxes(?string $text, int $count, bool $ltr = false): string
+    {
+        $text = trim((string) $text);
+        $chars = [];
+        if ($text !== '') {
+            // حذف فاصله‌ها — هر حرف یک خانه
+            $clean = preg_replace('/\s+/u', '', $text);
+            $chars = preg_split('//u', $clean, -1, PREG_SPLIT_NO_EMPTY);
+        }
+        $cells = '';
+        for ($i = 0; $i < $count; $i++) {
+            $ch = $chars[$i] ?? null;
+            $cells .= '<span class="bx">' . ($ch !== null ? e($ch) : '<i>—</i>') . '</span>';
+        }
+        // اگر متن بلندتر از تعداد خانه بود، از آخر بریده می‌شود (ظرفیت فرم رسمی)
+        return '<span class="bxrow' . ($ltr ? ' ltr' : '') . '">' . $cells . '</span>';
     }
 }

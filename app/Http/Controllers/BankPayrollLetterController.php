@@ -223,6 +223,71 @@ class BankPayrollLetterController extends Controller
         return redirect()->route('bankletter.index')->with('ok', 'نامه بانکی حذف شد (فیش‌های حقوقی دست‌نخورده ماندند).');
     }
 
+    /** (v5.26) خروجی اکسل نامه بانکی — همان ۶ ستون فرم رسمی + جمع کل */
+    public function exportExcel(BankPayrollLetter $letter)
+    {
+        $letter->load('items');
+        $monthName = Payslip::monthName($letter->month);
+
+        $ss = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $sheet = $ss->getActiveSheet();
+        $sheet->setRightToLeft(true);
+        $sheet->setTitle("نامه بانکی {$letter->year}-{$letter->month}");
+
+        // سربرگ اطلاعات نامه
+        $sheet->fromArray(["نامه بانکی واریز حقوق — {$letter->pay_title}"], null, 'A1');
+        $sheet->fromArray(["شماره نامه: {$letter->letter_no}", "تاریخ: {$letter->jdate}", "بانک: {$letter->bank_name}" . ($letter->bank_branch ? " — شعبه {$letter->bank_branch}" : ''), "حساب برداشت: {$letter->account_no}", "تاریخ واریز: {$letter->pay_jdate}"], null, 'A2');
+        $sheet->mergeCells('A1:G1');
+        $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(13);
+
+        // جدول
+        $sheet->fromArray(['ردیف', 'نام و نام خانوادگی', 'نام پدر', 'کد ملی', 'شماره حساب بانک', 'مبلغ (ریال)', 'عنوان پرداخت'], null, 'A4');
+        $sheet->getStyle('A4:G4')->getFont()->setBold(true);
+        $row = 5;
+        foreach ($letter->items as $i => $it) {
+            $sheet->fromArray([$i + 1, $it->full_name, $it->father_name ?: '', '', '', (int) $it->amount, $letter->pay_title], null, "A{$row}");
+            // کد ملی و شماره حساب متنی — صفر ابتدایی حفظ شود
+            $sheet->getCell("D{$row}")->setValueExplicit((string) $it->national_code, \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+            $sheet->getCell("E{$row}")->setValueExplicit((string) $it->bank_account, \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
+            $row++;
+        }
+        $sheet->fromArray(['', 'جمع کل — ' . $letter->items->count() . ' نفر', '', '', '', $letter->totalAmount(), 'ریال'], null, "A{$row}");
+        $sheet->getStyle("A{$row}:G{$row}")->getFont()->setBold(true);
+        $sheet->getStyle("F5:F{$row}")->getNumberFormat()->setFormatCode('#,##0');
+        foreach (range('A', 'G') as $c) $sheet->getColumnDimension($c)->setAutoSize(true);
+
+        $path = storage_path("app/bankletter-{$letter->id}.xlsx");
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($ss))->save($path);
+        return response()->download($path, "نامه-بانکی-{$monthName}-{$letter->year}.xlsx")->deleteFileAfterSend();
+    }
+
+    /** (v5.26) دانلود مستقیم PDF نامه بانکی — همان قالب چاپی A4 با mPDF (فونت فارسی XB Riyaz) */
+    public function exportPdf(BankPayrollLetter $letter)
+    {
+        $letter->load('items');
+        $monthName = Payslip::monthName($letter->month);
+
+        // قالب PDF اختصاصی جدول‌محور (mPDF از flexbox پشتیبانی نمی‌کند)
+        $html = view('bankletter.pdf', [
+            'letter' => $letter,
+            'qr' => $this->qrDataUri($letter),
+        ])->render();
+
+        $mpdf = new \Mpdf\Mpdf([
+            'mode' => 'utf-8', 'format' => 'A4',
+            'margin_top' => 12, 'margin_bottom' => 12, 'margin_left' => 12, 'margin_right' => 12,
+            'default_font' => 'xbriyaz',
+            'directionality' => 'rtl',
+            'autoScriptToLang' => true, 'autoLangToFont' => true,
+            'tempDir' => storage_path('app/mpdf-tmp'),
+        ]);
+        $mpdf->WriteHTML($html);
+        return response($mpdf->Output('', \Mpdf\Output\Destination::STRING_RETURN), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename*=UTF-8\'\'' . rawurlencode("نامه-بانکی-{$monthName}-{$letter->year}.pdf"),
+        ]);
+    }
+
     /** چاپ فرم رسمی A4 */
     public function printView(BankPayrollLetter $letter)
     {

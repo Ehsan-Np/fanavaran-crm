@@ -137,6 +137,96 @@
     </div>
   </div>
 
+  {{-- ═══ (v5.26) اطلاعات فرم رسمی نامنویسی متمرکز تامین اجتماعی ═══ --}}
+  <div class="card">
+    <div class="card-h">🪪 اطلاعات نامنویسی بیمه تامین اجتماعی (پرسشنامه شناسائی و نامنویسی متمرکز — پیوست شماره یک)
+      <span class="badge b-gold" style="font-size:10.5px">این بخش در اولین ثبت‌نام کامل شود — فرم رسمی خودکار تولید می‌شود</span>
+    </div>
+    <div class="card-b frm">
+      <div><label>دین</label>
+        <select name="religion">
+          @foreach(['اسلام','مسیحی','کلیمی','زرتشتی','سایر'] as $rl)<option value="{{ $rl }}" @selected(old('religion', $person->religion ?: 'اسلام')==$rl)>{{ $rl }}</option>@endforeach
+        </select>
+      </div>
+      <div><label>مذهب</label>
+        <select name="religion_branch">
+          <option value="">—</option>
+          @foreach(['شیعه','سنی','سایر'] as $rb)<option value="{{ $rb }}" @selected(old('religion_branch', $person->religion_branch)==$rb)>{{ $rb }}</option>@endforeach
+        </select>
+      </div>
+      <div><label>گروه خونی</label>
+        <select name="blood_type">
+          <option value="">—</option>
+          @foreach(['O+','O-','A+','A-','B+','B-','AB+','AB-'] as $bt)<option value="{{ $bt }}" @selected(old('blood_type', $person->blood_type)==$bt)>{{ $bt }}</option>@endforeach
+        </select>
+      </div>
+      <div><label>بخش صدور شناسنامه</label><input name="issue_district" value="{{ old('issue_district', $person->issue_district) }}"></div>
+      <div><label>کشور محل تولد</label><input name="birth_country" value="{{ old('birth_country', $person->birth_country ?: 'ایران') }}"></div>
+      <div><label>سال اخذ مدرک تحصیلی</label><input name="education_year" value="{{ old('education_year', $person->education_year) }}" placeholder="1398" style="direction:ltr;text-align:center"></div>
+      <div><label>رشته تحصیلی</label><input name="education_field" value="{{ old('education_field', $person->education_field) }}"></div>
+      <div><label>استان محل سکونت</label><input name="province" value="{{ old('province', $person->province) }}" placeholder="هرمزگان"></div>
+      <div><label>شهر محل سکونت</label><input name="city" value="{{ old('city', $person->city) }}" placeholder="بندرجاسک"></div>
+      <div><label>کد پستی ۱۰ رقمی</label><input name="postal_code" value="{{ old('postal_code', $person->postal_code) }}" maxlength="10" style="direction:ltr;text-align:center"></div>
+      <div><label>تاریخ شروع سکونت (شمسی)</label><input name="residence_since" value="{{ old('residence_since', $person->residence_since) }}" placeholder="1395/01/01" style="direction:ltr;text-align:center"></div>
+      <div><label>کد شهر</label><input name="city_code" value="{{ old('city_code', $person->city_code) }}" placeholder="076" style="direction:ltr;text-align:center"></div>
+      <div><label>تلفن ثابت</label><input name="landline" value="{{ old('landline', $person->landline) }}" style="direction:ltr;text-align:center"></div>
+      <div><label>نشانی الکترونیکی (ایمیل)</label><input name="email" type="email" value="{{ old('email', $person->email) }}" style="direction:ltr"></div>
+      <div><label>نوع حساب بانکی</label>
+        <select name="bank_account_type">
+          <option value="">—</option>
+          @foreach(['قرض‌الحسنه پس‌انداز','قرض‌الحسنه جاری','سپرده کوتاه‌مدت','سپرده بلندمدت'] as $at)<option value="{{ $at }}" @selected(old('bank_account_type', $person->bank_account_type)==$at)>{{ $at }}</option>@endforeach
+        </select>
+      </div>
+      <div><label>تاریخ افتتاح حساب (شمسی)</label><input name="bank_open_jdate" value="{{ old('bank_open_jdate', $person->bank_open_jdate) }}" placeholder="1400/01/01" style="direction:ltr;text-align:center"></div>
+      <div><label>نام شعبه بانک</label><input name="bank_branch_name" value="{{ old('bank_branch_name', $person->bank_branch_name) }}"></div>
+      <div><label>کد شعبه بانک</label><input name="bank_branch_code" value="{{ old('bank_branch_code', $person->bank_branch_code) }}" style="direction:ltr;text-align:center"></div>
+      <div><label>نوع بیماری خاص</label>
+        <select name="special_disease">
+          <option value="none" @selected(old('special_disease', $person->special_disease ?: 'none')=='none')>ندارد</option>
+          <option value="thalassemia" @selected(old('special_disease', $person->special_disease)=='thalassemia')>تالاسمی</option>
+          <option value="hemophilia" @selected(old('special_disease', $person->special_disease)=='hemophilia')>هموفیلی</option>
+          <option value="renal" @selected(old('special_disease', $person->special_disease)=='renal')>کلیوی</option>
+        </select>
+      </div>
+      <div><label>تاریخ شروع بیماری خاص (شمسی)</label><input name="special_disease_since" value="{{ old('special_disease_since', $person->special_disease_since) }}" style="direction:ltr;text-align:center"></div>
+      <div>
+        <label>معاینات قبل از استخدام (تاییدیه کارفرما)</label>
+        <input type="hidden" name="pre_employment_exam_set" value="1">
+        <select name="pre_employment_exam">
+          <option value="1" @selected(old('pre_employment_exam', $person->pre_employment_exam) == 1)>دارد</option>
+          <option value="0" @selected(old('pre_employment_exam', $person->pre_employment_exam) !== null && old('pre_employment_exam', $person->pre_employment_exam) == 0)>ندارد</option>
+        </select>
+      </div>
+
+      {{-- آشنایان مخاطب (۲ نفر — الزام فرم رسمی) --}}
+      @php
+        $c1 = old('contact1', $person->contact1_json ? json_decode($person->contact1_json, true) : []);
+        $c2 = old('contact2', $person->contact2_json ? json_decode($person->contact2_json, true) : []);
+      @endphp
+      <div class="full" style="border-top:1px dashed var(--border);padding-top:10px">
+        <label style="font-weight:800;color:var(--navy)">👥 اطلاعات آشنایان مخاطب (دو نفر — الزام فرم نامنویسی)</label>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px">
+          <input name="contact1[name]" value="{{ $c1['name'] ?? '' }}" placeholder="آشنای اول — نام">
+          <input name="contact1[family]" value="{{ $c1['family'] ?? '' }}" placeholder="نام خانوادگی">
+          <input name="contact1[national]" value="{{ $c1['national'] ?? '' }}" placeholder="شماره ملی" style="direction:ltr;text-align:center">
+          <input name="contact1[mobile]" value="{{ $c1['mobile'] ?? '' }}" placeholder="تلفن همراه" style="direction:ltr;text-align:center">
+          <input name="contact1[phone]" value="{{ $c1['phone'] ?? '' }}" placeholder="تلفن ثابت" style="direction:ltr;text-align:center">
+          <input name="contact1[ins_no]" value="{{ $c1['ins_no'] ?? '' }}" placeholder="شماره بیمه (اختیاری)" style="direction:ltr;text-align:center">
+          <input name="contact1[address]" value="{{ $c1['address'] ?? '' }}" placeholder="نشانی" style="grid-column:span 2">
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px">
+          <input name="contact2[name]" value="{{ $c2['name'] ?? '' }}" placeholder="آشنای دوم — نام">
+          <input name="contact2[family]" value="{{ $c2['family'] ?? '' }}" placeholder="نام خانوادگی">
+          <input name="contact2[national]" value="{{ $c2['national'] ?? '' }}" placeholder="شماره ملی" style="direction:ltr;text-align:center">
+          <input name="contact2[mobile]" value="{{ $c2['mobile'] ?? '' }}" placeholder="تلفن همراه" style="direction:ltr;text-align:center">
+          <input name="contact2[phone]" value="{{ $c2['phone'] ?? '' }}" placeholder="تلفن ثابت" style="direction:ltr;text-align:center">
+          <input name="contact2[ins_no]" value="{{ $c2['ins_no'] ?? '' }}" placeholder="شماره بیمه (اختیاری)" style="direction:ltr;text-align:center">
+          <input name="contact2[address]" value="{{ $c2['address'] ?? '' }}" placeholder="نشانی" style="grid-column:span 2">
+        </div>
+      </div>
+    </div>
+  </div>
+
   <button class="btn btn-gold" style="font-size:15px;padding:11px 34px">{{ $person->exists ? 'ذخیره تغییرات' : 'ثبت پرسنل' }}</button>
   <a class="btn btn-outline" href="{{ route('personnel.index') }}">انصراف</a>
 </form>

@@ -249,6 +249,26 @@ class CoreRegressionTest extends TestCase
         \App\Services\PayrollEngine::calculate($p, 1405, 5);
     }
 
+    /** (v5.26) خانه‌های حرف‌به‌حرف فرم نامنویسی: متن در خانه‌ها + خط تیره در خانه‌های خالی */
+    public function test_insurance_form_boxes(): void
+    {
+        $b = \App\Http\Controllers\InsuranceEnrollmentController::boxes('احسان', 8);
+        // ۵ حرف پر + ۳ خانه خط تیره
+        $this->assertEquals(5, substr_count($b, '<span class="bx">ا') + substr_count($b, '<span class="bx">ح') + substr_count($b, '<span class="bx">س') + substr_count($b, '<span class="bx">ن'));
+        $this->assertEquals(3, substr_count($b, '<i>—</i>'), 'خانه‌های خالی باید خط تیره باشند');
+        // نام خانوادگی دو بخشی: فاصله حذف می‌شود (ن ا د ر ی پ ن ا ه)
+        $b2 = \App\Http\Controllers\InsuranceEnrollmentController::boxes('نادری پناه', 12);
+        $this->assertEquals(3, substr_count($b2, '<i>—</i>'), '۹ حرف + ۳ خط تیره');
+        $this->assertStringNotContainsString('<span class="bx"> </span>', $b2, 'فاصله نباید خانه بگیرد');
+        // عدد LTR
+        $b3 = \App\Http\Controllers\InsuranceEnrollmentController::boxes('3020372380', 10, true);
+        $this->assertStringContainsString('bxrow ltr', $b3);
+        $this->assertEquals(0, substr_count($b3, '<i>—</i>'), 'کد ملی ۱۰ رقمی همه خانه‌ها را پر می‌کند');
+        // متن خالی = همه خط تیره
+        $b4 = \App\Http\Controllers\InsuranceEnrollmentController::boxes('', 6);
+        $this->assertEquals(6, substr_count($b4, '<i>—</i>'));
+    }
+
     /** (v5.24) تقویم کاری: تعطیل هفتگی قابل تنظیم (تبصره ۱ م۶۲) */
     public function test_work_calendar_rest_day(): void
     {

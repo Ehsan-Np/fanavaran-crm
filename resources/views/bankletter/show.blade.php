@@ -7,6 +7,8 @@
 <div style="margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap">
   <a href="{{ route('bankletter.index') }}" class="btn btn-sm btn-outline">→ نامه‌های بانکی</a>
   <a href="{{ route('bankletter.print', $letter) }}" target="_blank" class="btn btn-sm btn-primary">🖨 چاپ فرم رسمی A4</a>
+  <a href="{{ route('bankletter.pdf', $letter) }}" class="btn btn-sm btn-gold">📄 دانلود PDF</a>
+  <a href="{{ route('bankletter.excel', $letter) }}" class="btn btn-sm btn-outline">📊 خروجی اکسل</a>
   @if($letter->status === 'draft')
   <form method="POST" action="{{ route('bankletter.sent', $letter) }}" style="display:inline">@csrf
     <button class="btn btn-sm btn-outline">📤 علامت «ارائه‌شده به بانک»</button>

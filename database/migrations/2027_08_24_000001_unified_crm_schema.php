@@ -38,7 +38,7 @@ return new class extends Migration
     ];
 
     /** نام فایل‌های unified نسخه‌های قبلی — اگر ثبت شده باشند یعنی همه بخش‌های آن نسخه اجرا شده‌اند */
-    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema', '2027_08_11_000001_unified_crm_schema', '2027_08_12_000001_unified_crm_schema', '2027_08_13_000001_unified_crm_schema', '2027_08_14_000001_unified_crm_schema', '2027_08_15_000001_unified_crm_schema', '2027_08_16_000001_unified_crm_schema', '2027_08_17_000001_unified_crm_schema', '2027_08_18_000001_unified_crm_schema', '2027_08_19_000001_unified_crm_schema', '2027_08_20_000001_unified_crm_schema', '2027_08_21_000001_unified_crm_schema', '2027_08_22_000001_unified_crm_schema'];
+    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema', '2027_08_11_000001_unified_crm_schema', '2027_08_12_000001_unified_crm_schema', '2027_08_13_000001_unified_crm_schema', '2027_08_14_000001_unified_crm_schema', '2027_08_15_000001_unified_crm_schema', '2027_08_16_000001_unified_crm_schema', '2027_08_17_000001_unified_crm_schema', '2027_08_18_000001_unified_crm_schema', '2027_08_19_000001_unified_crm_schema', '2027_08_20_000001_unified_crm_schema', '2027_08_21_000001_unified_crm_schema', '2027_08_22_000001_unified_crm_schema', '2027_08_23_000001_unified_crm_schema'];
 
     /** آیا این بخش قبلاً (به هر شکلی) اجرا شده است؟ */
     private function legacyRan(string $section): bool
@@ -77,7 +77,53 @@ return new class extends Migration
         $this->upV522Enhancements();   // 🛠 v5.22: نامه بانکی انتخابی + بارکد فرم‌ها + تاریخچه رویت درخواست‌ها + مرخصی↔حضورغیاب + آنالیز کامل QC + قطعات مشترک دستگاه‌ها + توکن صورتحساب طرف حساب (گاردشده)
         $this->upV523WageLevelsAndTax();// 💰 v5.23: سایر سطوح مزدی هر پرسنل + معافیت مالیاتی مزایای رفاهی طبق آرای دیوان عدالت اداری (گاردشده)
         $this->upV525AllowanceTypes(); // 🗂 v5.25: بانک انواع مزایای مزدی قابل مدیریت (جایگزین الگوهای ثابت — گاردشده)
+        $this->upV526TaminForm();      // 🪪 v5.26: فیلدهای کامل فرم رسمی نامنویسی متمرکز تامین اجتماعی روی پرونده پرسنل (گاردشده)
         $this->upPerformanceIndexes(); // ⚡ ایندکس‌های کارایی v5.7 (همیشه — idempotent)
+    }
+
+    /* ═══════════ v526 — فیلدهای فرم «پرسشنامه شناسائی و نامنویسی متمرکز مخاطبان» تامین اجتماعی ═══════════ */
+    private function upV526TaminForm(): void
+    {
+        /* همه اقلام اطلاعاتی فرم رسمی (پیوست شماره یک) که در پرونده پرسنل نبود:
+         * دین/مذهب، گروه خونی، تحصیلات (سال اخذ/رشته)، اقامت (استان/شهر/کدپستی/
+         * تلفن ثابت/ایمیل/تاریخ شروع سکونت)، بانک (نوع حساب/تاریخ افتتاح/نام و کد شعبه)،
+         * دو نفر آشنا، بیماری خاص، سابقه بیمه‌ای گذشته (JSON) */
+        Schema::table('personnel', function (Blueprint $t) {
+            // هویتی تکمیلی
+            if (!Schema::hasColumn('personnel', 'religion'))        $t->string('religion', 30)->nullable();        // دین (پیش‌فرض اسلام)
+            if (!Schema::hasColumn('personnel', 'religion_branch')) $t->string('religion_branch', 30)->nullable(); // مذهب (شیعه/سنی/...)
+            if (!Schema::hasColumn('personnel', 'blood_type'))      $t->string('blood_type', 5)->nullable();       // گروه خونی
+            if (!Schema::hasColumn('personnel', 'issue_district'))  $t->string('issue_district', 80)->nullable();  // بخش صدور شناسنامه
+            if (!Schema::hasColumn('personnel', 'birth_country'))   $t->string('birth_country', 60)->nullable();   // کشور محل تولد (پیش‌فرض ایران)
+            // تحصیلی
+            if (!Schema::hasColumn('personnel', 'education_year'))  $t->string('education_year', 4)->nullable();   // سال اخذ مدرک
+            if (!Schema::hasColumn('personnel', 'education_field')) $t->string('education_field', 100)->nullable();// رشته تحصیلی
+            // اقامت
+            if (!Schema::hasColumn('personnel', 'province'))        $t->string('province', 60)->nullable();        // استان
+            if (!Schema::hasColumn('personnel', 'city'))            $t->string('city', 60)->nullable();            // شهر
+            if (!Schema::hasColumn('personnel', 'postal_code'))     $t->string('postal_code', 10)->nullable();     // کد پستی ۱۰ رقمی
+            if (!Schema::hasColumn('personnel', 'landline'))        $t->string('landline', 15)->nullable();        // تلفن ثابت
+            if (!Schema::hasColumn('personnel', 'city_code'))       $t->string('city_code', 5)->nullable();        // کد شهر
+            if (!Schema::hasColumn('personnel', 'email'))           $t->string('email', 120)->nullable();          // نشانی الکترونیکی
+            if (!Schema::hasColumn('personnel', 'residence_since')) $t->string('residence_since', 10)->nullable(); // تاریخ شروع سکونت (شمسی)
+            // بانکی تکمیلی
+            if (!Schema::hasColumn('personnel', 'bank_account_type'))   $t->string('bank_account_type', 30)->nullable();  // نوع حساب
+            if (!Schema::hasColumn('personnel', 'bank_open_jdate'))     $t->string('bank_open_jdate', 10)->nullable();    // تاریخ افتتاح
+            if (!Schema::hasColumn('personnel', 'bank_branch_name'))    $t->string('bank_branch_name', 100)->nullable();  // نام شعبه
+            if (!Schema::hasColumn('personnel', 'bank_branch_code'))    $t->string('bank_branch_code', 10)->nullable();   // کد شعبه
+            // آشنایان (دو نفر — الزام فرم)
+            if (!Schema::hasColumn('personnel', 'contact1_json')) $t->text('contact1_json')->nullable(); // {name,family,national,phone,mobile,ins_no,address}
+            if (!Schema::hasColumn('personnel', 'contact2_json')) $t->text('contact2_json')->nullable();
+            // بیماری خاص
+            if (!Schema::hasColumn('personnel', 'special_disease'))       $t->string('special_disease', 20)->nullable();  // none|thalassemia|hemophilia|renal
+            if (!Schema::hasColumn('personnel', 'special_disease_since')) $t->string('special_disease_since', 10)->nullable();
+            // سابقه بیمه‌ای گذشته (جدول اظهارات صفحه دوم فرم) — [{type,ins_no,workshop,code,from,to,job,branch,province}]
+            if (!Schema::hasColumn('personnel', 'past_insurance_json')) $t->text('past_insurance_json')->nullable();
+            // معاینات قبل از استخدام (تاییدیه کارفرما)
+            if (!Schema::hasColumn('personnel', 'pre_employment_exam')) $t->boolean('pre_employment_exam')->nullable();
+        });
+
+        // اطلاعات کارفرمای فرم: شماره ملی کارفرما + شناسه حقوقی کارگاه (تنظیمات AppSetting — بدون نیاز به جدول)
     }
 
     /* ═══════════ v525 — بانک انواع مزایای مزدی (قابل افزودن/ویرایش/غیرفعال‌سازی توسط مدیر) ═══════════ */

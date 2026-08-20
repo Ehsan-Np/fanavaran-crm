@@ -468,8 +468,37 @@ class PersonnelController extends Controller
             'attraction_allowance' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string',
             'status' => 'nullable|in:active,inactive',
+            // ═══ (v5.26) فیلدهای فرم رسمی نامنویسی متمرکز تامین اجتماعی ═══
+            'religion' => 'nullable|string|max:30',
+            'religion_branch' => 'nullable|string|max:30',
+            'blood_type' => 'nullable|string|max:5',
+            'issue_district' => 'nullable|string|max:80',
+            'birth_country' => 'nullable|string|max:60',
+            'education_year' => 'nullable|string|max:4',
+            'education_field' => 'nullable|string|max:100',
+            'province' => 'nullable|string|max:60',
+            'city' => 'nullable|string|max:60',
+            'postal_code' => 'nullable|string|max:10',
+            'landline' => 'nullable|string|max:15',
+            'city_code' => 'nullable|string|max:5',
+            'email' => 'nullable|email|max:120',
+            'residence_since' => 'nullable|string|max:10',
+            'bank_account_type' => 'nullable|string|max:30',
+            'bank_open_jdate' => 'nullable|string|max:10',
+            'bank_branch_name' => 'nullable|string|max:100',
+            'bank_branch_code' => 'nullable|string|max:10',
+            'special_disease' => 'nullable|in:none,thalassemia,hemophilia,renal',
+            'special_disease_since' => 'nullable|string|max:10',
+            'pre_employment_exam' => 'nullable|boolean',
         ]);
         $data['hard_job'] = $r->boolean('hard_job');
+        // (v5.26) آشنایان (۲ نفر) — ورودی آرایه‌ای contact1[...]/contact2[...] به JSON
+        foreach (['contact1', 'contact2'] as $ck) {
+            $c = (array) $r->input($ck, []);
+            $c = array_filter(array_map(fn ($v) => trim((string) $v), $c));
+            $data[$ck . '_json'] = $c ? json_encode($c, JSON_UNESCAPED_UNICODE) : null;
+        }
+        if ($r->has('pre_employment_exam_set')) $data['pre_employment_exam'] = $r->boolean('pre_employment_exam');
 
         foreach (['birth_date', 'marriage_date', 'hire_date'] as $f) {
             $data[$f] = $this->jToC($r->input($f . '_j'))?->toDateString();

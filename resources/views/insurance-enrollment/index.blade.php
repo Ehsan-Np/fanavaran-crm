@@ -25,6 +25,10 @@
           </div>
           <div><label>نام کارگاه *</label><input name="ins_workshop_name" value="{{ $settings['ins_workshop_name'] }}" required></div>
           <div><label>نام کارفرما *</label><input name="ins_employer_name" value="{{ $settings['ins_employer_name'] }}" required></div>
+          <div style="display:flex;gap:8px">
+            <div style="flex:1"><label>شماره ملی کارفرما</label><input name="ins_employer_national" value="{{ $settings['ins_employer_national'] ?? '' }}" style="direction:ltr;text-align:center"></div>
+            <div style="flex:1"><label>شناسه حقوقی کارگاه</label><input name="ins_workshop_legal_id" value="{{ $settings['ins_workshop_legal_id'] ?? '' }}" style="direction:ltr;text-align:center"></div>
+          </div>
           <div><label>نام شعبه تامین اجتماعی</label><input name="ins_branch_name" value="{{ $settings['ins_branch_name'] }}" placeholder="شعبه بندرجاسک"></div>
           <div><label>نشانی کارگاه</label><textarea name="ins_workshop_address" rows="2">{{ $settings['ins_workshop_address'] }}</textarea></div>
           <div><label>تلفن کارگاه</label><input name="ins_workshop_phone" value="{{ $settings['ins_workshop_phone'] }}" style="direction:ltr;text-align:center"></div>
