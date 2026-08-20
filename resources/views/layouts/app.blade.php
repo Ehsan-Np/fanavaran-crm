@@ -327,6 +327,7 @@
           ['id' => 'fin', 'icon' => '💰', 'title' => 'حقوق و مالی', 'items' => [
             ['payroll.index', 'payroll.index|payroll.show', '💰 حقوق و دستمزد', 'payroll.view'],
             ['payroll.settings', 'payroll.settings', '⚙️ تنظیمات حقوق', 'payroll.manage'],
+            ['personnel.allowance-types', 'personnel.allowance-types', '🗂 بانک انواع مزایای مزدی', 'payroll.manage'],
             ['payroll.child-allowance', 'payroll.child-allowance', '👶 کنترل حق اولاد (ماده ۸۶)', 'payroll.view'],
             ['payroll.legal', 'payroll.legal', '🏛 گزارش‌های قانونی (بیمه/مالیات)', 'payroll.view'],
             ['payroll.legal.quarterly', 'payroll.legal.quarterly', '🧾 معاملات فصلی م۱۶۹ + VAT', 'payroll.view'],

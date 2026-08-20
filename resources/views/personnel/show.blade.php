@@ -283,16 +283,28 @@
     @if($canPayroll)
     <form method="POST" action="{{ route('personnel.allowances.store', $person) }}" style="border:1.5px dashed var(--border);border-radius:10px;padding:12px;margin-bottom:14px">
       @csrf
+      {{-- (v5.25) انتخاب از بانک انواع قابل مدیریت — با پرشدن خودکار ماهیت/بیمه/مبلغ پیشنهادی --}}
+      <div style="display:flex;gap:10px;align-items:flex-end;margin-bottom:10px;flex-wrap:wrap">
+        <div style="flex:1;min-width:230px"><label>انتخاب از بانک انواع مزایا (اختیاری — فیلدها خودکار پر می‌شوند)</label>
+          <select id="alTypePick" onchange="alTypePicked(this)">
+            <option value="">— انتخاب نوع یا ورود دستی در پایین —</option>
+            @foreach($allowanceTypes as $ty)
+            <option value="{{ $ty->id }}" data-title="{{ $ty->title }}" data-nature="{{ $ty->nature }}" data-insurable="{{ $ty->insurable ? 1 : 0 }}" data-amount="{{ (int)$ty->default_amount }}" data-note="{{ $ty->note }}">
+              {{ $ty->title }} ({{ $ty->nature === 'welfare' ? 'رفاهی — معاف مالیات' : 'شغلی — مشمول' }}{{ $ty->default_amount > 0 ? ' — ' . number_format((float)$ty->default_amount) . ' ریال' : '' }})
+            </option>
+            @endforeach
+          </select>
+          <input type="hidden" name="allowance_type_id" id="alTypeId">
+        </div>
+        <a class="btn btn-sm btn-outline" href="{{ route('personnel.allowance-types') }}" title="افزودن/ویرایش/غیرفعال‌سازی گزینه‌های این فهرست">🗂 مدیریت انواع مزایا</a>
+      </div>
       <div style="display:grid;grid-template-columns:2fr 1.2fr 1.6fr 1fr 1fr;gap:10px">
         <div><label>عنوان مزایا *</label>
-          <input name="title" list="allowPresets" placeholder="حق سرپرستی / ایاب و ذهاب / ..." required>
-          <datalist id="allowPresets">
-            @foreach(\App\Models\PersonnelAllowance::PRESETS as $pr)<option value="{{ $pr[0] }}">@endforeach
-          </datalist>
+          <input name="title" id="alTitle" placeholder="حق سرپرستی / ایاب و ذهاب / ..." required>
         </div>
-        <div><label>مبلغ ماهانه (ریال) *</label><input name="amount" type="number" min="0" required></div>
+        <div><label>مبلغ ماهانه (ریال) *</label><input name="amount" id="alAmount" type="number" min="0" required></div>
         <div><label>ماهیت مالیاتی *</label>
-          <select name="nature">
+          <select name="nature" id="alNature">
             @foreach(\App\Models\PersonnelAllowance::NATURES as $nk => $nv)<option value="{{ $nk }}">{{ $nv }}</option>@endforeach
           </select>
         </div>
@@ -301,12 +313,25 @@
       </div>
       <div style="display:flex;gap:14px;align-items:center;margin-top:10px;flex-wrap:wrap">
         <label style="display:flex;gap:8px;align-items:center;font-weight:400;font-size:12.5px;margin:0;cursor:pointer">
-          <input type="checkbox" name="insurable" value="1" checked style="width:18px;height:18px"> مشمول کسر حق بیمه (نقدی مستمر — م۳۰ ق.ت.ا)
+          <input type="checkbox" name="insurable" id="alInsurable" value="1" checked style="width:18px;height:18px"> مشمول کسر حق بیمه (نقدی مستمر — م۳۰ ق.ت.ا)
         </label>
-        <input name="note" placeholder="مبنای پرداخت / توضیح (اختیاری)" style="flex:1;min-width:200px">
+        <input name="note" id="alNote" placeholder="مبنای پرداخت / توضیح (اختیاری)" style="flex:1;min-width:200px">
         <button class="btn btn-gold">➕ افزودن ردیف مزدی</button>
       </div>
     </form>
+    <script>
+    /* (v5.25) انتخاب نوع از بانک → پرشدن خودکار عنوان/ماهیت/بیمه/مبلغ پیشنهادی (قابل بازنویسی دستی) */
+    function alTypePicked(sel) {
+      const o = sel.selectedOptions[0];
+      document.getElementById('alTypeId').value = o?.value || '';
+      if (!o || !o.value) return;
+      document.getElementById('alTitle').value = o.dataset.title || '';
+      document.getElementById('alNature').value = o.dataset.nature || 'welfare';
+      document.getElementById('alInsurable').checked = o.dataset.insurable === '1';
+      if (parseInt(o.dataset.amount || '0') > 0) document.getElementById('alAmount').value = o.dataset.amount;
+      if (o.dataset.note) document.getElementById('alNote').value = o.dataset.note;
+    }
+    </script>
     @endif
 
     @if($person->allowances->count())

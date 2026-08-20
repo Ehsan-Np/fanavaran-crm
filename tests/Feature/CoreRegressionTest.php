@@ -214,6 +214,41 @@ class CoreRegressionTest extends TestCase
         \App\Services\PayrollEngine::calculate($p, 1405, 5, ['production_bonus' => 0]); // بازگردانی
     }
 
+    /** (v5.25) بانک انواع مزایای مزدی: کاشت اولیه، ویرایش با اعمال گروهی، حذف امن */
+    public function test_allowance_type_bank(): void
+    {
+        \App\Models\AllowanceType::query()->delete();
+        // کاشت اولیه از الگوهای v5.23
+        \App\Models\AllowanceType::seedDefaults();
+        $this->assertEquals(count(\App\Models\PersonnelAllowance::PRESETS), \App\Models\AllowanceType::count());
+        $this->assertGreaterThan(0, \App\Models\AllowanceType::options()->count());
+
+        // نوع جدید + اتصال دو ردیف پرسنلی
+        $type = \App\Models\AllowanceType::create(['title' => 'نوع تست یونیت', 'nature' => 'job', 'insurable' => true, 'default_amount' => 7000000, 'active' => true, 'sort' => 99]);
+        $p = \App\Models\Personnel::where('status', 'active')->orderByRaw('CAST(code AS INTEGER) ASC')->first();
+        \App\Models\PersonnelAllowance::where('personnel_id', $p->id)->delete();
+        $a1 = \App\Models\PersonnelAllowance::create(['personnel_id' => $p->id, 'title' => 'نوع تست یونیت', 'amount' => 7000000, 'nature' => 'job', 'insurable' => true, 'active' => true, 'allowance_type_id' => $type->id]);
+        $a2 = \App\Models\PersonnelAllowance::create(['personnel_id' => $p->id, 'title' => 'نوع تست یونیت', 'amount' => 9000000, 'nature' => 'job', 'insurable' => true, 'active' => true, 'allowance_type_id' => $type->id]);
+
+        // اعمال گروهی ویرایش نوع (شبیه‌سازی propagate کنترلر): عنوان/ماهیت/بیمه منتقل، مبلغ فردی حفظ
+        $type->update(['title' => 'نوع تست ویرایش‌شده', 'nature' => 'welfare', 'insurable' => false]);
+        $type->allowances()->update(['title' => $type->title, 'nature' => $type->nature, 'insurable' => $type->insurable]);
+        $a1->refresh(); $a2->refresh();
+        $this->assertEquals('نوع تست ویرایش‌شده', $a1->title);
+        $this->assertEquals('welfare', $a2->nature, 'ماهیت جدید باید منتقل شود');
+        $this->assertFalse($a1->insurable);
+        $this->assertEquals(7000000, (int) $a1->amount, 'مبلغ فردی نباید تغییر کند');
+        $this->assertEquals(9000000, (int) $a2->amount);
+
+        // حذف امن: نوعِ دارای اتصال نباید حذف شود (کنترلر غیرفعال می‌کند) — اینجا رفتار مدل
+        $this->assertEquals(2, $type->allowances()->count());
+
+        // پاکسازی
+        \App\Models\PersonnelAllowance::where('personnel_id', $p->id)->delete();
+        $type->delete();
+        \App\Services\PayrollEngine::calculate($p, 1405, 5);
+    }
+
     /** (v5.24) تقویم کاری: تعطیل هفتگی قابل تنظیم (تبصره ۱ م۶۲) */
     public function test_work_calendar_rest_day(): void
     {

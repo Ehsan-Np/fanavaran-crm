@@ -38,7 +38,7 @@ return new class extends Migration
     ];
 
     /** نام فایل‌های unified نسخه‌های قبلی — اگر ثبت شده باشند یعنی همه بخش‌های آن نسخه اجرا شده‌اند */
-    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema', '2027_08_11_000001_unified_crm_schema', '2027_08_12_000001_unified_crm_schema', '2027_08_13_000001_unified_crm_schema', '2027_08_14_000001_unified_crm_schema', '2027_08_15_000001_unified_crm_schema', '2027_08_16_000001_unified_crm_schema', '2027_08_17_000001_unified_crm_schema', '2027_08_18_000001_unified_crm_schema', '2027_08_19_000001_unified_crm_schema', '2027_08_20_000001_unified_crm_schema', '2027_08_21_000001_unified_crm_schema'];
+    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema', '2027_08_11_000001_unified_crm_schema', '2027_08_12_000001_unified_crm_schema', '2027_08_13_000001_unified_crm_schema', '2027_08_14_000001_unified_crm_schema', '2027_08_15_000001_unified_crm_schema', '2027_08_16_000001_unified_crm_schema', '2027_08_17_000001_unified_crm_schema', '2027_08_18_000001_unified_crm_schema', '2027_08_19_000001_unified_crm_schema', '2027_08_20_000001_unified_crm_schema', '2027_08_21_000001_unified_crm_schema', '2027_08_22_000001_unified_crm_schema'];
 
     /** آیا این بخش قبلاً (به هر شکلی) اجرا شده است؟ */
     private function legacyRan(string $section): bool
@@ -76,7 +76,39 @@ return new class extends Migration
         $this->upV521Enterprise();     // 🏭 v5.21: تولید/QC/بهای تمام‌شده + چک + تطبیق بانکی + استهلاک + بودجه + ارزیابی + HSE + آموزش + قیف فروش + گزارش‌ساز + 2FA (گاردشده)
         $this->upV522Enhancements();   // 🛠 v5.22: نامه بانکی انتخابی + بارکد فرم‌ها + تاریخچه رویت درخواست‌ها + مرخصی↔حضورغیاب + آنالیز کامل QC + قطعات مشترک دستگاه‌ها + توکن صورتحساب طرف حساب (گاردشده)
         $this->upV523WageLevelsAndTax();// 💰 v5.23: سایر سطوح مزدی هر پرسنل + معافیت مالیاتی مزایای رفاهی طبق آرای دیوان عدالت اداری (گاردشده)
+        $this->upV525AllowanceTypes(); // 🗂 v5.25: بانک انواع مزایای مزدی قابل مدیریت (جایگزین الگوهای ثابت — گاردشده)
         $this->upPerformanceIndexes(); // ⚡ ایندکس‌های کارایی v5.7 (همیشه — idempotent)
+    }
+
+    /* ═══════════ v525 — بانک انواع مزایای مزدی (قابل افزودن/ویرایش/غیرفعال‌سازی توسط مدیر) ═══════════ */
+    private function upV525AllowanceTypes(): void
+    {
+        /* هر «گزینه» سطح مزدی یک رکورد قابل مدیریت است — به‌جای الگوهای ثابت کد.
+         * ویرایش نوع می‌تواند (به انتخاب مدیر) به ردیف‌های موجود پرسنل هم منتقل شود. */
+        if (!Schema::hasTable('allowance_types')) Schema::create('allowance_types', function (Blueprint $t) {
+            $t->id();
+            $t->string('title', 150)->unique();               // عنوان: حق سرپرستی، ایاب و ذهاب...
+            $t->string('nature', 12)->default('welfare');     // welfare رفاهی (معاف مالیات) | job شغلی (مشمول)
+            $t->boolean('insurable')->default(true);          // پیش‌فرض مشمول بیمه (م۳۰ ق.ت.ا)
+            $t->decimal('default_amount', 15, 0)->default(0); // مبلغ پیشنهادی ماهانه (۰ = بدون پیش‌فرض)
+            $t->boolean('active')->default(true);             // غیرفعال = در فهرست انتخاب نمی‌آید (سابقه می‌ماند)
+            $t->unsignedSmallInteger('sort')->default(0);
+            $t->string('note', 300)->nullable();              // مبنای قانونی/توضیح مدیر
+            $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+            $t->timestamps();
+        });
+
+        // اتصال اختیاری ردیف پرسنل به نوع (برای «اعمال گروهی ویرایش نوع» و گزارش‌گیری)
+        Schema::table('personnel_allowances', function (Blueprint $t) {
+            if (!Schema::hasColumn('personnel_allowances', 'allowance_type_id')) {
+                $t->foreignId('allowance_type_id')->nullable()->constrained('allowance_types')->nullOnDelete();
+            }
+        });
+    }
+
+    private function downV525AllowanceTypes(): void
+    {
+        Schema::dropIfExists('allowance_types');
     }
 
     /* ═══════════ v523 — سایر سطوح مزدی اختصاصی هر پرسنل + موتور مالیات منطبق با آرای دیوان عدالت اداری ═══════════ */

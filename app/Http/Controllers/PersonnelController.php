@@ -132,10 +132,12 @@ class PersonnelController extends Controller
     public function show(Personnel $person)
     {
         $person->load(['dependents', 'department', 'jobTitle', 'shiftAssignments.pattern', 'payslips', 'allowances']);
+        \App\Models\AllowanceType::seedDefaults(); // (v5.25) کاشت اولیه بانک انواع (فقط بار اول)
         return view('personnel.show', [
             'person' => $person,
             'patterns' => ShiftPattern::where('active', 1)->get(),
             'dossier' => $this->buildDossier($person), // (v5.14) پرونده جامع ۳۶۰ درجه
+            'allowanceTypes' => \App\Models\AllowanceType::options(), // (v5.25) بانک انواع مزایا
         ]);
     }
 
@@ -172,6 +174,7 @@ class PersonnelController extends Controller
             'from_jdate' => 'nullable|string|max:10',
             'to_jdate' => 'nullable|string|max:10',
             'note' => 'nullable|string|max:300',
+            'allowance_type_id' => 'nullable|exists:allowance_types,id',   // (v5.25) اتصال به نوع بانک
         ], [], ['title' => 'عنوان مزایا', 'amount' => 'مبلغ', 'nature' => 'ماهیت مالیاتی']);
 
         $al = $person->allowances()->create($data + [
@@ -206,6 +209,79 @@ class PersonnelController extends Controller
         \App\Services\AuditLogger::deleted($allowance);
         $allowance->delete();
         return back()->with('ok', 'ردیف مزدی حذف شد — فیش‌های قبلاً صادرشده دست‌نخورده می‌مانند (اسنپ‌شات دارند).');
+    }
+
+    /* ═══════════ (v5.25) بانک انواع مزایای مزدی — مدیریت کامل گزینه‌ها ═══════════
+     * صفحه اختصاصی: افزودن نوع جدید، ویرایش (عنوان/ماهیت مالیاتی/بیمه/مبلغ پیشنهادی)،
+     * فعال/غیرفعال، حذف امن، و «اعمال گروهی ویرایش» به ردیف‌های متصلِ پرسنل. */
+
+    public function allowanceTypes()
+    {
+        \App\Models\AllowanceType::seedDefaults(); // کاشت اولیه از الگوهای v5.23 (فقط بار اول)
+        return view('personnel.allowance-types', [
+            'types' => \App\Models\AllowanceType::withCount('allowances')->orderBy('sort')->orderBy('id')->get(),
+        ]);
+    }
+
+    public function storeAllowanceType(Request $r)
+    {
+        $data = $r->validate([
+            'title' => 'required|string|max:150|unique:allowance_types,title',
+            'nature' => 'required|in:welfare,job',
+            'default_amount' => 'nullable|numeric|min:0',
+            'note' => 'nullable|string|max:300',
+        ], ['title.unique' => 'نوعی با همین عنوان قبلاً ثبت شده است.'],
+           ['title' => 'عنوان نوع', 'nature' => 'ماهیت مالیاتی', 'default_amount' => 'مبلغ پیشنهادی']);
+
+        $t = \App\Models\AllowanceType::create($data + [
+            'insurable' => $r->boolean('insurable'),
+            'active' => true,
+            'sort' => (int) \App\Models\AllowanceType::max('sort') + 1,
+            'created_by' => auth()->id(),
+        ]);
+        \App\Services\AuditLogger::created($t);
+        return back()->with('ok', "نوع مزایای «{$t->title}» به بانک گزینه‌ها اضافه شد — از این پس در فهرست انتخاب سطوح مزدی همه پرسنل در دسترس است.");
+    }
+
+    public function updateAllowanceType(Request $r, \App\Models\AllowanceType $type)
+    {
+        $data = $r->validate([
+            'title' => 'required|string|max:150|unique:allowance_types,title,' . $type->id,
+            'nature' => 'required|in:welfare,job',
+            'default_amount' => 'nullable|numeric|min:0',
+            'note' => 'nullable|string|max:300',
+        ], ['title.unique' => 'نوعی با همین عنوان قبلاً ثبت شده است.']);
+
+        $original = $type->getOriginal();
+        $type->update($data + ['insurable' => $r->boolean('insurable'), 'active' => $r->boolean('active', true)]);
+        \App\Services\AuditLogger::updated($type, $original);
+
+        /* اعمال گروهی (اختیاری): انتقال عنوان/ماهیت/بیمه جدید به ردیف‌های متصلِ پرسنل.
+         * مبلغ هر پرسنل دست‌نخورده می‌ماند (توافق فردی است)؛ فیش‌های صادرشده هم
+         * به‌خاطر اسنپ‌شات JSON تغییری نمی‌کنند — فقط محاسبه‌های بعدی اثر می‌گیرند. */
+        $n = 0;
+        if ($r->boolean('propagate')) {
+            $n = $type->allowances()->update([
+                'title' => $type->title,
+                'nature' => $type->nature,
+                'insurable' => $type->insurable,
+            ]);
+        }
+        return back()->with('ok', "نوع «{$type->title}» ویرایش شد."
+            . ($n ? " تغییرات (عنوان/ماهیت مالیاتی/بیمه) به {$n} ردیف متصلِ پرسنل نیز اعمال شد — مبالغ فردی و فیش‌های صادرشده دست‌نخورده ماندند؛ فیش‌های ماه جاری را دوباره محاسبه کنید." : ''));
+    }
+
+    public function destroyAllowanceType(\App\Models\AllowanceType $type)
+    {
+        $linked = $type->allowances()->count();
+        if ($linked > 0) {
+            // حذف امن: به‌جای حذف، غیرفعال می‌شود تا سابقه و اتصال ردیف‌ها نشکند
+            $type->update(['active' => false]);
+            return back()->with('ok', "نوع «{$type->title}» به {$linked} ردیف پرسنلی متصل است — به‌جای حذف، «غیرفعال» شد (از فهرست انتخاب خارج شد؛ ردیف‌های موجود دست‌نخورده ماندند).");
+        }
+        \App\Services\AuditLogger::deleted($type);
+        $type->delete();
+        return back()->with('ok', "نوع «{$type->title}» حذف شد.");
     }
 
     /**

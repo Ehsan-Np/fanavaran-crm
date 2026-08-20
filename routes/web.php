@@ -39,6 +39,11 @@ Route::prefix('personnel')->name('personnel.')->middleware('perm:personnel.view'
     Route::post('/{person}/signature', [PersonnelController::class, 'uploadSignature'])->name('signature');
     Route::post('/{person}/photo', [PersonnelController::class, 'uploadPhoto'])->name('photo');            // (v5.24) عکس ۳×۴
     Route::delete('/{person}/photo', [PersonnelController::class, 'deletePhoto'])->name('photo.delete');
+    // (v5.25) بانک انواع مزایای مزدی — باید قبل از /{person} تعریف شود تا مسیر ثابت بلعیده نشود
+    Route::get('/allowance-types', [PersonnelController::class, 'allowanceTypes'])->middleware('perm:payroll.manage')->name('allowance-types');
+    Route::post('/allowance-types', [PersonnelController::class, 'storeAllowanceType'])->middleware('perm:payroll.manage')->name('allowance-types.store');
+    Route::put('/allowance-types/{type}', [PersonnelController::class, 'updateAllowanceType'])->middleware('perm:payroll.manage')->name('allowance-types.update');
+    Route::delete('/allowance-types/{type}', [PersonnelController::class, 'destroyAllowanceType'])->middleware('perm:payroll.manage')->name('allowance-types.destroy');
     Route::get('/{person}', [PersonnelController::class, 'show'])->name('show');
     Route::get('/{person}/edit', [PersonnelController::class, 'edit'])->name('edit');
     Route::put('/{person}', [PersonnelController::class, 'update'])->middleware('act:personnel,edit')->name('update');
