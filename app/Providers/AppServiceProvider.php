@@ -19,6 +19,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        /* 🛡 سازگاری MySQL/MariaDB قدیمی (utf8mb4 با سقف ایندکس ۷۶۷ بایت) —
+         * طول پیش‌فرض string در ایندکس‌ها: 191 کاراکتر × 4 بایت = 764 بایت
+         * جلوگیری از خطای 1071 «Specified key was too long» روی هاست‌های اشتراکی قدیمی */
+        \Illuminate\Support\Facades\Schema::defaultStringLength(191);
+
         /* ⚡ اعمال «مدت اعتبار نشست» از تنظیمات پیشرفته (v5.7) —
          * بدون نیاز به ویرایش .env؛ خطاناپذیر پیش از نصب/مایگریشن */
         try {

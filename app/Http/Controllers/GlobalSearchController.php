@@ -25,7 +25,7 @@ class GlobalSearchController extends Controller
             if ($u->hasPermission('personnel.view')) {
                 $rows = \App\Models\Personnel::where(fn ($w) => $w->where('first_name', 'like', $like)
                         ->orWhere('last_name', 'like', $like)->orWhere('code', 'like', $like)
-                        ->orWhere('national_code', 'like', $like)->orWhere('mobile', 'like', $like))
+                        ->orWhere('national_code', 'like', $like)->orWhere('phone', 'like', $like))
                     ->take(8)->get();
                 if ($rows->count()) $groups['👤 پرسنل'] = $rows->map(fn ($p) => [
                     'title' => "{$p->code} — {$p->full_name}",

@@ -38,7 +38,7 @@ return new class extends Migration
     ];
 
     /** نام فایل‌های unified نسخه‌های قبلی — اگر ثبت شده باشند یعنی همه بخش‌های آن نسخه اجرا شده‌اند */
-    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema', '2027_08_11_000001_unified_crm_schema', '2027_08_12_000001_unified_crm_schema', '2027_08_13_000001_unified_crm_schema', '2027_08_14_000001_unified_crm_schema', '2027_08_15_000001_unified_crm_schema', '2027_08_16_000001_unified_crm_schema'];
+    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema', '2027_08_11_000001_unified_crm_schema', '2027_08_12_000001_unified_crm_schema', '2027_08_13_000001_unified_crm_schema', '2027_08_14_000001_unified_crm_schema', '2027_08_15_000001_unified_crm_schema', '2027_08_16_000001_unified_crm_schema', '2027_08_17_000001_unified_crm_schema'];
 
     /** آیا این بخش قبلاً (به هر شکلی) اجرا شده است؟ */
     private function legacyRan(string $section): bool
@@ -113,8 +113,20 @@ return new class extends Migration
             $t->timestamp('acked_at')->nullable();                 // زمان تاییدیه
             $t->string('ack_token', 64)->unique();                 // لینک اختصاصی رویت (بدون نیاز به ورود)
             $t->timestamps();
-            $t->unique(['job_description_id', 'personnel_id']);
+            $t->unique(['job_description_id', 'personnel_id'], 'jd_assign_doc_person_unique'); // نام صریح کوتاه — نام پیش‌فرض لاراول ۶۶ کاراکتر می‌شد و MySQL (سقف ۶۴) خطای 1059 می‌داد
         });
+
+        /* 🩹 ترمیم نصب‌های نیمه‌کاره v5.18: اگر جدول با خطای 1059 وسط ساخت رها شده،
+         * جدول هست ولی ایندکس یکتا ندارد — اینجا با نام کوتاه اضافه می‌شود (خطای تکراری نادیده). */
+        if (Schema::hasTable('job_description_assignments')) {
+            try {
+                Schema::table('job_description_assignments', function (Blueprint $t) {
+                    $t->unique(['job_description_id', 'personnel_id'], 'jd_assign_doc_person_unique');
+                });
+            } catch (\Throwable) {
+                // ایندکس از قبل موجود است — نصب سالم
+            }
+        }
 
         /* تاریخچه نسخه‌های سند (متن کامل هر نسخه برای استناد) */
         if (!Schema::hasTable('job_description_revisions')) Schema::create('job_description_revisions', function (Blueprint $t) {
