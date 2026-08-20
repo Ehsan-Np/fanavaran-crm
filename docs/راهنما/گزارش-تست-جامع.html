@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>گزارش تست جامع سامانه CRM فن آوران دریا — نسخه ۵.۱۸</title>
+<title>گزارش تست جامع سامانه CRM فن آوران دریا — نسخه ۵.۱۹</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; font-family:Vazirmatn,Tahoma,sans-serif; }
   body { background:#f1f5f9; color:#1e293b; line-height:2; padding:24px 12px; }
@@ -19,7 +19,7 @@
 <body>
 <div class="wrap">
   <div class="head">
-    <h1>✅ گزارش تست جامع — نسخه ۵.۱۸</h1>
+    <h1>✅ گزارش تست جامع — نسخه ۵.۱۹</h1>
     <p style="color:#bbf7d0;font-size:13px;margin-top:6px">همه تست‌ها با curl روی نصب واقعی + تست نصب از صفر روی بسته ZIP انجام شده است</p>
   </div>
 
@@ -76,7 +76,7 @@
   </div>
 
   <div class="card" style="text-align:center;color:#64748b;font-size:12px">
-    گزارش تست جامع — نسخه ۵.۱۸ | ورود دمو: 09024561001 / Demo@1234
+    گزارش تست جامع — نسخه ۵.۱۹ | ورود دمو: 09024561001 / Demo@1234
   </div>
 </div>
 
@@ -326,6 +326,17 @@
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">درون‌ریزی پرسنل CSV فارسی (BOM) ← پرسنل ثبت + حساب کاربری واقعی خودکار ساخته شد</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">کاربر برای همه پرسنل: ۲۷/۲۷ (پرسنل بدون موبایل با کد ملی) + تست ورود موفق کاربر کدملی‌دار</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">دموی جامع: ۳ سند شرح وظایف + ۳ حساب بانکی + ۳ نرخ بازه‌ای + کماطی + واریزی راننده + انبارگردانی + ۳ سرویس PM + ۳ قالب نامه — نصب از صفر</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۱۹ — ممیزی حقوقی و اصلاح مقادیر ۱۴۰۵</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">جدول مالیات ۱۴۰۵: درآمد مشمول ۳۵م تومان → مالیات ۰ (با جدول قدیمی ۱.۲م تومان اضافه‌کسر می‌شد)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">پلکان کامل: ۵۰م تومان → ۱م | ۱۵۰م تومان → ۱۹م تومان (تطبیق محاسبه دستی پله‌به‌پله)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">فیش متاهل ۲فرزند: تاهل ۵,۰۰۰,۰۰۰ + اولاد ۳۳,۲۵۱,۱۰۰ (=۲×۳×۵,۵۴۱,۸۵۰) + مسکن ۳۰م + بن ۲۲م + بیمه ۱۴,۱۰۱,۹۷۳</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">عیدی: سقف ۴۹۸,۷۶۶,۵۰۰ (۳×حداقل ماهانه) + معافیت مالیاتی ۴۰۰م ریال (یک ماه م۸۴ جدید)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">Seeder های نصب جدید (Essential + MinimumWage) با مقادیر رسمی ۱۴۰۵ همگام شدند</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
   </table>
 </div>
 </body>

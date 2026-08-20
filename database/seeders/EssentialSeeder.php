@@ -76,18 +76,22 @@ class EssentialSeeder extends Seeder
         /* ---------- تنظیمات حقوق (الگو — از پنل به‌روز کنید) ---------- */
         PayrollSetting::firstOrCreate(['year' => 1405], [
             'min_daily_wage' => 5541850, 'housing_allowance' => 30000000,
-            'grocery_allowance' => 22000000, 'child_allowance_per_child' => 0,
-            'marriage_allowance' => 0, 'seniority_daily_default' => 0,
+            'grocery_allowance' => 22000000,
+            'child_allowance_per_child' => 16625550,     // ۳ × حداقل روزانه (م۸۶ تامین اجتماعی — مصوبه ۱۴۰۵)
+            'marriage_allowance' => 5000000,             // حق تاهل مصوبه شورای عالی کار ۱۴۰۵
+            'seniority_daily_default' => 166667,         // پایه سنوات روزانه ۱۴۰۵ (با ≥۱ سال سابقه)
             'overtime_factor' => 1.40, 'night_factor' => 0.35, 'friday_factor' => 0.40,
             'holiday_factor' => 1.40, 'shift_morning_evening' => 0.10,
             'shift_three_rotation' => 0.15, 'shift_night_included' => 0.225,
             'insurance_worker_rate' => 0.07, 'monthly_legal_hours' => 220,
+            // جدول مالیات ماهانه ۱۴۰۵ (قانون بودجه — معافیت ۴۰۰ میلیون ریال/ماه = ۴.۸ میلیارد ریال/سال)
             'tax_brackets' => [
-                ['up_to' => 240000000, 'rate' => 0], ['up_to' => 330000000, 'rate' => 0.10],
-                ['up_to' => 540000000, 'rate' => 0.15], ['up_to' => 700000000, 'rate' => 0.20],
-                ['up_to' => null, 'rate' => 0.30],
+                ['up_to' => 400000000, 'rate' => 0], ['up_to' => 800000000, 'rate' => 0.10],
+                ['up_to' => 1000000000, 'rate' => 0.15], ['up_to' => 1200000000, 'rate' => 0.20],
+                ['up_to' => 1400000000, 'rate' => 0.25], ['up_to' => null, 'rate' => 0.30],
             ],
-            'notes' => 'مقادیر نمونه — پیش از محاسبه رسمی با بخشنامه وزارت کار سال جاری تطبیق دهید.',
+            'tax_table_confirmed' => true,
+            'notes' => 'مقادیر رسمی ۱۴۰۵: حداقل روزانه ۵,۵۴۱,۸۵۰ | مسکن ۳۰م | بن ۲۲م | تاهل ۵م | پایه سنوات روزانه ۱۶۶,۶۶۷ | حق اولاد ۱۶,۶۲۵,۵۵۰ | مالیات قانون بودجه ۱۴۰۵ (معافیت ماهانه ۴۰۰م ریال) — هر سال با بخشنامه جدید بروزرسانی کنید.',
         ]);
 
         /* ---------- قالب‌های پیام ---------- */
