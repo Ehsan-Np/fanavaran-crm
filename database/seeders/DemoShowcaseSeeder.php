@@ -93,24 +93,8 @@ class DemoShowcaseSeeder extends Seeder
      * و دست‌نخورده می‌مانند؛ بقیه با نقش «پرسنل» ساخته می‌شوند. */
     private function seedUsersForAllPersonnel(): void
     {
-        $staffRole = \App\Models\Role::where('key', 'staff')->first();
-
-        foreach (Personnel::whereNotNull('phone')->where('phone', '!=', '')->get() as $p) {
-            if (\App\Models\User::where('mobile', $p->phone)->exists()) continue; // حساب ویژه موجود
-            \App\Models\User::create([
-                'name' => $p->full_name,
-                'email' => 'user' . $p->id . '@fanavaran-darya.local',
-                'mobile' => $p->phone,
-                'password' => 'Demo@1234',
-                'password_enabled' => true,
-                'otp_enabled' => true,
-                'personnel_id' => $p->id,
-                'role_id' => $staffRole?->id,
-                'mobile_verified_at' => now(),
-                'is_active' => $p->status === 'active',
-                'approval_status' => 'approved',
-            ]);
-        }
+        // 👥 متد مرکزی: برای «همه» پرسنل (حتی بدون موبایل — با کد ملی) حساب واقعی ساخته می‌شود
+        \App\Services\ExcelService::ensureUsersForAllPersonnel();
     }
 
 

@@ -32,7 +32,7 @@ class WeighbridgeImportService
         if ($ext === 'csv') {
             $rows = array_map('str_getcsv', file($path));
         } else {
-            $rows = IOFactory::load($path)->getActiveSheet()->toArray(null, true, true, false);
+            $rows = PersianFileConverter::sheetRows($path);   // 🔤 موتور تبدیل فارسی UTF-8
         }
 
         $saved = 0; $skipped = 0; $errors = [];

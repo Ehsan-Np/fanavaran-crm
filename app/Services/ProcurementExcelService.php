@@ -57,7 +57,7 @@ class ProcurementExcelService
 
     public static function importSuppliers(string $path): array
     {
-        $rows = IOFactory::load($path)->getActiveSheet()->toArray(null, true, true, false);
+        $rows = PersianFileConverter::sheetRows($path);   // 🔤 موتور تبدیل فارسی UTF-8
         $saved = 0; $updated = 0; $items = 0; $errors = [];
         $kindMap = ['فروشگاه' => 'store', 'شخص' => 'person', 'شرکت' => 'company'];
 
@@ -163,7 +163,7 @@ class ProcurementExcelService
 
     public static function importCustomers(string $path): array
     {
-        $rows = IOFactory::load($path)->getActiveSheet()->toArray(null, true, true, false);
+        $rows = PersianFileConverter::sheetRows($path);   // 🔤 موتور تبدیل فارسی UTF-8
         $saved = 0; $updated = 0; $errors = [];
 
         foreach ($rows as $i => $row) {

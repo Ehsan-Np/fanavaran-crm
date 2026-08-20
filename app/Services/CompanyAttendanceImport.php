@@ -30,7 +30,7 @@ class CompanyAttendanceImport
      */
     public static function import(string $path, ?int $forcePersonnelId = null): array
     {
-        $rows = IOFactory::load($path)->getActiveSheet()->toArray(null, true, true, false);
+        $rows = PersianFileConverter::sheetRows($path);   // 🔤 موتور تبدیل فارسی UTF-8
         $errors = [];
         $n = fn ($v) => AttendanceImportService::normalizeDigits(trim((string) $v));
 

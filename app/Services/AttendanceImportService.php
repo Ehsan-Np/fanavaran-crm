@@ -25,8 +25,7 @@ class AttendanceImportService
 
     public static function import(string $path): array
     {
-        $spreadsheet = IOFactory::load($path);
-        $rows = $spreadsheet->getActiveSheet()->toArray(null, true, true, false);
+        $rows = PersianFileConverter::sheetRows($path);   // 🔤 موتور تبدیل فارسی UTF-8 (هر فرمت/انکدینگ)
 
         $saved = 0; $errors = [];
         foreach ($rows as $i => $row) {

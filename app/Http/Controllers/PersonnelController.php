@@ -269,9 +269,12 @@ class PersonnelController extends Controller
 
     public function import(Request $r)
     {
-        $r->validate(['file' => 'required|file|mimes:xlsx,xls,csv']);
+        $r->validate(['file' => 'required|file|mimes:xlsx,xls,csv,txt']);
         $res = ExcelService::importPersonnel($r->file('file')->getRealPath());
         $msg = "{$res['saved']} پرسنل ثبت/به‌روزرسانی شد. (رکوردهای با کد ملی تکراری به‌روزرسانی می‌شوند، نه تکرار)";
+        if (!empty($res['users_created'])) {
+            $msg .= " + برای {$res['users_created']} نفر حساب کاربری واقعی ساخته شد (ورود با موبایل/کد ملی + رمز اولیه Demo@1234).";
+        }
         return back()->with('ok', $msg)->with('import_errors', $res['errors']);
     }
 

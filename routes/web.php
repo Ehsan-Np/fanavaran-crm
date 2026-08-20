@@ -203,6 +203,22 @@ Route::delete('/supplier-items/{item}', [\App\Http\Controllers\SupplierControlle
 
 /* ================= استخدام (فرم‌ساز + بانک رزومه) ================= */
 
+/* ================= 📋 شرح وظایف پرسنل (v5.18) ================= */
+
+Route::prefix('jobdesc')->name('jobdesc.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\JobDescriptionController::class, 'index'])->name('index');   // پرسنل عادی هم اسناد خودش را می‌بیند
+    Route::post('/', [\App\Http\Controllers\JobDescriptionController::class, 'store'])->middleware('perm:personnel.view')->name('store');
+    Route::get('/{jobdesc}', [\App\Http\Controllers\JobDescriptionController::class, 'show'])->middleware('perm:personnel.view')->name('show');
+    Route::put('/{jobdesc}', [\App\Http\Controllers\JobDescriptionController::class, 'update'])->middleware('perm:personnel.view')->name('update');
+    Route::delete('/{jobdesc}', [\App\Http\Controllers\JobDescriptionController::class, 'destroy'])->middleware('perm:personnel.view')->name('destroy');
+    Route::post('/{jobdesc}/assign', [\App\Http\Controllers\JobDescriptionController::class, 'assign'])->middleware('perm:personnel.view')->name('assign');
+    Route::post('/{jobdesc}/notify', [\App\Http\Controllers\JobDescriptionController::class, 'notify'])->middleware('perm:personnel.view')->name('notify');
+    Route::get('/{jobdesc}/print', [\App\Http\Controllers\JobDescriptionController::class, 'printView'])->middleware('perm:personnel.view')->name('print');
+});
+// رویت عمومی با لینک اختصاصی (بدون ورود) + تاییدیه
+Route::get('/jd/{token}', [\App\Http\Controllers\JobDescriptionController::class, 'publicView'])->name('jobdesc.public');
+Route::post('/jd/{token}/ack', [\App\Http\Controllers\JobDescriptionController::class, 'ack'])->name('jobdesc.ack');
+
 Route::prefix('recruitment')->name('recruitment.')->middleware('perm:personnel.manage')->group(function () {
     Route::get('/positions', [\App\Http\Controllers\RecruitmentController::class, 'positions'])->name('positions');
     Route::post('/positions', [\App\Http\Controllers\RecruitmentController::class, 'storePosition'])->name('positions.store');

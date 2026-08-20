@@ -93,7 +93,7 @@ class ContactExcelService
 
     private static function readRows(string $path): array
     {
-        return IOFactory::load($path)->getActiveSheet()->toArray(null, true, true, false);
+        return PersianFileConverter::sheetRows($path);    // 🔤 موتور تبدیل فارسی UTF-8
     }
 
     /* ================================================================

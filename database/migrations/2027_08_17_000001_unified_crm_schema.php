@@ -38,7 +38,7 @@ return new class extends Migration
     ];
 
     /** نام فایل‌های unified نسخه‌های قبلی — اگر ثبت شده باشند یعنی همه بخش‌های آن نسخه اجرا شده‌اند */
-    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema', '2027_08_11_000001_unified_crm_schema', '2027_08_12_000001_unified_crm_schema', '2027_08_13_000001_unified_crm_schema', '2027_08_14_000001_unified_crm_schema', '2027_08_15_000001_unified_crm_schema'];
+    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema', '2027_08_11_000001_unified_crm_schema', '2027_08_12_000001_unified_crm_schema', '2027_08_13_000001_unified_crm_schema', '2027_08_14_000001_unified_crm_schema', '2027_08_15_000001_unified_crm_schema', '2027_08_16_000001_unified_crm_schema'];
 
     /** آیا این بخش قبلاً (به هر شکلی) اجرا شده است؟ */
     private function legacyRan(string $section): bool
@@ -72,7 +72,61 @@ return new class extends Migration
         $this->upV514AttendanceSessions(); // ⏱ v5.14: چندین ورود/خروج در روز (مرخصی ساعتی)
         $this->upV516FullFeatures();   // 🚀 v5.16: بارکد فاکتور + نامه‌نگاری کامل + انبار/مشتری/تسک/PM/صیاد/چت/جستجو (گاردشده)
         $this->upV517BankFinance();    // 🏦 v5.17: درون‌ریزی صورتحساب بانکی + نرخ بازه‌ای + کماطی + مالی راننده (گاردشده)
+        $this->upV518JobDescriptions();// 📋 v5.18: شرح وظایف پرسنل با نسخه‌بندی و ابلاغ (گاردشده)
         $this->upPerformanceIndexes(); // ⚡ ایندکس‌های کارایی v5.7 (همیشه — idempotent)
+    }
+
+    /* ═══════════ v518 — شرح وظایف: سند وظایف + تخصیص + ابلاغ + تاییدیه ═══════════ */
+    private function upV518JobDescriptions(): void
+    {
+        /* سند شرح وظایف (برای یک مسئولیت/سِمت) */
+        if (!Schema::hasTable('job_descriptions')) Schema::create('job_descriptions', function (Blueprint $t) {
+            $t->id();
+            $t->string('title');                            // عنوان مسئولیت: اپراتور دیگ بخار، مسئول باسکول...
+            $t->text('summary')->nullable();                // شرح کلی مسئولیت
+            $t->unsignedInteger('version')->default(1);     // شماره نسخه — با هر بروزرسانی +۱
+            $t->string('jdate', 20);                        // تاریخ تدوین (شمسی)
+            $t->string('updated_jdate', 20)->nullable();    // تاریخ آخرین بروزرسانی (شمسی)
+            $t->string('status', 15)->default('active');    // active | archived
+            $t->foreignId('created_by')->nullable()->constrained('personnel')->nullOnDelete();
+            $t->timestamps();
+        });
+
+        /* بندهای وظایف (هر سند چند بند) */
+        if (!Schema::hasTable('job_description_items')) Schema::create('job_description_items', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('job_description_id')->constrained('job_descriptions')->cascadeOnDelete();
+            $t->text('body');                               // متن بند وظیفه
+            $t->string('category', 60)->nullable();         // دسته: روزانه/هفتگی/ایمنی/گزارش‌دهی...
+            $t->integer('sort')->default(0);
+            $t->timestamps();
+        });
+
+        /* تخصیص به پرسنل (با تیک چندنفره) + ابلاغ + تاییدیه مطالعه */
+        if (!Schema::hasTable('job_description_assignments')) Schema::create('job_description_assignments', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('job_description_id')->constrained('job_descriptions')->cascadeOnDelete();
+            $t->foreignId('personnel_id')->constrained('personnel')->cascadeOnDelete();
+            $t->unsignedInteger('notified_version')->default(0);   // آخرین نسخه‌ای که به او ابلاغ شده
+            $t->timestamp('notified_at')->nullable();              // زمان آخرین ابلاغ
+            $t->unsignedInteger('acked_version')->default(0);      // آخرین نسخه‌ای که رویت/تایید کرده
+            $t->timestamp('acked_at')->nullable();                 // زمان تاییدیه
+            $t->string('ack_token', 64)->unique();                 // لینک اختصاصی رویت (بدون نیاز به ورود)
+            $t->timestamps();
+            $t->unique(['job_description_id', 'personnel_id']);
+        });
+
+        /* تاریخچه نسخه‌های سند (متن کامل هر نسخه برای استناد) */
+        if (!Schema::hasTable('job_description_revisions')) Schema::create('job_description_revisions', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('job_description_id')->constrained('job_descriptions')->cascadeOnDelete();
+            $t->unsignedInteger('version');
+            $t->string('jdate', 20);                        // تاریخ این نسخه (شمسی)
+            $t->text('snapshot');                           // JSON کامل: عنوان + شرح + بندها
+            $t->string('change_note', 500)->nullable();     // شرح تغییرات این نسخه
+            $t->foreignId('changed_by')->nullable()->constrained('personnel')->nullOnDelete();
+            $t->timestamps();
+        });
     }
 
     /* ═══════════ v517 — مالی بانکی یکپارچه: درون‌ریزی صورتحساب + نرخ بازه‌ای + کماطی + راننده ═══════════ */
@@ -699,6 +753,7 @@ return new class extends Migration
 
     public function down(): void
     {
+        $this->downV518JobDescriptions();
         $this->downV517BankFinance();
         $this->downV516FullFeatures();
         $this->downV514AttendanceSessions();
@@ -717,6 +772,14 @@ return new class extends Migration
         $this->downPolygonPresenceFlags();
         $this->downAuditLogAndBotExpense();
         $this->downCreateFullCrmSchema();
+    }
+
+    private function downV518JobDescriptions(): void
+    {
+        Schema::dropIfExists('job_description_revisions');
+        Schema::dropIfExists('job_description_assignments');
+        Schema::dropIfExists('job_description_items');
+        Schema::dropIfExists('job_descriptions');
     }
 
     private function downV517BankFinance(): void

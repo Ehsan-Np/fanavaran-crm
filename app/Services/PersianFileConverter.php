@@ -137,6 +137,38 @@ class PersianFileConverter
         return $rows;
     }
 
+    /**
+     * 🔁 جایگزین سراسری IOFactory::load()->toArray() برای «همه» درون‌ریزی‌های سامانه —
+     * هر فایل (CSV/TXT/XLS/XLSX) اول از موتور تبدیل فارسی UTF-8 عبور می‌کند؛
+     * خروجی دقیقاً هم‌شکل toArray(null, true, true, false) است (آرایه ردیف‌ها با ایندکس عددی).
+     */
+    public static function sheetRows(string $path, ?string $extension = null): array
+    {
+        $ext = strtolower($extension ?: pathinfo($path, PATHINFO_EXTENSION));
+
+        // CSV/TXT: مسیر متنی با تبدیل انکدینگ کامل
+        if (in_array($ext, ['csv', 'txt'])) {
+            return self::rowsFromCsv($path);
+        }
+
+        // XLS/XLSX (یا پسوند ناشناخته): PhpSpreadsheet + نرمال‌سازی همه سلول‌ها
+        try {
+            $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReaderForFile($path);
+            if (method_exists($reader, 'setReadDataOnly')) $reader->setReadDataOnly(true);
+            $rows = $reader->load($path)->getActiveSheet()->toArray(null, true, true, false);
+        } catch (\Throwable $e) {
+            // شاید فایل با پسوند اکسل ولی محتوای CSV باشد — تلاش متنی
+            return self::rowsFromCsv($path);
+        }
+
+        foreach ($rows as &$row) {
+            foreach ($row as &$cell) {
+                if (is_string($cell)) $cell = self::normalizeFa(self::toUtf8($cell));
+            }
+        }
+        return $rows;
+    }
+
     /* ================= برون‌بری استاندارد ================= */
 
     /** افزودن BOM به خروجی CSV — باز شدن صحیح فارسی در اکسل ویندوز */

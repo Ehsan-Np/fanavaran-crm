@@ -297,6 +297,7 @@
         $menuGroups = [
           ['id' => 'hr', 'icon' => '👥', 'title' => 'منابع انسانی', 'items' => [
             ['personnel.index', 'personnel.*', '👥 پرسنل', 'personnel.view'],
+            ['jobdesc.index', 'jobdesc.*', '📋 شرح وظایف', null],
             ['shifts.index', 'shifts.*', '🕐 الگوهای شیفت', 'attendance.view'],
             ['roster.index', 'roster.*', '📆 جدول شیفت‌بندی ماهانه', 'attendance.view'],
             ['attendance.index', 'attendance.*', '📋 حضور و غیاب', 'attendance.view'],

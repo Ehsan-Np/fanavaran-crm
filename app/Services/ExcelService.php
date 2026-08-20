@@ -89,7 +89,7 @@ class ExcelService
     /* ---------------------------------- ایمپورت پرسنل ---------------------------------- */
     public static function importPersonnel(string $path): array
     {
-        $rows = IOFactory::load($path)->getActiveSheet()->toArray(null, true, true, false);
+        $rows = PersianFileConverter::sheetRows($path);   // 🔤 موتور تبدیل فارسی UTF-8
         $saved = 0; $errors = [];
         $marital = ['مجرد'=>'single','متاهل'=>'married','جدا شده'=>'divorced','همسر فوت شده'=>'widowed','همسر فوتی'=>'widowed'];
 
@@ -138,7 +138,46 @@ class ExcelService
                 $errors[] = "سطر $rowNum: " . $e->getMessage();
             }
         }
-        return ['saved' => $saved, 'errors' => $errors];
+
+        // 👥 برای «همه» پرسنل درون‌ریزی‌شده حساب کاربری واقعی ساخته می‌شود (نه فقط چند نفر خاص)
+        $users = self::ensureUsersForAllPersonnel();
+
+        return ['saved' => $saved, 'errors' => $errors, 'users_created' => $users];
+    }
+
+    /**
+     * 👥 ساخت حساب کاربری برای همه پرسنل فعالِ بدون حساب —
+     * ورود: شماره موبایل (یا کد ملی اگر موبایل ندارد) + رمز اولیه Demo@1234 (قابل تغییر توسط خود شخص).
+     * حساب‌های موجود دست نمی‌خورند. خروجی: تعداد حساب ساخته‌شده.
+     */
+    public static function ensureUsersForAllPersonnel(): int
+    {
+        $staffRole = \App\Models\Role::where('key', 'staff')->first();
+        $created = 0;
+
+        $withUser = \App\Models\User::whereNotNull('personnel_id')->pluck('personnel_id')->all();
+        foreach (Personnel::whereNotIn('id', $withUser)->get() as $p) {
+            // شناسه ورود: موبایل؛ اگر ندارد کد ملی (یکتا و واقعی خود شخص)
+            $login = $p->phone ?: $p->national_code;
+            if (!$login) continue;
+            if (\App\Models\User::where('mobile', $login)->exists()) continue;
+
+            \App\Models\User::create([
+                'name'               => $p->full_name,
+                'email'              => 'user' . $p->id . '@fanavaran-darya.local',
+                'mobile'             => $login,
+                'password'           => 'Demo@1234',
+                'password_enabled'   => true,
+                'otp_enabled'        => true,
+                'personnel_id'       => $p->id,
+                'role_id'            => $staffRole?->id,
+                'mobile_verified_at' => now(),
+                'is_active'          => $p->status === 'active',
+                'approval_status'    => 'approved',
+            ]);
+            $created++;
+        }
+        return $created;
     }
 
     private static function jToG($v): ?string

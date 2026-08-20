@@ -49,8 +49,133 @@ class DemoFullSeeder extends Seeder
         $this->chatConversations();
         $this->customersAndShipments();
         $this->ntswOrders();
+        $this->v518Showcase();   // 🚀 دموی امکانات v5.13 تا v5.18 (شرح وظایف/بانک/نرخ بازه‌ای/انبارگردانی/PM/قالب نامه/GL)
 
         $this->command?->info('✓ DemoFullSeeder — دیتای کامل تست همه بخش‌ها ساخته شد.');
+    }
+
+    /* ═══════════ دموی جامع امکانات نسخه‌های ۵.۱۳ تا ۵.۱۸ ═══════════ */
+    private function v518Showcase(): void
+    {
+        $p1 = Personnel::orderByRaw('CAST(code AS INTEGER) ASC')->first();
+        $fisher = \App\Models\Fisherman::first();
+        $driver = \App\Models\Driver::first();
+
+        /* ── 📋 شرح وظایف (v5.18): ۳ سند با تخصیص و ابلاغ ── */
+        if (\App\Models\JobDescription::count() === 0) {
+            $docs = [
+                ['اپراتور دیگ بخار', 'راهبری ایمن دیگ بخار ۱۲ تن کارخانه', [
+                    ['روزانه', 'بازدید فشار و دمای دیگ در ابتدای هر شیفت و ثبت در دفتر'],
+                    ['روزانه', 'کنترل سطح آب و عملکرد پمپ تغذیه'],
+                    ['هفتگی', 'بلودان و تخلیه رسوب مطابق دستورالعمل'],
+                    ['ایمنی', 'استفاده کامل از تجهیزات حفاظت فردی'],
+                    ['گزارش‌دهی', 'اعلام فوری هرگونه نشتی یا صدای غیرعادی به سرپرست فنی'],
+                ]],
+                ['مسئول باسکول', 'ثبت دقیق توزین ورودی/خروجی و صدور قبض', [
+                    ['روزانه', 'کالیبراسیون صفر باسکول در شروع کار'],
+                    ['روزانه', 'ثبت کامل مشخصات خودرو، راننده و صیاد در قبض'],
+                    ['روزانه', 'توزین پر و خالی هر خودرو و ثبت وزن خالص'],
+                    ['گزارش‌دهی', 'ارسال جمع تناژ روزانه به مدیر بازرگانی'],
+                ]],
+                ['انباردار', 'مدیریت ورود/خروج کالا و کاردکس', [
+                    ['روزانه', 'ثبت همه ورود و خروج‌ها در سامانه (کاردکس)'],
+                    ['هفتگی', 'کنترل اقلام زیر حداقل موجودی و اعلام نقطه سفارش'],
+                    ['ماهانه', 'مشارکت در انبارگردانی و شمارش فیزیکی'],
+                ]],
+            ];
+            foreach ($docs as $di => [$title, $summary, $items]) {
+                $doc = \App\Models\JobDescription::create([
+                    'title' => $title, 'summary' => $summary, 'version' => 1,
+                    'jdate' => $this->jdate(20 + $di * 5), 'status' => 'active',
+                    'created_by' => $p1?->id,
+                ]);
+                foreach ($items as $s => [$cat, $body]) {
+                    \App\Models\JobDescriptionItem::create(['job_description_id' => $doc->id, 'body' => $body, 'category' => $cat, 'sort' => $s]);
+                }
+                \App\Models\JobDescriptionRevision::create([
+                    'job_description_id' => $doc->id, 'version' => 1, 'jdate' => $doc->jdate,
+                    'snapshot' => $doc->fresh()->load('items')->snapshot(), 'change_note' => 'تدوین اولیه', 'changed_by' => $p1?->id,
+                ]);
+                // تخصیص به ۲ نفر + ابلاغ + یک نفر رویت کرده
+                foreach (Personnel::where('status', 'active')->skip(2 + $di * 2)->take(2)->get() as $k => $pp) {
+                    \App\Models\JobDescriptionAssignment::create([
+                        'job_description_id' => $doc->id, 'personnel_id' => $pp->id,
+                        'notified_version' => 1, 'notified_at' => now()->subDays(3),
+                        'acked_version' => $k === 0 ? 1 : 0, 'acked_at' => $k === 0 ? now()->subDays(2) : null,
+                        'ack_token' => \App\Models\JobDescriptionAssignment::newToken(),
+                    ]);
+                }
+            }
+        }
+
+        /* ── 💳 حساب‌های بانکی اشخاص (v5.17) ── */
+        if (\App\Models\BankAccount::count() === 0) {
+            if ($p1) \App\Models\BankAccount::create(['owner_type' => 'personnel', 'owner_id' => $p1->id,
+                'bank_name' => 'بانک رفاه کارگران', 'account_no' => '12441740', 'title' => 'حساب حقوق', 'is_default' => true, 'active' => true]);
+            if ($fisher) \App\Models\BankAccount::create(['owner_type' => 'fisherman', 'owner_id' => $fisher->id,
+                'bank_name' => 'بانک ملی', 'account_no' => '0110254789', 'iban' => 'IR120170000000110254789', 'is_default' => true, 'active' => true]);
+            if ($driver) \App\Models\BankAccount::create(['owner_type' => 'driver', 'owner_id' => $driver->id,
+                'bank_name' => 'بانک ملت', 'card_no' => '6104337812345678', 'title' => 'کارت کرایه', 'is_default' => true, 'active' => true]);
+        }
+        \App\Models\BankTxnTopic::seedDefaults();
+
+        /* ── 💹 نرخ‌های بازه‌ای (v5.17) ── */
+        if (\App\Models\PricePeriod::count() === 0) {
+            \App\Models\PricePeriod::create(['scope_type' => 'fisherman', 'scope_id' => null,
+                'from_jdate' => $this->jy . '/01/01', 'to_jdate' => $this->jy . '/06/31',
+                'price_per_kg' => 150000, 'note' => 'نرخ گروهی نیمه اول سال']);
+            if ($fisher) \App\Models\PricePeriod::create(['scope_type' => 'fisherman', 'scope_id' => $fisher->id,
+                'from_jdate' => $this->jy . '/04/01', 'to_jdate' => $this->jy . '/06/31',
+                'price_per_kg' => 165000, 'note' => 'توافق شخصی تابستان']);
+            \App\Models\PricePeriod::create(['scope_type' => 'driver', 'scope_id' => null,
+                'from_jdate' => $this->jy . '/01/01', 'to_jdate' => $this->jy . '/12/29',
+                'price_per_kg' => 9000, 'note' => 'کرایه گروهی سال جاری']);
+        }
+        // کماطی نمونه + پاداش
+        if ($fisher && !$fisher->komati_enabled) {
+            $fisher->update(['komati_enabled' => true, 'komati_per_kg' => 20000]);
+            \App\Models\PartyAdjustment::firstOrCreate(
+                ['party_type' => 'fisherman', 'party_id' => $fisher->id, 'kind' => 'bonus', 'jdate' => $this->jdate(10)],
+                ['amount' => 50000000, 'note' => 'پاداش فصل صید']);
+        }
+        if ($driver && (float) $driver->default_freight_per_kg == 0) {
+            $driver->update(['default_freight_per_kg' => 9000]);
+            \App\Models\DriverPayment::firstOrCreate(
+                ['driver_id' => $driver->id, 'reference_no' => 'DEMO-DRV-1'],
+                ['amount' => 120000000, 'date' => now()->subDays(9)->toDateString(), 'jdate' => $this->jdate(9),
+                 'bank_name' => 'بانک ملت', 'source' => 'manual', 'notes' => 'علی‌الحساب کرایه']);
+        }
+
+        /* ── 🏬 انبارگردانی نمونه (v5.16) ── */
+        if (\App\Models\Stocktaking::count() === 0 && \App\Models\WarehouseItem::count() > 0) {
+            $st = \App\Models\Stocktaking::create(['title' => 'انبارگردانی نمونه پایان فصل',
+                'jdate' => $this->jdate(5), 'status' => 'closed', 'created_by' => $p1?->id]);
+            foreach (\App\Models\WarehouseItem::take(5)->get() as $it) {
+                \App\Models\StocktakingLine::create(['stocktaking_id' => $st->id, 'item_id' => $it->id,
+                    'system_qty' => $it->stock, 'counted_qty' => $it->stock, 'note' => null]);
+            }
+        }
+
+        /* ── 🔧 سرویس دوره‌ای PM بیشتر (v5.16) ── */
+        if (\App\Models\MachineService::count() < 3) {
+            foreach (\App\Models\Machine::skip(1)->take(2)->get() as $mi => $m) {
+                $svc = new \App\Models\MachineService(['machine_id' => $m->id,
+                    'title' => $mi === 0 ? 'گریس‌کاری یاتاقان‌ها' : 'سرویس فیلتر هوا',
+                    'interval_days' => $mi === 0 ? 30 : 60, 'active' => true]);
+                $svc->syncDates($this->jdate(25));
+                $svc->save();
+            }
+        }
+
+        /* ── 📄 قالب‌های نامه بیشتر (v5.16) ── */
+        if (\App\Models\LetterTemplate::count() < 3) {
+            \App\Models\LetterTemplate::firstOrCreate(['title' => 'گزارش روزانه تولید'],
+                ['scope' => 'internal', 'category' => 'report', 'subject' => 'گزارش تولید مورخ ...',
+                 'body' => "با سلام و احترام؛\nگزارش تولید امروز به شرح زیر است:\n- تناژ ماهی ورودی: ... کیلوگرم\n- پودر تولیدی: ... کیسه\n- روغن تولیدی: ... بشکه\n- توقفات: ...", 'active' => true]);
+            \App\Models\LetterTemplate::firstOrCreate(['title' => 'درخواست خرید قطعه'],
+                ['scope' => 'internal', 'category' => 'request', 'subject' => 'درخواست خرید قطعه/ملزومات',
+                 'body' => "با سلام و احترام؛\nخواهشمند است نسبت به خرید اقلام زیر اقدام فرمایید:\n۱. ...\n۲. ...\nعلت نیاز: ...", 'active' => true]);
+        }
     }
 
     private function p(int $skip = 0): ?Personnel
