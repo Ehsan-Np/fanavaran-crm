@@ -51,7 +51,7 @@
     </div>
     <div class="card-b" style="padding:0;overflow-x:auto">
       <table>
-        <tr><th>کد</th><th>نام</th><th>پلاک</th><th>تلفن</th><th>حساب</th><th>تعداد بار</th><th>جمع وزن (kg)</th><th>عملیات</th></tr>
+        <tr><th>کد</th><th>نام</th><th>پلاک</th><th>تلفن</th><th>حساب</th><th>تعداد بار</th><th>جمع وزن (کیلوگرم)</th><th>عملیات</th></tr>
         @forelse($drivers as $d)
         <tr>
           <td>{{ $d->code ?? '—' }}</td>

@@ -85,7 +85,8 @@ class User extends Authenticatable
     public function newOtp(): string
     {
         $code = (string)random_int(100000, 999999);
-        $this->update(['otp_code' => $code, 'otp_expires_at' => now()->addMinutes(5), 'otp_attempts' => 0]);
+        // (v5.22) مدت اعتبار کدهای پیامکی از «تنظیمات پیشرفته» — حداقل ۱۰ دقیقه
+        $this->update(['otp_code' => $code, 'otp_expires_at' => now()->addMinutes(\App\Http\Controllers\SettingsController::otpMinutes()), 'otp_attempts' => 0]);
         return $code;
     }
 }

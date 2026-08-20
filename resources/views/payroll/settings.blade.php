@@ -2,11 +2,18 @@
 @section('title', 'تنظیمات حقوق و دستمزد سال ' . $year)
 @section('content')
 
+{{-- (v5.22) فرم «تغییر سال» جدا از فرم اصلی — فرم تودرتو در HTML نامعتبر است و باعث
+     بسته‌شدن زودهنگام فرم POST و از کار افتادن دکمه «ذخیره تنظیمات سال» می‌شد --}}
+<form method="GET" id="yearSwitchForm" action="{{ route('payroll.settings') }}"></form>
+
 <form method="POST" action="{{ route('payroll.settings.save') }}">
   @csrf
   <div class="card">
     <div class="card-h">پارامترهای قانونی سال شمسی
-      <form method="GET" style="display:inline"><input name="year" value="{{ $year }}" style="width:90px;display:inline-block"> <button class="btn btn-sm btn-outline">تغییر سال</button></form>
+      <span style="display:inline-flex;gap:6px;align-items:center">
+        <input form="yearSwitchForm" name="year" value="{{ $year }}" style="width:90px;display:inline-block">
+        <button form="yearSwitchForm" class="btn btn-sm btn-outline">تغییر سال</button>
+      </span>
     </div>
     <div class="card-b frm">
       <div><label>سال شمسی *</label><input name="year" value="{{ old('year', $setting->year ?? $year) }}" required></div>
@@ -54,11 +61,11 @@
       <div style="border-top:1px dashed var(--border);padding-top:12px;margin-bottom:12px">
         <label style="font-weight:700;display:block;margin-bottom:6px">سیاست پرداخت ایام مرخصی استعلاجی (ماده ۷۴ ق.کار + مواد ۵۹ و ۶۲ ق.تامین اجتماعی) {!! \App\Services\LegalGuide::icon('wage.sick') !!}</label>
         <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px">قاعده قانونی: «غرامت دستمزد» ایام بیماری با تامین اجتماعی است (بستری از روز اول؛ سرپایی از روز چهارم). پرداخت کارفرما اختیاری/تکمیلی است و با برچسب شفاف «کمک‌هزینه استعلاجی (تکمیلی کارفرما)» در فیش می‌آید تا با غرامت سازمان خلط نشود.</div>
-        
-      {{-- ═══ (v5.12) انطباق تکمیلی ═══ --}}
+
+      {{-- ═══ (v5.12 — اصلاح کامل ساختار در v5.22) انطباق تکمیلی ═══ --}}
       <div style="border:2px solid var(--accent);border-radius:10px;padding:12px 14px;background:#fffdf5;margin-bottom:14px">
         <strong style="display:block;margin-bottom:8px;color:var(--navy)">⚖ انطباق تکمیلی (ممیزی ۵.۱۱)</strong>
-        ;gap:8px;align-items:flex-start;font-weight:400;font-size:12.5px;margin-bottom:8px">
+        <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:12.5px;margin-bottom:8px">
           <input type="checkbox" name="food_allowance_insurable" value="1" style="width:17px;height:17px;margin-top:4px" @checked(old('food_allowance_insurable', $setting->food_allowance_insurable ?? false))>
           <span><strong>کمک‌هزینه غذای نقدی مشمول کسر حق بیمه باشد</strong><br>
           <span style="color:var(--muted);font-size:11.5px">ماده ۳۰ ق.تامین اجتماعی: مزایای «نقدی مستمر» مشمول بیمه است؛ اگر غذا غیرنقدی (سلف/ژتون) می‌دهید خاموش بماند (معاف).</span></span>
@@ -69,8 +76,6 @@
           <span style="color:var(--muted);font-size:11.5px">تا وقتی تایید نشود، بالای صفحه حقوق یادآور بروزرسانی معافیت ماده ۸۴ و پلکان‌ها نمایش داده می‌شود.</span></span>
         </label>
       </div>
-
-      <label style="display:flex
 
       <label style="display:flex;gap:8px;align-items:center;margin:0 0 6px;font-weight:400">
           <input type="radio" name="sick_pay_policy" value="none" style="width:16px;height:16px" @checked(old('sick_pay_policy', $setting->sick_pay_policy ?? 'none') === 'none')>

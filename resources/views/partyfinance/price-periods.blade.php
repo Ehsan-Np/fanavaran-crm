@@ -16,15 +16,30 @@
           @csrf
           <input type="hidden" name="scope_type" value="{{ $type }}">
           <div style="display:grid;gap:10px">
-            <div><label>دامنه اعمال</label>
-              <select name="scope_id">
-                <option value="">🌐 گروهی — همه {{ $type=='fisherman' ? 'صیادان' : 'رانندگان' }}</option>
-                @if($type=='fisherman')
-                  @foreach($fishermen as $f)<option value="{{ $f->id }}">👤 {{ $f->code }} — {{ $f->name }}</option>@endforeach
-                @else
-                  @foreach($drivers as $d)<option value="{{ $d->id }}">👤 {{ $d->name }}</option>@endforeach
-                @endif
-              </select>
+            {{-- (v5.22) دامنه اعمال با چک‌مارک لمسی + «انتخاب همه» — مناسب موبایل --}}
+            <div>
+              <label>دامنه اعمال (انتخاب با چک‌مارک)</label>
+              <div style="border:1.5px solid var(--border);border-radius:10px;overflow:hidden">
+                <div style="display:flex;gap:8px;align-items:center;background:#f8fafc;padding:8px 10px;border-bottom:1px solid var(--border);flex-wrap:wrap">
+                  <label style="display:flex;gap:8px;align-items:center;font-size:12.5px;font-weight:800;margin:0;cursor:pointer;white-space:nowrap">
+                    <input type="checkbox" name="scope_all" value="1" id="scAll" onchange="scAllChanged(this)" checked style="width:20px;height:20px">
+                    🌐 انتخاب همه {{ $type=='fisherman' ? 'صیادان' : 'رانندگان' }} (نرخ گروهی)
+                  </label>
+                  <span class="badge b-gold" id="scCount" style="margin-inline-start:auto">همه</span>
+                </div>
+                <div style="padding:8px 10px;border-bottom:1px solid var(--border);background:#fff">
+                  <input id="scSearch" placeholder="🔍 جستجوی نام..." oninput="scFilter()" style="font-size:12.5px">
+                </div>
+                <div id="scList" style="max-height:250px;overflow-y:auto;opacity:.45;pointer-events:none">
+                  @foreach(($type=='fisherman' ? $fishermen : $drivers) as $p)
+                  <label class="sc-row" data-name="{{ $p->name }} {{ $p->code ?? '' }}" style="display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid #f1f5f9;font-weight:400;cursor:pointer;margin:0">
+                    <input type="checkbox" name="scope_ids[]" value="{{ $p->id }}" onchange="scCount()" style="width:20px;height:20px;flex-shrink:0">
+                    <span style="font-size:13px">👤 {{ $p->code ?? '' }} {{ $p->name }}</span>
+                  </label>
+                  @endforeach
+                </div>
+              </div>
+              <div style="font-size:11px;color:var(--muted);margin-top:4px">تیک «انتخاب همه» = یک نرخ گروهی؛ برداشتن تیک = انتخاب چند نفر دلخواه با چک‌مارک (برای هر نفر نرخ شخصی ثبت می‌شود).</div>
             </div>
             <div style="display:flex;gap:8px">
               <div style="flex:1"><label>از تاریخ (شمسی) *</label><input name="from_jdate" placeholder="1404/05/01" required></div>
@@ -91,4 +106,24 @@
     <div style="padding:10px">{{ $periods->links() }}</div>
   </div>
 </div>
+
+<script>
+// (v5.22) چک‌مارک دامنه اعمال — «انتخاب همه» فهرست افراد را غیرفعال می‌کند (نرخ گروهی)
+function scAllChanged(el) {
+  const list = document.getElementById('scList');
+  list.style.opacity = el.checked ? '.45' : '1';
+  list.style.pointerEvents = el.checked ? 'none' : 'auto';
+  if (el.checked) list.querySelectorAll('input[type=checkbox]').forEach(c => c.checked = false);
+  scCount();
+}
+function scFilter() {
+  const q = document.getElementById('scSearch').value.trim();
+  document.querySelectorAll('.sc-row').forEach(r => { r.style.display = !q || r.dataset.name.includes(q) ? 'flex' : 'none'; });
+}
+function scCount() {
+  const all = document.getElementById('scAll').checked;
+  const n = document.querySelectorAll('#scList input[type=checkbox]:checked').length;
+  document.getElementById('scCount').textContent = all ? 'همه' : (n.toLocaleString('fa-IR') + ' نفر');
+}
+</script>
 @endsection

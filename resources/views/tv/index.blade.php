@@ -39,7 +39,7 @@
   <div class="panel">
     <h2>🏭 بچ‌های تولید در جریان</h2>
     <table id="tv-batches">
-      <tr><th>بچ</th><th>ماهی شارژشده (kg)</th><th>پودر تاکنون (kg)</th></tr>
+      <tr><th>بچ</th><th>ماهی شارژشده (کیلوگرم)</th><th>پودر تاکنون (کیلوگرم)</th></tr>
       @forelse($data['open_batches'] as $b)
       <tr><td>{{ $b['no'] }}</td><td>{{ number_format($b['fish']) }}</td><td>{{ number_format($b['meal']) }}</td></tr>
       @empty
@@ -68,7 +68,7 @@ setInterval(async () => {
     document.getElementById('tv-present').textContent = d.present;
     document.getElementById('tv-machines').textContent = d.machines_ok;
     document.getElementById('tv-repair').textContent = d.machines_repair;
-    let bt = '<tr><th>بچ</th><th>ماهی (kg)</th><th>پودر (kg)</th></tr>';
+    let bt = '<tr><th>بچ</th><th>ماهی (کیلوگرم)</th><th>پودر (کیلوگرم)</th></tr>';
     if (d.open_batches.length) d.open_batches.forEach(b => bt += `<tr><td>${b.no}</td><td>${b.fish.toLocaleString()}</td><td>${b.meal.toLocaleString()}</td></tr>`);
     else bt += '<tr><td colspan="3" style="color:#8fa8c4">بچ بازی نیست</td></tr>';
     document.getElementById('tv-batches').innerHTML = bt;

@@ -14,6 +14,8 @@ class MachineService extends Model
     protected $casts = ['last_done' => 'date', 'next_due' => 'date', 'active' => 'boolean'];
 
     public function machine() { return $this->belongsTo(Machine::class); }
+    /** (v5.22) نفر فنی مسئول اطلاع‌رسانی خودکار */
+    public function notifyPersonnel() { return $this->belongsTo(Personnel::class, 'notify_personnel_id'); }
 
     /** همگام‌سازی تاریخ‌ها از ورودی شمسی؛ اگر خالی بود مبنا = امروز */
     public function syncDates(?string $lastDoneJdate): void

@@ -38,7 +38,7 @@ return new class extends Migration
     ];
 
     /** نام فایل‌های unified نسخه‌های قبلی — اگر ثبت شده باشند یعنی همه بخش‌های آن نسخه اجرا شده‌اند */
-    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema', '2027_08_11_000001_unified_crm_schema', '2027_08_12_000001_unified_crm_schema', '2027_08_13_000001_unified_crm_schema', '2027_08_14_000001_unified_crm_schema', '2027_08_15_000001_unified_crm_schema', '2027_08_16_000001_unified_crm_schema', '2027_08_17_000001_unified_crm_schema', '2027_08_18_000001_unified_crm_schema'];
+    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema', '2027_08_11_000001_unified_crm_schema', '2027_08_12_000001_unified_crm_schema', '2027_08_13_000001_unified_crm_schema', '2027_08_14_000001_unified_crm_schema', '2027_08_15_000001_unified_crm_schema', '2027_08_16_000001_unified_crm_schema', '2027_08_17_000001_unified_crm_schema', '2027_08_18_000001_unified_crm_schema', '2027_08_19_000001_unified_crm_schema'];
 
     /** آیا این بخش قبلاً (به هر شکلی) اجرا شده است؟ */
     private function legacyRan(string $section): bool
@@ -74,7 +74,120 @@ return new class extends Migration
         $this->upV517BankFinance();    // 🏦 v5.17: درون‌ریزی صورتحساب بانکی + نرخ بازه‌ای + کماطی + مالی راننده (گاردشده)
         $this->upV518JobDescriptions();// 📋 v5.18: شرح وظایف پرسنل با نسخه‌بندی و ابلاغ (گاردشده)
         $this->upV521Enterprise();     // 🏭 v5.21: تولید/QC/بهای تمام‌شده + چک + تطبیق بانکی + استهلاک + بودجه + ارزیابی + HSE + آموزش + قیف فروش + گزارش‌ساز + 2FA (گاردشده)
+        $this->upV522Enhancements();   // 🛠 v5.22: نامه بانکی انتخابی + بارکد فرم‌ها + تاریخچه رویت درخواست‌ها + مرخصی↔حضورغیاب + آنالیز کامل QC + قطعات مشترک دستگاه‌ها + توکن صورتحساب طرف حساب (گاردشده)
         $this->upPerformanceIndexes(); // ⚡ ایندکس‌های کارایی v5.7 (همیشه — idempotent)
+    }
+
+    /* ═══════════ v522 — بهبودهای عملیاتی: نامه بانکی انتخابی، بارکد فرم‌ها، تاریخچه رویت، مرخصی↔حضورغیاب، آنالیز QC، قطعات مشترک ═══════════ */
+    private function upV522Enhancements(): void
+    {
+        /* ① نامه بانکی: ثبت اینکه هر پرسنل در کدام نامه‌ها آمده + امکان نامه برای «تعداد مشخصی از پرسنل»
+         *    (حذف قید unique(year,month) لازم نیست — نامه‌های بعدی همان ماه با scope=custom مجازند) */
+        Schema::table('bank_payroll_letters', function (Blueprint $t) {
+            if (!Schema::hasColumn('bank_payroll_letters', 'scope')) {
+                $t->string('scope', 12)->default('all');      // all = همه پرسنل ماه | custom = انتخابی
+            }
+        });
+
+        /* ② بارکد اختصاصی فرم‌های چاپی: توکن عمومی روی درخواست‌های مرخصی/مساعده/وام */
+        Schema::table('leave_requests', function (Blueprint $t) {
+            if (!Schema::hasColumn('leave_requests', 'public_token')) $t->string('public_token', 64)->nullable()->unique();
+            if (!Schema::hasColumn('leave_requests', 'shift_title'))  $t->string('shift_title', 100)->nullable();   // شیفت انتخابی کاربر در روز مرخصی
+            if (!Schema::hasColumn('leave_requests', 'shift_hours'))  $t->string('shift_hours', 40)->nullable();    // ساعت کاری شیفت (مثل 07:00-19:00)
+            if (!Schema::hasColumn('leave_requests', 'attendance_synced_at')) $t->timestamp('attendance_synced_at')->nullable(); // زمان درج در جدول حضورغیاب
+            // اسنپ‌شات هویتی برای «تطابق نام و کد ملی» هنگام درج مرخصی در حضورغیاب (ضد تداخل ثبتِ نیابتی مدیران)
+            if (!Schema::hasColumn('leave_requests', 'snap_full_name'))     $t->string('snap_full_name', 180)->nullable();
+            if (!Schema::hasColumn('leave_requests', 'snap_national_code')) $t->string('snap_national_code', 10)->nullable();
+        });
+        Schema::table('money_requests', function (Blueprint $t) {
+            if (!Schema::hasColumn('money_requests', 'public_token')) $t->string('public_token', 64)->nullable()->unique();
+        });
+
+        /* ③ تاریخچه رویت درخواست‌ها — چه کسی، چه زمانی، کدام درخواست را دید */
+        if (!Schema::hasTable('request_views')) Schema::create('request_views', function (Blueprint $t) {
+            $t->id();
+            $t->string('viewable_type', 30);               // leave_request | money_request
+            $t->unsignedBigInteger('viewable_id');
+            $t->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+            $t->string('jdt', 20);                         // شمسی خوانا 1405/05/29 14:30
+            $t->timestamp('viewed_at')->useCurrent();
+            $t->index(['viewable_type', 'viewable_id'], 'idx_reqview_viewable');
+        });
+
+        /* ④ آنالیز کامل پودر ماهی (بر پایه IFFO/FAO/استاندارد ملی): فیلدهای تکمیلی روی qc_tests */
+        Schema::table('qc_tests', function (Blueprint $t) {
+            if (!Schema::hasColumn('qc_tests', 'ash_pct'))        $t->decimal('ash_pct', 5, 2)->nullable();        // خاکستر
+            if (!Schema::hasColumn('qc_tests', 'sand_pct'))       $t->decimal('sand_pct', 5, 2)->nullable();       // خاکستر نامحلول در اسید (شن)
+            if (!Schema::hasColumn('qc_tests', 'fiber_pct'))      $t->decimal('fiber_pct', 5, 2)->nullable();      // فیبر خام
+            if (!Schema::hasColumn('qc_tests', 'histamine_ppm'))  $t->decimal('histamine_ppm', 8, 1)->nullable();  // هیستامین ppm
+            if (!Schema::hasColumn('qc_tests', 'digestibility_pct')) $t->decimal('digestibility_pct', 5, 2)->nullable(); // هضم‌پذیری پپسین
+            if (!Schema::hasColumn('qc_tests', 'ammonia_pct'))    $t->decimal('ammonia_pct', 5, 2)->nullable();    // ازت آمونیاکی
+            if (!Schema::hasColumn('qc_tests', 'peroxide_meq'))   $t->decimal('peroxide_meq', 6, 1)->nullable();   // عدد پراکسید روغن meq/kg
+            if (!Schema::hasColumn('qc_tests', 'antioxidant_ppm'))$t->decimal('antioxidant_ppm', 8, 1)->nullable();// آنتی‌اکسیدان (اتوکسی‌کوئین) ppm
+            if (!Schema::hasColumn('qc_tests', 'salmonella'))     $t->string('salmonella', 12)->nullable();        // negative | positive
+            if (!Schema::hasColumn('qc_tests', 'enterobacteria')) $t->string('enterobacteria', 30)->nullable();    // cfu/g
+            if (!Schema::hasColumn('qc_tests', 'sample_no'))      $t->string('sample_no', 40)->nullable();         // شماره نمونه آزمایشگاه
+        });
+
+        /* ⑤ قطعات مشترک: هر قلم انبار می‌تواند به چند دستگاه متصل باشد */
+        if (!Schema::hasTable('machine_item_links')) Schema::create('machine_item_links', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('machine_id')->constrained('machines')->cascadeOnDelete();
+            $t->foreignId('warehouse_item_id')->constrained('warehouse_items')->cascadeOnDelete();
+            $t->string('note', 200)->nullable();           // محل نصب/کاربرد در این دستگاه
+            $t->timestamps();
+            $t->unique(['machine_id', 'warehouse_item_id'], 'mil_machine_item_unique');
+        });
+
+        /* ⑥ چک‌لیست هفتگی دستگاه‌ها */
+        if (!Schema::hasTable('machine_checklist_items')) Schema::create('machine_checklist_items', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('machine_id')->constrained('machines')->cascadeOnDelete();
+            $t->string('title', 250);                      // شرح آیتم کنترلی هفتگی
+            $t->unsignedSmallInteger('sort')->default(0);
+            $t->boolean('active')->default(true);
+            $t->timestamps();
+        });
+
+        /* ⑥ب اسناد فنی دستگاه: نقشه طراحی/ساخت، کاتالوگ، دفترچه و هر جزئیات فنی */
+        if (!Schema::hasTable('machine_documents')) Schema::create('machine_documents', function (Blueprint $t) {
+            $t->id();
+            $t->foreignId('machine_id')->constrained('machines')->cascadeOnDelete();
+            $t->string('kind', 20)->default('other');      // drawing نقشه | catalog کاتالوگ | manual دفترچه | cert گواهی | other
+            $t->string('title', 200);
+            $t->string('path', 300);                       // مسیر فایل (فقط با Media::url سرو می‌شود)
+            $t->string('original_name', 200)->nullable();
+            $t->unsignedBigInteger('size_bytes')->default(0);
+            $t->foreignId('uploaded_by')->nullable()->constrained('users')->nullOnDelete();
+            $t->timestamps();
+        });
+
+        /* ⑥ج اطلاع‌رسانی خودکار سرویس دوره‌ای به نفر فنی (پیامک/پیام‌رسان) */
+        Schema::table('machine_services', function (Blueprint $t) {
+            if (!Schema::hasColumn('machine_services', 'notify_personnel_id')) {
+                $t->foreignId('notify_personnel_id')->nullable()->constrained('personnel')->nullOnDelete();
+            }
+            if (!Schema::hasColumn('machine_services', 'notify_days_before')) $t->unsignedTinyInteger('notify_days_before')->default(3);
+            if (!Schema::hasColumn('machine_services', 'last_notified_jdate')) $t->string('last_notified_jdate', 12)->nullable();
+        });
+
+        /* ⑦الف حذف قید «هر ماه فقط یک نامه بانکی» — برای نامه‌های انتخابی چند نامه در ماه مجاز است */
+        try { Schema::table('bank_payroll_letters', fn (Blueprint $t) => $t->dropUnique('bank_payroll_letters_year_month_unique')); } catch (\Throwable) {}
+
+        /* ⑦ صورتحساب آنلاین صیاد/راننده: توکن عمومی */
+        Schema::table('fishermen', function (Blueprint $t) {
+            if (!Schema::hasColumn('fishermen', 'public_token')) $t->string('public_token', 64)->nullable()->unique();
+        });
+        Schema::table('drivers', function (Blueprint $t) {
+            if (!Schema::hasColumn('drivers', 'public_token')) $t->string('public_token', 64)->nullable()->unique();
+        });
+    }
+
+    private function downV522Enhancements(): void
+    {
+        Schema::dropIfExists('machine_checklist_items');
+        Schema::dropIfExists('machine_item_links');
+        Schema::dropIfExists('request_views');
     }
 
     /* ═══════════ v521 — ارتقای Enterprise: تولید، مالی پیشرفته، HR تکمیلی، قیف فروش ═══════════ */

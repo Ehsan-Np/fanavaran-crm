@@ -86,6 +86,18 @@
   /* (v5.14) راست‌چین کامل selectها و گزینه‌ها در همه مرورگرها — رفع خالی‌ماندن سمت راست منوی آبشاری */
   select { direction: rtl; text-align: right; text-align-last: right; }
   select option { direction: rtl; text-align: right; }
+  /* (v5.22) رفع سراسری مشکل نمایش منوهای کشویی:
+     ① ظاهر بومی مرورگر با فلش اختصاصی RTL جایگزین می‌شود (iOS/Safari گاهی متن را می‌بُرید)
+     ② حداقل ارتفاع لمسی و رنگ پس‌زمینه صریح برای حالت تاریک اندروید
+     ③ گزینه‌ها با پس‌زمینه سفید و متن تیره — رفع «گزینه نامرئی» در برخی مرورگرها */
+  select {
+    -webkit-appearance: none; -moz-appearance: none; appearance: none;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: left 12px center; background-size: 12px 8px;
+    padding-left: 32px; min-height: 38px; color: #0f172a; cursor: pointer;
+  }
+  select option { background: #fff; color: #0f172a; }
+  select:disabled { opacity: .55; cursor: not-allowed; }
   input:focus, select:focus, textarea:focus { outline: 2px solid rgba(30,58,95,.25); border-color: var(--navy); }
   .frm { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
   .frm .full { grid-column: 1 / -1; }

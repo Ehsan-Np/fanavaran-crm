@@ -33,6 +33,9 @@
       <button class="btn btn-primary">فیلتر</button>
     </form>
     <a class="btn btn-outline" href="{{ route('weighbridge.export', request()->query()) }}">⬇ خروجی اکسل</a>
+    <form method="POST" action="{{ route('weighbridge.auto-assign') }}" style="display:inline">
+      @csrf <button class="btn btn-primary" title="اتصال خودکار قبض‌ها به پروفایل صیاد و راننده بر اساس تطبیق نام">🔗 اتصال خودکار به پروفایل‌ها</button>
+    </form>
     <form method="POST" action="{{ route('weighbridge.import') }}" enctype="multipart/form-data" style="display:flex;gap:8px;align-items:flex-end">
       @csrf
       <div><label>آپلود خروجی نرم‌افزار باسکول (اکسل/CSV)</label><input type="file" name="file" accept=".xlsx,.xls,.csv,.txt" required style="max-width:240px"></div>
@@ -52,8 +55,18 @@
         <td>{{ $rec->jdate }}</td>
         <td>{{ $rec->time }}</td>
         <td><span class="badge {{ $rec->direction=='in'?'b-blue':'b-gold' }}">{{ $rec->direction=='in'?'ورودی':'خروجی' }}</span></td>
-        <td>{{ $rec->fisherman->name ?? $rec->seller_name ?? '—' }}</td>
-        <td>{{ $rec->driver->name ?? $rec->driver_name ?? '—' }}</td>
+        <td>
+          @if($rec->fisherman)
+            <a href="{{ route('partyfinance.statement', ['type' => 'fisherman', 'id' => $rec->fisherman_id]) }}" title="صورتحساب کامل صیاد">{{ $rec->fisherman->name }}</a>
+            <span title="متصل به پروفایل صیاد" style="color:var(--green);font-size:10px">✓</span>
+          @else {{ $rec->seller_name ?? '—' }} @endif
+        </td>
+        <td>
+          @if($rec->driver)
+            <a href="{{ route('partyfinance.statement', ['type' => 'driver', 'id' => $rec->driver_id]) }}" title="صورتحساب کامل راننده">{{ $rec->driver->name }}</a>
+            <span title="متصل به پروفایل راننده" style="color:var(--green);font-size:10px">✓</span>
+          @else {{ $rec->driver_name ?? '—' }} @endif
+        </td>
         <td>{{ $rec->truck_no ?? '—' }}</td>
         <td>{{ $rec->product_name ?? '—' }}</td>
         <td class="money">{{ number_format($rec->gross_weight) }}</td>
@@ -61,6 +74,7 @@
         <td>{{ $rec->payment_method ?? '—' }}</td>
         <td>{{ $rec->operator ?? '—' }}</td>
         <td style="white-space:nowrap">
+          <a class="btn btn-sm btn-outline" href="{{ route('weighbridge.print', $rec) }}" target="_blank" title="چاپ قبض باسکول A5">🖨</a>
           @if(auth()->user()->canEdit('weighbridge'))
           <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('editWb{{ $rec->id }}').style.display='flex'">✏</button>
           {{-- مودال ویرایش قبض --}}
@@ -82,7 +96,7 @@
                     <div><label>راننده</label><input name="driver_name" value="{{ $rec->driver_name }}"></div>
                     <div><label>کامیون</label><input name="truck_no" value="{{ $rec->truck_no }}" style="direction:ltr;text-align:center"></div>
                     <div><label>کالا</label><input name="product_name" value="{{ $rec->product_name }}"></div>
-                    <div><label>وزن کل (kg)</label><input name="gross_weight" type="number" value="{{ (int)$rec->gross_weight }}"></div>
+                    <div><label>وزن کل (کیلوگرم)</label><input name="gross_weight" type="number" value="{{ (int)$rec->gross_weight }}"></div>
                     <div><label>وزن کامیون</label><input name="truck_weight" type="number" value="{{ (int)$rec->truck_weight }}"></div>
                     <div><label>وزن خالص (خالی=خودکار)</label><input name="net_weight" type="number" value="{{ (int)$rec->net_weight }}"></div>
                     <div><label>فی هر تن (ریال)</label><input name="price_per_ton" type="number" value="{{ (int)$rec->price_per_ton }}"></div>

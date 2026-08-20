@@ -12,6 +12,7 @@
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
   <a href="{{ route('warehouse.stocktakings') }}" class="btn btn-outline">📋 انبارگردانی</a>
   <a href="{{ route('warehouse.transactions') }}" class="btn btn-outline">🔄 همه تراکنش‌ها</a>
+  <a href="{{ route('warehouse.print-blank', request()->only('category_id', 'warehouse_id')) }}" target="_blank" class="btn btn-outline">🖨 فرم خام موجودی (کاغذی)</a>
   <details style="display:inline-block">
     <summary class="btn btn-outline" style="cursor:pointer;list-style:none">🏬 مدیریت انبارها ({{ $warehouses->count() }})</summary>
     <div class="card" style="position:absolute;z-index:30;min-width:320px;margin-top:6px;box-shadow:0 8px 24px rgba(0,0,0,.15)">

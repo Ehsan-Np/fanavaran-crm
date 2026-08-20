@@ -37,11 +37,96 @@ class MachineController extends Controller
     public function show(Machine $machine)
     {
         $machine->load(['groups.attributes_', 'repairs.technician', 'repairs.stockTransactions.item',
-                        'stockTransactions.item', 'stockTransactions.takenBy', 'services']);
+                        'stockTransactions.item', 'stockTransactions.takenBy', 'services.notifyPersonnel',
+                        'itemLinks.item.machineLinks.machine', 'checklistItems', 'documents']);
         return view('machines.show', [
             'machine' => $machine,
             'personnel' => Personnel::where('status', 'active')->orderByRaw('CAST(code AS INTEGER) ASC')->get(['id', 'first_name', 'last_name', 'code']),
+            'warehouseItems' => \App\Models\WarehouseItem::orderBy('name')->get(['id', 'name', 'code', 'stock', 'unit']),
         ]);
+    }
+
+    /* ═══════════ (v5.22) شناسنامه چاپی دستگاه + موجودی انبار و قطعات مشترک ═══════════ */
+    public function printProfile(Machine $machine)
+    {
+        $machine->load(['groups.attributes_', 'services', 'checklistItems', 'documents',
+                        'itemLinks.item.machineLinks.machine', 'repairs.technician']);
+        return view('machines.print-profile', ['machine' => $machine]);
+    }
+
+    /** (v5.22) فرم خام چک‌لیست هفتگی — نسخه کاغذی برای پرسنل */
+    public function printChecklist(Machine $machine)
+    {
+        $machine->load('checklistItems');
+        return view('machines.print-checklist', ['machine' => $machine]);
+    }
+
+    /** (v5.22) فرم خام گزارش تعمیرات — نسخه کاغذی */
+    public function printRepairForm(Machine $machine)
+    {
+        return view('machines.print-repair-form', ['machine' => $machine]);
+    }
+
+    /* ---------------- (v5.22) اسناد فنی: نقشه/کاتالوگ/دفترچه ---------------- */
+
+    public function storeDocument(Request $r, Machine $machine)
+    {
+        $r->validate([
+            'kind' => 'required|in:drawing,catalog,manual,cert,other',
+            'title' => 'required|string|max:200',
+            'file' => 'required|file|mimes:pdf,jpg,jpeg,png,dwg,dxf,zip|max:20480',
+        ], [], ['title' => 'عنوان سند', 'file' => 'فایل']);
+        $f = $r->file('file');
+        $machine->documents()->create([
+            'kind' => $r->kind, 'title' => $r->title,
+            'path' => $f->store('machine-documents'),
+            'original_name' => $f->getClientOriginalName(),
+            'size_bytes' => $f->getSize(),
+            'uploaded_by' => auth()->id(),
+        ]);
+        return back()->with('ok', 'سند فنی «' . $r->title . '» در پرونده دستگاه بایگانی شد.');
+    }
+
+    public function destroyDocument(\App\Models\MachineDocument $document)
+    {
+        @unlink(storage_path('app/' . $document->path));
+        $document->delete();
+        return back()->with('ok', 'سند فنی حذف شد.');
+    }
+
+    /* ---------------- (v5.22) قطعات انبار متصل (مشترک بین دستگاه‌ها) ---------------- */
+
+    public function linkItem(Request $r, Machine $machine)
+    {
+        $r->validate(['warehouse_item_id' => 'required|exists:warehouse_items,id', 'note' => 'nullable|string|max:200']);
+        $link = \App\Models\MachineItemLink::firstOrCreate(
+            ['machine_id' => $machine->id, 'warehouse_item_id' => $r->warehouse_item_id],
+            ['note' => $r->note]
+        );
+        $item = $link->item;
+        $others = \App\Models\MachineItemLink::where('warehouse_item_id', $item->id)->where('machine_id', '!=', $machine->id)->count();
+        return back()->with('ok', "قلم «{$item->name}» به این دستگاه متصل شد" . ($others ? " — ⚠ این قطعه با {$others} دستگاه دیگر مشترک است." : '.'));
+    }
+
+    public function unlinkItem(\App\Models\MachineItemLink $link)
+    {
+        $link->delete();
+        return back()->with('ok', 'اتصال قلم انبار از دستگاه برداشته شد.');
+    }
+
+    /* ---------------- (v5.22) چک‌لیست هفتگی ---------------- */
+
+    public function storeChecklistItem(Request $r, Machine $machine)
+    {
+        $r->validate(['title' => 'required|string|max:250']);
+        $machine->checklistItems()->create(['title' => $r->title, 'sort' => (int) $machine->checklistItems()->max('sort') + 1, 'active' => true]);
+        return back()->with('ok', 'آیتم چک‌لیست هفتگی اضافه شد.');
+    }
+
+    public function destroyChecklistItem(\App\Models\MachineChecklistItem $item)
+    {
+        $item->delete();
+        return back()->with('ok', 'آیتم چک‌لیست حذف شد.');
     }
 
     public function update(Request $r, Machine $machine)
@@ -138,6 +223,8 @@ class MachineController extends Controller
             'interval_days' => 'required|integer|min:1|max:3650',
             'last_done_jdate' => 'nullable|string|max:12',
             'notes' => 'nullable|string',
+            'notify_personnel_id' => 'nullable|exists:personnel,id',   // (v5.22) اطلاع‌رسانی خودکار
+            'notify_days_before' => 'nullable|integer|min:0|max:30',
         ], [], ['title' => 'شرح سرویس', 'interval_days' => 'بازه تکرار']);
 
         $svc = new \App\Models\MachineService($data + ['machine_id' => $machine->id, 'active' => true]);
@@ -154,6 +241,8 @@ class MachineController extends Controller
             'interval_days' => 'required|integer|min:1|max:3650',
             'last_done_jdate' => 'nullable|string|max:12',
             'notes' => 'nullable|string',
+            'notify_personnel_id' => 'nullable|exists:personnel,id',
+            'notify_days_before' => 'nullable|integer|min:0|max:30',
         ]);
         $service->fill($data + ['active' => $r->boolean('active', true)]);
         $service->syncDates($data['last_done_jdate'] ?? null);

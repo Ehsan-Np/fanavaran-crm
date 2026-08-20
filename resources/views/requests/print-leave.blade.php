@@ -2,6 +2,7 @@
   'printTitle' => 'فرم درخواست مرخصی',
   'printNo' => 'مر-' . str_pad($leave->id, 4, '0', STR_PAD_LEFT),
   'printDate' => \Morilog\Jalali\Jalalian::fromDateTime($leave->created_at)->format('Y/m/d'),
+  'printQr' => \App\Services\Qr::dataUri(route('public.leave-form', $leave->ensureToken())),
 ])
 @section('form-body')
 
@@ -37,6 +38,12 @@
     </td>
     <th>وضعیت</th><td><strong>{{ ['pending'=>'در انتظار','in_approval'=>'در گردش تایید','approved'=>'تاییدشده','rejected'=>'ردشده'][$leave->status] ?? $leave->status }}</strong></td>
   </tr>
+  @if($leave->shift_title || $leave->shift_hours)
+  <tr>
+    <th>شیفت روز مرخصی</th><td>{{ $leave->shift_title ?: '—' }}</td>
+    <th>ساعت کاری شیفت</th><td>{{ $leave->shift_hours ?: '—' }}</td>
+  </tr>
+  @endif
 </table>
 
 <div class="sec-h">علت / توضیحات</div>

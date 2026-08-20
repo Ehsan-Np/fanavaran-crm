@@ -141,6 +141,7 @@ class SettingsController extends Controller
         'sec_lockout_minutes'      => ['30', 'مدت قفل حساب پس از تلاش‌های ناموفق (دقیقه)'],
         'sec_session_minutes'      => ['720', 'مدت اعتبار نشست کاربر (دقیقه — پیش‌فرض ۱۲ ساعت)'],
         'sec_min_password_len'     => ['8', 'حداقل طول رمز عبور کاربران'],
+        'sec_otp_valid_minutes'    => ['10', 'مدت اعتبار کدهای پیامکی — ورود، تایید امضا، تایید هویت و سیاست‌نامه (دقیقه — حداقل ۱۰)'],
         'sec_force_logout_inactive'=> ['0', 'خروج خودکار کاربران غیرفعال‌شده'],
         // سیاست فایل و آپلود
         'file_max_upload_mb'       => ['10', 'حداکثر حجم آپلود پیوست‌ها (مگابایت)'],
@@ -162,6 +163,12 @@ class SettingsController extends Controller
         'backup_auto_days'         => ['7', 'یادآوری پشتیبان‌گیری هر چند روز (۰ = خاموش)'],
     ];
 
+    /** (v5.22) مدت اعتبار کدهای پیامکی (OTP) — قابل تنظیم، هرگز کمتر از ۱۰ دقیقه */
+    public static function otpMinutes(): int
+    {
+        return max(10, (int) self::adv('sec_otp_valid_minutes'));
+    }
+
     /** خواندن یک تنظیم پیشرفته با fallback به پیش‌فرض */
     public static function adv(string $key): string
     {
@@ -177,6 +184,7 @@ class SettingsController extends Controller
             'sec_lockout_minutes'    => 'required|integer|min:5|max:1440',
             'sec_session_minutes'    => 'required|integer|min:30|max:10080',
             'sec_min_password_len'   => 'required|integer|min:6|max:32',
+            'sec_otp_valid_minutes'  => 'required|integer|min:10|max:120',
             'file_max_upload_mb'     => 'required|integer|min:1|max:100',
             'file_chat_max_mb'       => 'required|integer|min:1|max:50',
             'retention_gps_months'   => 'required|integer|min:1|max:60',

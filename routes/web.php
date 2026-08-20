@@ -129,6 +129,8 @@ Route::prefix('weighbridge')->name('weighbridge.')->middleware('perm:weighbridge
     Route::get('/', [WeighbridgeController::class, 'index'])->name('index');
     Route::post('/import', [WeighbridgeController::class, 'import'])->name('import');
     Route::get('/export', [WeighbridgeController::class, 'export'])->name('export');
+    Route::post('/auto-assign', [WeighbridgeController::class, 'autoAssign'])->name('auto-assign');   // (v5.22) اتصال خودکار قبض‌ها به پروفایل صیاد/راننده
+    Route::get('/{record}/print', [WeighbridgeController::class, 'printTicket'])->name('print');       // (v5.22) چاپ قبض تکی
     Route::put('/{record}', [WeighbridgeController::class, 'update'])->middleware('act:weighbridge,edit')->name('update');
     Route::delete('/{record}', [WeighbridgeController::class, 'destroy'])->middleware('act:weighbridge,delete')->name('destroy');
 });
@@ -292,6 +294,16 @@ Route::prefix('machines')->name('machines.')->middleware('perm:machines.view')->
     Route::put('/services/{service}', [MachineController::class, 'updateService'])->name('services.update');
     Route::post('/services/{service}/done', [MachineController::class, 'doneService'])->name('services.done');
     Route::delete('/services/{service}', [MachineController::class, 'destroyService'])->name('services.destroy');
+    // (v5.22) شناسنامه چاپی + فرم‌های خام + اسناد فنی + قطعات مشترک + چک‌لیست هفتگی
+    Route::get('/{machine}/print', [MachineController::class, 'printProfile'])->name('print');
+    Route::get('/{machine}/print-checklist', [MachineController::class, 'printChecklist'])->name('print-checklist');
+    Route::get('/{machine}/print-repair-form', [MachineController::class, 'printRepairForm'])->name('print-repair-form');
+    Route::post('/{machine}/documents', [MachineController::class, 'storeDocument'])->name('documents.store');
+    Route::delete('/documents/{document}', [MachineController::class, 'destroyDocument'])->name('documents.destroy');
+    Route::post('/{machine}/link-item', [MachineController::class, 'linkItem'])->name('link-item');
+    Route::delete('/item-links/{link}', [MachineController::class, 'unlinkItem'])->name('unlink-item');
+    Route::post('/{machine}/checklist', [MachineController::class, 'storeChecklistItem'])->name('checklist.store');
+    Route::delete('/checklist/{item}', [MachineController::class, 'destroyChecklistItem'])->name('checklist.destroy');
 });
 
 /* ================= فاز ۴ — انبار ================= */
@@ -300,6 +312,7 @@ Route::prefix('warehouse')->name('warehouse.')->middleware('perm:warehouse.view'
     Route::get('/', [WarehouseController::class, 'index'])->name('index');
     Route::post('/', [WarehouseController::class, 'store'])->name('store');
     Route::get('/transactions', [WarehouseController::class, 'transactions'])->name('transactions');
+    Route::get('/print-blank', [WarehouseController::class, 'printBlankForm'])->name('print-blank');   // (v5.22) فرم خام کاغذی موجودی
     Route::delete('/transactions/{transaction}', [WarehouseController::class, 'destroyTransaction'])->name('transactions.destroy');
     // چند انبار مجزا
     Route::post('/warehouses', [WarehouseController::class, 'storeWarehouse'])->name('warehouses.store');
@@ -414,10 +427,12 @@ Route::prefix('requests')->name('requests.')->group(function () {
     Route::get('/loans', [MoneyRequestController::class, 'loans'])->name('loans');
     Route::post('/money', [MoneyRequestController::class, 'store'])->name('money.store');
     Route::post('/money/{moneyRequest}/act', [MoneyRequestController::class, 'act'])->name('money.act');
+    Route::put('/money/{moneyRequest}', [MoneyRequestController::class, 'update'])->name('money.update');       // (v5.22) ویرایش کامل
     Route::delete('/money/{moneyRequest}', [MoneyRequestController::class, 'destroy'])->name('money.destroy');
     // مرخصی با گردش کار (جدا)
     Route::get('/leaves', [MoneyRequestController::class, 'leaves'])->name('leaves');
     Route::post('/leaves', [MoneyRequestController::class, 'storeLeave'])->name('leaves.store');
+    Route::put('/leaves/{leave}', [MoneyRequestController::class, 'updateLeave'])->name('leaves.update');       // (v5.22) ویرایش کامل
     Route::post('/leaves/{leave}/act', [MoneyRequestController::class, 'actLeave'])->name('leaves.act');
     /* چاپ فرم‌های درخواست (A4 با گردش تایید و مبانی قانونی) */
     Route::get('/money/{moneyRequest}/print', [MoneyRequestController::class, 'printMoney'])->name('money.print');
@@ -720,6 +735,11 @@ Route::prefix('bank-letters')->name('bankletter.')->middleware('perm:payroll.vie
 
 // نسخه آنلاین عمومی نامه بانکی با اسکن بارکد اختصاصی ماه — بدون لاگین
 Route::get('/b/{token}', [\App\Http\Controllers\BankPayrollLetterController::class, 'publicView'])->name('bankletter.public');
+
+/* ═══ (v5.22) نسخه آنلاین عمومی فرم‌های چاپی با بارکد اختصاصی — بدون لاگین ═══ */
+Route::get('/frm/leave/{token}', [MoneyRequestController::class, 'publicLeaveForm'])->name('public.leave-form');
+Route::get('/frm/money/{token}', [MoneyRequestController::class, 'publicMoneyForm'])->name('public.money-form');
+Route::get('/pf/{token}', [\App\Http\Controllers\PartyFinanceController::class, 'publicStatement'])->name('public.party-statement'); // صورتحساب آنلاین صیاد/راننده
 
 /* ================= سامانه جامع تجارت — NTSW (v5.8) ================= */
 

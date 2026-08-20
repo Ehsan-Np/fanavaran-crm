@@ -53,6 +53,30 @@ class Kernel extends ConsoleKernel
             } catch (\Throwable) {
             }
         })->dailyAt('08:00')->name('daily-reminders')->withoutOverlapping();
+
+        /* 🔔 (v5.22) اطلاع‌رسانی خودکار سرویس‌های دوره‌ای به نفرات فنی —
+         * برای هر سرویسِ دارای «نفر فنی»، از N روز قبل از سررسید، پیامک/پیام‌رسان
+         * ارسال می‌شود (هر سررسید فقط یک‌بار — گارد last_notified_jdate). */
+        $schedule->call(function () {
+            try {
+                $today = \Morilog\Jalali\Jalalian::now()->format('Y/m/d');
+                \App\Models\MachineService::with(['machine', 'notifyPersonnel'])
+                    ->where('active', true)->whereNotNull('notify_personnel_id')->whereNotNull('next_due')
+                    ->get()->each(function ($svc) use ($today) {
+                        $days = $svc->daysToDue();
+                        if ($days === null || $days > (int) ($svc->notify_days_before ?? 3)) return;
+                        if ($svc->last_notified_jdate === $svc->next_due_jdate) return; // ضد تکرار: هر سررسید یک‌بار
+                        if (!$svc->notifyPersonnel) return;
+                        $when = $days < 0 ? abs($days) . ' روز از سررسید گذشته!' : ($days === 0 ? 'امروز سررسید است.' : $days . ' روز تا سررسید مانده.');
+                        \App\Services\NotificationService::send(['kavenegar', 'bale', 'telegram'],
+                            "🔧 یادآور سرویس دوره‌ای\nهمکار گرامی {$svc->notifyPersonnel->full_name}\nدستگاه: {$svc->machine->name}\nسرویس: {$svc->title}\nسررسید: {$svc->next_due_jdate} — {$when}\nپس از انجام، در سامانه «✔ انجام شد» را بزنید.\nشرکت فن آوران دریا",
+                            \App\Services\NotificationService::recipientFromPersonnel($svc->notifyPersonnel));
+                        $svc->forceFill(['last_notified_jdate' => $svc->next_due_jdate])->saveQuietly();
+                    });
+            } catch (\Throwable $e) {
+                \Log::error('اطلاع‌رسانی PM ناموفق: ' . $e->getMessage());
+            }
+        })->dailyAt('07:30')->name('pm-service-notify')->withoutOverlapping();
     }
 
     /**

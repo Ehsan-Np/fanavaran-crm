@@ -27,7 +27,7 @@ class PrivacyAcceptanceController extends Controller
         if ($user->privacy_accepted_at) return redirect('/');
 
         $code = (string) random_int(100000, 999999);
-        $user->update(['privacy_otp' => $code, 'privacy_otp_expires_at' => now()->addMinutes(10)]);
+        $user->update(['privacy_otp' => $code, 'privacy_otp_expires_at' => now()->addMinutes(\App\Http\Controllers\SettingsController::otpMinutes())]);
 
         $channels = array_filter(array_map('trim', explode(',', (string) \App\Models\AppSetting::get('otp_channels', 'kavenegar'))));
         $results = NotificationService::send($channels ?: ['kavenegar'],

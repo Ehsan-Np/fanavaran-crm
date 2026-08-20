@@ -5,6 +5,10 @@
 <div class="card">
   <div class="card-h">مشخصات کلی
     <span>
+      {{-- (v5.22) شناسنامه چاپی + فرم‌های خام کاغذی --}}
+      <a class="btn btn-sm btn-gold" href="{{ route('machines.print', $machine) }}" target="_blank">🖨 چاپ شناسنامه دستگاه (+ موجودی انبار)</a>
+      <a class="btn btn-sm btn-outline" href="{{ route('machines.print-checklist', $machine) }}" target="_blank">📋 فرم خام چک‌لیست هفتگی</a>
+      <a class="btn btn-sm btn-outline" href="{{ route('machines.print-repair-form', $machine) }}" target="_blank">🔧 فرم خام تعمیرات</a>
       <form method="POST" action="{{ route('machines.copy', $machine) }}" style="display:inline">
         @csrf<button class="btn btn-sm btn-outline">کپی دستگاه</button>
       </form>
@@ -96,6 +100,130 @@
   </div>
 </div>
 
+{{-- ============ (v5.22) اسناد فنی: نقشه طراحی/ساخت، کاتالوگ، دفترچه ============ --}}
+<div class="grid g2" style="grid-template-columns: 380px 1fr">
+  <div class="card" style="align-self:flex-start">
+    <div class="card-h">📁 بایگانی سند فنی جدید</div>
+    <div class="card-b">
+      <form method="POST" action="{{ route('machines.documents.store', $machine) }}" enctype="multipart/form-data">
+        @csrf
+        <div style="display:grid;gap:10px">
+          <div><label>نوع سند *</label>
+            <select name="kind">
+              @foreach(\App\Models\MachineDocument::KINDS as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach
+            </select>
+          </div>
+          <div><label>عنوان سند *</label><input name="title" placeholder="نقشه ساخت خشک‌کن — نمای جانبی" required></div>
+          <div><label>فایل * (PDF/عکس/DWG/DXF/ZIP — تا ۲۰MB)</label><input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.dwg,.dxf,.zip" required></div>
+          <button class="btn btn-gold">📁 بایگانی سند فنی</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h">اسناد فنی دستگاه ({{ $machine->documents->count() }}) — نقشه، کاتالوگ، دفترچه و جزئیات فنی</div>
+    <div class="card-b" style="padding:0;overflow-x:auto">
+      <table>
+        <tr><th>نوع</th><th>عنوان</th><th>فایل</th><th>حجم</th><th>تاریخ</th><th></th></tr>
+        @forelse($machine->documents as $doc)
+        <tr>
+          <td>{{ $doc->kindLabel() }}</td>
+          <td><strong>{{ $doc->title }}</strong></td>
+          <td><a href="{{ \App\Services\Media::url($doc->path) }}" target="_blank" style="font-size:12px;direction:ltr;display:inline-block">{{ $doc->original_name }}</a></td>
+          <td style="font-size:11px">{{ number_format($doc->size_bytes / 1024) }} KB</td>
+          <td style="font-size:11px">{{ \Morilog\Jalali\Jalalian::fromDateTime($doc->created_at)->format('Y/m/d') }}</td>
+          <td><form method="POST" action="{{ route('machines.documents.destroy', $doc) }}" onsubmit="return confirm('حذف سند فنی؟')">@csrf @method('DELETE')<button class="btn btn-sm btn-danger">🗑</button></form></td>
+        </tr>
+        @empty
+        <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px">سندی بایگانی نشده — نقشه طراحی/ساخت، کاتالوگ و دفترچه دستگاه را اینجا بارگذاری کنید.</td></tr>
+        @endforelse
+      </table>
+    </div>
+  </div>
+</div>
+
+{{-- ============ (v5.22) قطعات انبار متصل — قطعات مشترک بین دستگاه‌ها شفاف ============ --}}
+<div class="grid g2" style="grid-template-columns: 380px 1fr">
+  <div class="card" style="align-self:flex-start">
+    <div class="card-h">📦 اتصال قلم انبار به این دستگاه</div>
+    <div class="card-b">
+      <form method="POST" action="{{ route('machines.link-item', $machine) }}">
+        @csrf
+        <div style="display:grid;gap:10px">
+          <div><label>قلم انبار *</label>
+            <select name="warehouse_item_id" required>
+              <option value="">— انتخاب قلم —</option>
+              @foreach($warehouseItems as $wi)<option value="{{ $wi->id }}">{{ $wi->code ? $wi->code . ' — ' : '' }}{{ $wi->name }} (موجودی: {{ number_format((float)$wi->stock) }} {{ $wi->unit }})</option>@endforeach
+            </select>
+          </div>
+          <div><label>کاربرد در این دستگاه (اختیاری)</label><input name="note" placeholder="بلبرینگ محور اصلی خشک‌کن"></div>
+          <button class="btn btn-gold">🔗 اتصال قلم به دستگاه</button>
+        </div>
+      </form>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:10px;line-height:2">اگر یک قلم به چند دستگاه متصل شود، در همه‌جا (از جمله شناسنامه چاپی) به‌عنوان <strong>«قطعه مشترک»</strong> با نام دستگاه‌های دیگر مشخص می‌شود.</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h">قطعات انبار این دستگاه ({{ $machine->itemLinks->count() }}) — با وضعیت موجودی و اشتراک</div>
+    <div class="card-b" style="padding:0;overflow-x:auto">
+      <table>
+        <tr><th>قلم</th><th>کد</th><th>موجودی فعلی</th><th>کاربرد</th><th>اشتراک با سایر دستگاه‌ها</th><th></th></tr>
+        @forelse($machine->itemLinks as $link)
+        @php $others = $link->item ? $link->item->machineLinks->where('machine_id', '!=', $machine->id)->map(fn($l) => $l->machine?->name)->filter()->values() : collect(); @endphp
+        <tr @if($others->count()) style="background:#fffbeb" @endif>
+          <td><strong>{{ $link->item->name ?? '—' }}</strong></td>
+          <td>{{ $link->item->code ?? '—' }}</td>
+          <td class="money">{{ $link->item ? number_format((float)$link->item->stock) . ' ' . ($link->item->unit ?: '') : '—' }}
+            @if($link->item && $link->item->stock < $link->item->min_stock)<span class="badge b-red" style="font-size:10px">کمبود!</span>@endif
+          </td>
+          <td style="font-size:12px">{{ $link->note ?: '—' }}</td>
+          <td style="font-size:11.5px">
+            @if($others->count())
+              <span class="badge b-gold" style="font-size:10px">⚠ قطعه مشترک</span> {{ $others->implode('، ') }}
+            @else
+              <span class="badge b-gray" style="font-size:10px">اختصاصی</span>
+            @endif
+          </td>
+          <td><form method="POST" action="{{ route('machines.unlink-item', $link) }}" onsubmit="return confirm('برداشتن اتصال قلم از دستگاه؟')">@csrf @method('DELETE')<button class="btn btn-sm btn-danger">✖</button></form></td>
+        </tr>
+        @empty
+        <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px">قلمی متصل نشده — از فرم کنار، قطعات مصرفی این دستگاه را متصل کنید.</td></tr>
+        @endforelse
+      </table>
+    </div>
+  </div>
+</div>
+
+{{-- ============ (v5.22) چک‌لیست هفتگی دستگاه ============ --}}
+<div class="card">
+  <div class="card-h">📋 چک‌لیست هفتگی ({{ $machine->checklistItems->count() }} آیتم)
+    <span style="display:inline-flex;gap:8px">
+      <a class="btn btn-sm btn-outline" href="{{ route('machines.print-checklist', $machine) }}" target="_blank">🖨 چاپ فرم خام هفتگی</a>
+    </span>
+  </div>
+  <div class="card-b">
+    <form method="POST" action="{{ route('machines.checklist.store', $machine) }}" style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+      @csrf
+      <input name="title" placeholder="شرح کنترل هفتگی — مثلاً: بازدید تسمه‌ها و کشش آنها" style="flex:1;min-width:220px" required>
+      <button class="btn btn-sm btn-gold">+ افزودن آیتم</button>
+    </form>
+    @if($machine->checklistItems->count())
+    <table>
+      <tr><th style="width:50px">#</th><th>شرح کنترل</th><th style="width:60px"></th></tr>
+      @foreach($machine->checklistItems as $i => $ci)
+      <tr>
+        <td>{{ $i+1 }}</td>
+        <td>{{ $ci->title }}</td>
+        <td><form method="POST" action="{{ route('machines.checklist.destroy', $ci) }}">@csrf @method('DELETE')<button class="btn btn-sm btn-danger">✖</button></form></td>
+      </tr>
+      @endforeach
+    </table>
+    @else
+    <div style="color:var(--muted);font-size:12.5px">آیتمی تعریف نشده — آیتم‌های کنترلی هفتگی را اضافه کنید تا فرم خام چاپی نیز بر اساس آنها ساخته شود.</div>
+    @endif
+  </div>
+</div>
+
 {{-- ============ سرویس دوره‌ای برنامه‌ریزی‌شده (PM) ============ --}}
 <div class="grid g2" style="grid-template-columns: 380px 1fr">
   <div class="card" style="align-self:flex-start">
@@ -108,6 +236,15 @@
           <div style="display:flex;gap:8px">
             <div style="flex:1"><label>هر چند روز؟ *</label><input name="interval_days" type="number" min="1" max="3650" required placeholder="90"></div>
             <div style="flex:1"><label>آخرین انجام (شمسی — خالی = امروز)</label><input name="last_done_jdate" placeholder="{{ \Morilog\Jalali\Jalalian::now()->format('Y/m/d') }}"></div>
+          </div>
+          {{-- (v5.22) اطلاع‌رسانی خودکار به نفر فنی --}}
+          <div style="display:flex;gap:8px">
+            <div style="flex:2"><label>🔔 نفر فنی برای اطلاع‌رسانی خودکار (پیامک + پیام‌رسان)</label>
+              <select name="notify_personnel_id"><option value="">— بدون اطلاع‌رسانی —</option>
+                @foreach($personnel as $p)<option value="{{ $p->id }}">{{ $p->code }} — {{ $p->full_name }}</option>@endforeach
+              </select>
+            </div>
+            <div style="flex:1"><label>چند روز قبل از سررسید؟</label><input name="notify_days_before" type="number" min="0" max="30" value="3"></div>
           </div>
           <div><label>توضیحات</label><textarea name="notes" rows="2"></textarea></div>
           <button class="btn btn-gold">ثبت برنامه سرویس</button>

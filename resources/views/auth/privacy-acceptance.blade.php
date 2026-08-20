@@ -8,7 +8,8 @@
   * { margin:0; padding:0; box-sizing:border-box; font-family:Vazirmatn,Tahoma,sans-serif; }
   :root { --navy:#1e3a5f; --gold:#c9a227; --muted:#64748b; --red:#b91c1c; --green:#166534; }
   body { background:linear-gradient(135deg,#16283f,#1e3a5f 60%,#2c5282); min-height:100vh; padding:24px 12px; }
-  .wrap { max-width:860px; margin:0 auto; background:#fff; border-radius:14px; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,.35); }
+  /* (v5.22) بدون محدودیت عرض — دقیقاً متناسب با صفحه */
+  .wrap { width:100%; margin:0 auto; background:#fff; border-radius:14px; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,.35); }
   .head { background:var(--navy); color:#fff; padding:20px; text-align:center; }
   .head h1 { font-size:17px; }
   .head p { font-size:12px; color:#a7bcd6; margin-top:5px; }

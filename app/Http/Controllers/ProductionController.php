@@ -221,15 +221,27 @@ class ProductionController extends Controller
 
     public function addQc(Request $r, ProductionBatch $batch)
     {
+        // (v5.22) آنالیز کامل پودر ماهی — همه فیلدها طبق IFFO/FAO/BIS
         $data = $r->validate([
-            'protein_pct'  => 'nullable|numeric|min:0|max:100',
-            'moisture_pct' => 'nullable|numeric|min:0|max:100',
-            'fat_pct'      => 'nullable|numeric|min:0|max:100',
-            'tvn'          => 'nullable|numeric|min:0',
-            'salt_pct'     => 'nullable|numeric|min:0|max:100',
-            'ffa_pct'      => 'nullable|numeric|min:0|max:100',
-            'grade'        => 'nullable|in:A,B,C',
-            'note'         => 'nullable|string|max:500',
+            'protein_pct'       => 'nullable|numeric|min:0|max:100',
+            'moisture_pct'      => 'nullable|numeric|min:0|max:100',
+            'fat_pct'           => 'nullable|numeric|min:0|max:100',
+            'ash_pct'           => 'nullable|numeric|min:0|max:100',
+            'sand_pct'          => 'nullable|numeric|min:0|max:100',
+            'fiber_pct'         => 'nullable|numeric|min:0|max:100',
+            'salt_pct'          => 'nullable|numeric|min:0|max:100',
+            'tvn'               => 'nullable|numeric|min:0',
+            'histamine_ppm'     => 'nullable|numeric|min:0',
+            'ammonia_pct'       => 'nullable|numeric|min:0|max:100',
+            'ffa_pct'           => 'nullable|numeric|min:0|max:100',
+            'peroxide_meq'      => 'nullable|numeric|min:0',
+            'antioxidant_ppm'   => 'nullable|numeric|min:0',
+            'digestibility_pct' => 'nullable|numeric|min:0|max:100',
+            'salmonella'        => 'nullable|in:negative,positive',
+            'enterobacteria'    => 'nullable|string|max:30',
+            'sample_no'         => 'nullable|string|max:40',
+            'grade'             => 'nullable|in:A,B,C',
+            'note'              => 'nullable|string|max:500',
         ], [], ['protein_pct' => 'پروتئین', 'tvn' => 'TVN']);
 
         // درجه: دستی مقدم؛ وگرنه خودکار از پروتئین/TVN

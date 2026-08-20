@@ -72,16 +72,18 @@
             <div><label>تاریخ برداشت و واریز</label><input name="pay_jdate" value="{{ $letter->pay_jdate }}" style="direction:ltr;text-align:center"></div>
             <div><label>عنوان پرداخت *</label><input name="pay_title" value="{{ $letter->pay_title }}" required></div>
 
-            <div style="border-top:1px solid var(--border);padding-top:10px">
-              <label style="font-weight:700;margin-bottom:6px;display:block">امضاهای پایین فرم (فعال/غیرفعال)</label>
-              <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:6px">
-                <input type="checkbox" name="show_sign_hr" value="1" @checked($letter->show_sign_hr)> امضای واحد منابع انسانی
+            {{-- (v5.22) راست‌چین کامل: عرض چک‌باکس صریح شد تا قانون سراسری input{width:100%}
+                 آن را تمام‌عرض نکند و متن برچسب به سطر بعد/چپ پرتاب نشود --}}
+            <div style="border-top:1px solid var(--border);padding-top:10px;direction:rtl;text-align:right">
+              <label style="font-weight:700;margin-bottom:6px;display:block;text-align:right">امضاهای پایین فرم (فعال/غیرفعال)</label>
+              <label style="display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;font-size:13px;margin-bottom:6px;font-weight:400;cursor:pointer;text-align:right">
+                <input type="checkbox" name="show_sign_hr" value="1" @checked($letter->show_sign_hr) style="width:18px;height:18px;flex:0 0 18px;margin:0"> <span>امضای واحد منابع انسانی</span>
               </label>
-              <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:6px">
-                <input type="checkbox" name="show_sign_accounting" value="1" @checked($letter->show_sign_accounting)> امضای واحد حسابداری
+              <label style="display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;font-size:13px;margin-bottom:6px;font-weight:400;cursor:pointer;text-align:right">
+                <input type="checkbox" name="show_sign_accounting" value="1" @checked($letter->show_sign_accounting) style="width:18px;height:18px;flex:0 0 18px;margin:0"> <span>امضای واحد حسابداری</span>
               </label>
-              <label style="display:flex;align-items:center;gap:8px;font-size:13px">
-                <input type="checkbox" name="show_sign_ceo" value="1" @checked($letter->show_sign_ceo)> مهر شرکت و امضای مدیرعامل
+              <label style="display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;font-size:13px;font-weight:400;cursor:pointer;text-align:right">
+                <input type="checkbox" name="show_sign_ceo" value="1" @checked($letter->show_sign_ceo) style="width:18px;height:18px;flex:0 0 18px;margin:0"> <span>مهر شرکت و امضای مدیرعامل</span>
               </label>
             </div>
             <button class="btn btn-primary">💾 ذخیره تغییرات</button>

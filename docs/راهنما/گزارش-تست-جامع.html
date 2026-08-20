@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>گزارش تست جامع سامانه CRM فن آوران دریا — نسخه ۵.۲۱</title>
+<title>گزارش تست جامع سامانه CRM فن آوران دریا — نسخه ۵.۲۲</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; font-family:Vazirmatn,Tahoma,sans-serif; }
   body { background:#f1f5f9; color:#1e293b; line-height:2; padding:24px 12px; }
@@ -19,7 +19,7 @@
 <body>
 <div class="wrap">
   <div class="head">
-    <h1>✅ گزارش تست جامع — نسخه ۵.۲۱</h1>
+    <h1>✅ گزارش تست جامع — نسخه ۵.۲۲</h1>
     <p style="color:#bbf7d0;font-size:13px;margin-top:6px">همه تست‌ها با curl روی نصب واقعی + تست نصب از صفر روی بسته ZIP انجام شده است</p>
   </div>
 
@@ -76,7 +76,7 @@
   </div>
 
   <div class="card" style="text-align:center;color:#64748b;font-size:12px">
-    گزارش تست جامع — نسخه ۵.۲۱ | ورود دمو: 09024561001 / Demo@1234
+    گزارش تست جامع — نسخه ۵.۲۲ | ورود دمو: 09024561001 / Demo@1234
   </div>
 </div>
 
@@ -366,6 +366,26 @@
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">گزارش‌ساز: خروجی CSV چک‌ها با BOM (EF BB BF) و ستون‌های انتخابی | API: login+token ← batches (با Yield) + cheques/due</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 مجموعه تست خودکار PHPUnit: ۱۲ تست / ۶۹ سنجش — همگی سبز</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">۱۹ صفحه جدید + رگرسیون صفحات قبلی = همگی 200</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۲۲ — بهبودهای عملیاتی ۲۲گانه</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">تنظیمات حقوق: بلوک «بیمه غذای نقدی» رندر سالم + POST ذخیره ← food_allowance_insurable=TRUE و tax_table_confirmed=TRUE در دیتابیس تایید شد</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">نامه بانکی انتخابی: نامه ۳نفره (scope=custom) + نامه دوم همان ماه برای ۲۴ نفر باقی‌مانده + تلاش صدور تکراری برای نفر دارای نامه ← رد شد + تفکیک ۳ با نامه / ۲۴ بدون نامه در صفحه</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">مرخصی با شیفت: ثبت با «شیفت روز 07:00-19:00» + تطابق نام/کدملی (نام اشتباه ← رد شد و رکوردی ساخته نشد) ← تایید ۲مرحله‌ای ← درج خودکار ۲ روز daily_leave در حضورغیاب با ذکر شیفت در یادداشت</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">بارکد فرم‌ها: چاپ مرخصی/مساعده با QR در سربرگ + فرم عمومی /frm/leave/ و /frm/money/ بدون لاگین = 200</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">ویرایش کامل درخواست‌ها: مبلغ مساعده ۳۰م ← ۴۵م ویرایش شد + تاریخچه رویت (۱۸ رویت با نام/زمان) ثبت و نمایش داده شد</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">OTP: پیش‌فرض otpMinutes=۱۰ + تنظیم روی ۲۵ ← انقضای کد جدید ۲۵ دقیقه‌ای تایید شد (User/SignatureRequest/PrivacyAcceptance)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">باسکول: اتصال خودکار گروهی قبض‌ها به پروفایل + چاپ قبض A5 با لوگو = 200 + ویرایش قبض از داخل صورتحساب صیاد (نقش admin)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">صورتحساب صیاد: لوگو + QR + نسخه آنلاین /pf/ بدون لاگین = 200 + بلوک آمار کلان مدیریتی + نسخه بدون قیمت با «صفر» اطلاعیه + «کیلوگرم» سراسری تایید شد</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">نرخ بازه‌ای چک‌مارکی: ۲ صیاد انتخابی ← ۲ نرخ شخصی ۱۴۵٬۰۰۰ + «انتخاب همه» ← ۱ نرخ گروهی ۱۵۰٬۰۰۰</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">آنالیز کامل QC: ثبت ۱۶ فیلد (پروتئین ۶۶.۵، خاکستر ۱۱.۴، هیستامین ۳۲۰، هضم ۹۱.۵، سالمونلا منفی...) ← درجه A خودکار</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">دستگاه‌ها: آپلود نقشه فنی + اتصال قلم انبار به ۲ دستگاه ← علامت «قطعه مشترک» در شناسنامه چاپی (۲ مورد) + چک‌لیست هفتگی + چاپ ۴ فرم (شناسنامه/چک‌لیست/تعمیرات/موجودی انبار) = همگی 200</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">سرویس دوره‌ای با اطلاع‌رسانی: notify_personnel_id + notify_days_before ذخیره شد + مسیر ارسال بدون کلید واقعی، بدون خطا (graceful)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">فاکتور: دکمه «صدور فاکتور جدید» + فهرست چک‌مارکی مشتریان با جستجو رندر شد | سیاست‌نامه بدون max-width</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 PHPUnit: ۱۴ تست / ۷۱ سنجش — همگی سبز | نصب از صفر SQLite + MySQL (۱۶۵ جدول)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
   </table>
 </div>
 </body>

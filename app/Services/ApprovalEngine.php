@@ -92,7 +92,10 @@ class ApprovalEngine
 
         $request->update(['flow_status' => 'approved', 'status' => 'approved', 'reviewed_at' => now()]);
         self::notifyRequester($requester, $type, $request, 'درخواست مرخصی شما تایید نهایی شد ✓');
-        return ['ok' => true, 'msg' => 'مرخصی تایید نهایی شد و به درخواست‌دهنده اطلاع داده شد.'];
+
+        // (v5.22) درج خودکار مرخصی تاییدشده در جدول حضور و غیاب (با تطابق نام و کد ملی)
+        $sync = \App\Services\LeaveAttendanceSync::apply($request->fresh());
+        return ['ok' => true, 'msg' => 'مرخصی تایید نهایی شد و به درخواست‌دهنده اطلاع داده شد. ' . $sync['msg']];
     }
 
     /** ثبت واریز توسط حسابداری + اطلاع‌رسانی رسید به کاربر و همه مدیران زنجیره */

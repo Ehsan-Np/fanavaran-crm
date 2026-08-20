@@ -137,7 +137,7 @@
             $trend = count($vals) >= 2 ? end($vals) - $vals[count($vals)-2] : null;
           @endphp
           @if($trend !== null)
-            <span class="badge {{ $trend >= 0 ? 'b-green' : 'b-red' }}">{{ $trend >= 0 ? '▲' : '▼' }} {{ number_format(abs($trend)) }} kg</span>
+            <span class="badge {{ $trend >= 0 ? 'b-green' : 'b-red' }}">{{ $trend >= 0 ? '▲' : '▼' }} {{ number_format(abs($trend)) }} کیلوگرم</span>
           @else <span class="badge b-gray">تک‌سال</span> @endif
         </td>
       </tr>

@@ -42,12 +42,38 @@ class PartyFinanceController extends Controller
     public function printStatement(Request $r, string $type, int $id)
     {
         abort_unless(in_array($type, ['fisherman', 'driver']), 404);
+        $party = $type === 'fisherman' ? Fisherman::findOrFail($id) : Driver::findOrFail($id);
         return view('partyfinance.print', [
             'st'        => PartyStatementService::statement($type, $id, $r->filled('year') ? (int) $r->year : null),
             'withPrice' => $r->input('with_price', '1') === '1',
             'jYear'     => $r->filled('year') ? (int) $r->year : null,
             'today'     => Jalalian::now()->format('Y/m/d'),
+            'qr'        => \App\Services\Qr::dataUri(route('public.party-statement', self::ensurePartyToken($party))),
+            'isPublic'  => false,
         ]);
+    }
+
+    /** (v5.22) صورتحساب آنلاین صیاد/راننده — با اسکن بارکد اختصاصی، بدون لاگین */
+    public function publicStatement(string $token)
+    {
+        $party = Fisherman::where('public_token', $token)->first();
+        $type = 'fisherman';
+        if (!$party) { $party = Driver::where('public_token', $token)->firstOrFail(); $type = 'driver'; }
+        return view('partyfinance.print', [
+            'st'        => PartyStatementService::statement($type, $party->id, null),
+            'withPrice' => true,
+            'jYear'     => null,
+            'today'     => Jalalian::now()->format('Y/m/d'),
+            'qr'        => \App\Services\Qr::dataUri(route('public.party-statement', $token)),
+            'isPublic'  => true,
+        ]);
+    }
+
+    /** توکن عمومی صورتحساب طرف حساب — خودترمیم برای رکوردهای قدیمی */
+    public static function ensurePartyToken($party): string
+    {
+        if (!$party->public_token) $party->forceFill(['public_token' => \Illuminate\Support\Str::random(48)])->saveQuietly();
+        return $party->public_token;
     }
 
     /* ================= نرخ‌های بازه‌ای ================= */
@@ -68,7 +94,9 @@ class PartyFinanceController extends Controller
     {
         $data = $r->validate([
             'scope_type'   => 'required|in:fisherman,driver',
-            'scope_id'     => 'nullable|integer',            // خالی = گروهی
+            'scope_all'    => 'nullable|boolean',            // (v5.22) «انتخاب همه» = نرخ گروهی
+            'scope_ids'    => 'nullable|array',              // (v5.22) انتخاب چندنفره با چک‌مارک
+            'scope_ids.*'  => 'integer',
             'from_jdate'   => 'required|string|max:12',
             'to_jdate'     => 'required|string|max:12',
             'price_per_kg' => 'required|numeric|min:0',
@@ -80,15 +108,26 @@ class PartyFinanceController extends Controller
         if (!$from || !$to) return back()->with('err', 'تاریخ شمسی نامعتبر است (نمونه درست: 1404/05/01).');
         if ($from > $to) return back()->with('err', '«از تاریخ» باید قبل از «تا تاریخ» باشد.');
 
-        PricePeriod::create([
+        $base = [
             'scope_type'   => $data['scope_type'],
-            'scope_id'     => $data['scope_id'] ?: null,
             'from_jdate'   => $from,
             'to_jdate'     => $to,
             'price_per_kg' => $data['price_per_kg'],
             'note'         => $data['note'] ?? null,
-        ]);
-        return back()->with('ok', "نرخ بازه‌ای {$from} تا {$to} ثبت شد.");
+        ];
+
+        // (v5.22) «انتخاب همه» = یک نرخ گروهی؛ در غیر این صورت برای هر فرد چک‌مارک‌خورده یک نرخ شخصی
+        if ($r->boolean('scope_all') || empty($data['scope_ids'])) {
+            PricePeriod::create($base + ['scope_id' => null]);
+            return back()->with('ok', "نرخ بازه‌ای گروهی {$from} تا {$to} برای همه " . ($data['scope_type'] === 'fisherman' ? 'صیادان' : 'رانندگان') . ' ثبت شد.');
+        }
+
+        $n = 0;
+        foreach (array_unique($data['scope_ids']) as $sid) {
+            PricePeriod::create($base + ['scope_id' => (int) $sid]);
+            $n++;
+        }
+        return back()->with('ok', "نرخ بازه‌ای {$from} تا {$to} برای {$n} نفرِ انتخاب‌شده ثبت شد.");
     }
 
     public function updatePricePeriod(Request $r, PricePeriod $period)

@@ -2,7 +2,8 @@
 @section('title', 'سیاست‌نامه حریم خصوصی')
 @section('content')
 
-<div class="card" style="max-width:900px">
+{{-- (v5.22) حذف محدودیت عرض ۹۰۰px — عرض دقیقاً متناسب با صفحه --}}
+<div class="card" style="width:100%">
   <div class="card-h">🔐 سیاست‌نامه حریم خصوصی و حفاظت از داده‌های شخصی</div>
   <div class="card-b">
     @include('settings.privacy-policy-text')

@@ -29,7 +29,7 @@
   </div>
   <div class="card-b" style="padding:0;overflow-x:auto">
     <table>
-      <tr><th>شماره بچ</th><th>تاریخ</th><th>ماهی ورودی (kg)</th><th>پودر (kg)</th><th>روغن (kg)</th><th>راندمان</th><th>بهای تمام‌شده</th><th>QC</th><th>وضعیت</th><th></th></tr>
+      <tr><th>شماره بچ</th><th>تاریخ</th><th>ماهی ورودی (کیلوگرم)</th><th>پودر (کیلوگرم)</th><th>روغن (کیلوگرم)</th><th>راندمان</th><th>بهای تمام‌شده</th><th>QC</th><th>وضعیت</th><th></th></tr>
       @forelse($batches as $b)
       <tr>
         <td><a href="{{ route('production.show', $b) }}" style="color:var(--navy);font-weight:700">{{ $b->batch_no }}</a></td>

@@ -79,10 +79,48 @@
               </div>
             @else — @endif
           </td>
-          <td>
-            <form method="POST" action="{{ route('requests.money.destroy', $req) }}" onsubmit="return confirm('حذف درخواست؟')">
+          <td style="white-space:nowrap">
+            {{-- (v5.22) تاریخچه شفاف رویت --}}
+            <details style="font-size:11px;margin-bottom:4px">
+              <summary style="cursor:pointer;font-weight:700">👁 {{ $req->views->count() }} رویت</summary>
+              <div style="max-height:110px;overflow-y:auto;margin-top:4px">
+                @forelse($req->views as $v)
+                <div style="border-bottom:1px dashed var(--border);padding:2px 0">{{ $v->user->name ?? '—' }} <span style="color:var(--muted);direction:ltr;display:inline-block">{{ $v->jdt }}</span></div>
+                @empty<div style="color:var(--muted)">رویتی ثبت نشده</div>@endforelse
+              </div>
+            </details>
+            <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('editMr{{ $req->id }}').style.display='flex'">✏ ویرایش</button>
+            <form method="POST" action="{{ route('requests.money.destroy', $req) }}" onsubmit="return confirm('حذف درخواست؟')" style="display:inline">
               @csrf @method('DELETE')<button class="btn btn-sm btn-danger">حذف</button>
             </form>
+
+            {{-- (v5.22) مودال ویرایش کامل درخواست مالی --}}
+            <div id="editMr{{ $req->id }}" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:999;align-items:center;justify-content:center" onclick="if(event.target===this)this.style.display='none'">
+              <div class="card" style="width:460px;max-width:94vw;margin:0" onclick="event.stopPropagation()">
+                <div class="card-h">✏ ویرایش درخواست {{ $typeLabel }} #{{ $req->id }}</div>
+                <div class="card-b">
+                  <form method="POST" action="{{ route('requests.money.update', $req) }}">
+                    @csrf @method('PUT')
+                    <div style="display:grid;gap:10px;text-align:right">
+                      <div><label>درخواست‌دهنده *</label>
+                        <select name="personnel_id">
+                          @foreach($personnel as $p)<option value="{{ $p->id }}" @selected($req->personnel_id==$p->id)>{{ $p->code }} — {{ $p->full_name }}</option>@endforeach
+                        </select>
+                      </div>
+                      <div><label>مبلغ (ریال) *</label><input name="amount" type="number" min="1000" value="{{ (int)$req->amount }}" required></div>
+                      @if($type === 'loan')
+                      <div><label>تعداد اقساط *</label><input name="installments" type="number" min="1" max="60" value="{{ (int)$req->installments }}"></div>
+                      @endif
+                      <div><label>علت / توضیحات</label><textarea name="reason" rows="2">{{ $req->reason }}</textarea></div>
+                      <div style="display:flex;gap:8px">
+                        <button class="btn btn-gold" style="flex:1">💾 ذخیره ویرایش کامل</button>
+                        <button type="button" class="btn btn-outline" onclick="document.getElementById('editMr{{ $req->id }}').style.display='none'">انصراف</button>
+                      </div>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
           </td>
         </tr>
         @empty

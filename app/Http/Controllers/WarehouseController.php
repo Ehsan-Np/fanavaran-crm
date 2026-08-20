@@ -35,6 +35,18 @@ class WarehouseController extends Controller
         ]);
     }
 
+    /** (v5.22) فرم خام کاغذی موجودی/شمارش کالاهای انبار — برای ثبت دستی و سپس ورود سیستمی */
+    public function printBlankForm(Request $r)
+    {
+        $q = WarehouseItem::with(['category', 'machineLinks.machine'])->orderBy('name');
+        if ($r->filled('category_id')) $q->where('category_id', $r->category_id);
+        if ($r->filled('warehouse_id')) $q->where('warehouse_id', $r->warehouse_id);
+        return view('warehouse.print-blank', [
+            'items' => $q->get(),
+            'warehouse' => $r->filled('warehouse_id') ? \App\Models\Warehouse::find($r->warehouse_id) : null,
+        ]);
+    }
+
     /* ================= چند انبار مجزا ================= */
 
     public function storeWarehouse(Request $r)

@@ -25,10 +25,15 @@
 @endif
 
 <div>{{-- فرم ثبت تمام‌عرض (یک بلوک) + فهرست جدا در پایین --}}
-  {{-- ═══ صدور فاکتور جدید ═══ --}}
+  {{-- ═══ (v5.22) دکمه صدور فاکتور جدید — فرم فقط با کلیک باز می‌شود ═══ --}}
   @if($canManage)
-  <div class="card" style="margin-bottom:20px">
-    <div class="card-h">🧾 صدور فاکتور جدید {!! \App\Services\LegalGuide::icon('invoice.official') !!}</div>
+  <div style="margin-bottom:14px">
+    <button type="button" id="newInvBtn" class="btn btn-gold" style="font-size:14.5px;padding:11px 30px" onclick="toggleInvForm()">🧾 صدور فاکتور جدید</button>
+  </div>
+  <div class="card" id="newInvCard" style="margin-bottom:20px;display:{{ $errors->any() ? 'block' : 'none' }}">
+    <div class="card-h">🧾 صدور فاکتور جدید {!! \App\Services\LegalGuide::icon('invoice.official') !!}
+      <button type="button" class="btn btn-sm btn-outline" style="margin-inline-start:auto" onclick="toggleInvForm()">✖ بستن فرم</button>
+    </div>
     <div class="card-b">
       <form method="POST" action="{{ route('invoices.store') }}">
         @csrf
@@ -48,13 +53,29 @@
             📌 فاکتور رسمی: شناسه ۱۳ رقمی کالا برای همه ردیف‌ها الزامی است و ارزش افزوده ({{ $settings['default_vat'] }}٪) خودکار اعمال می‌شود. پس از صدور، با دکمه «ارسال به مودیان» در سازمان ثبت می‌شود.
           </div>
 
-          <div><label>خریدار از دفتر مشتریان</label>
-            <select name="customer_id" onchange="fillBuyer(this)">
-              <option value="">— ورود دستی —</option>
-              @foreach($customers as $c)
-                <option value="{{ $c->id }}" data-name="{{ $c->company_name ?: $c->name }}" data-eco="{{ $c->economic_code }}" data-nid="{{ $c->national_id }}" data-phone="{{ $c->mobile ?: $c->phone }}" data-addr="{{ $c->address }}">{{ $c->company_name ?: $c->name }}</option>
-              @endforeach
-            </select>
+          {{-- (v5.22) خریدار از دفتر مشتریان — انتخاب با چک‌مارک لمسی (به‌جای منوی کشویی) + جستجو، مناسب موبایل --}}
+          <div>
+            <label>خریدار از دفتر مشتریان (انتخاب با چک‌مارک — یا خالی بگذارید و دستی وارد کنید)</label>
+            <div style="border:1.5px solid var(--border);border-radius:10px;overflow:hidden">
+              <div style="display:flex;gap:8px;align-items:center;background:#f8fafc;padding:8px 10px;border-bottom:1px solid var(--border)">
+                <input id="custSearch" placeholder="🔍 جستجوی نام مشتری..." oninput="custFilter()" style="flex:1;font-size:12.5px">
+                <span class="badge b-gold" id="custPicked">— ورود دستی —</span>
+              </div>
+              <div id="custList" style="max-height:220px;overflow-y:auto">
+                <label class="cust-row" data-name="— ورود دستی —" style="display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid #f1f5f9;font-weight:400;cursor:pointer;margin:0">
+                  <input type="radio" name="customer_id" value="" checked onchange="custChanged(this)" style="width:20px;height:20px;flex-shrink:0">
+                  <span style="font-size:13px">✍ — ورود دستی —</span>
+                </label>
+                @foreach($customers as $c)
+                <label class="cust-row" data-name="{{ $c->company_name ?: $c->name }}" style="display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid #f1f5f9;font-weight:400;cursor:pointer;margin:0">
+                  <input type="radio" name="customer_id" value="{{ $c->id }}" onchange="custChanged(this)"
+                         data-name="{{ $c->company_name ?: $c->name }}" data-eco="{{ $c->economic_code }}" data-nid="{{ $c->national_id }}" data-phone="{{ $c->mobile ?: $c->phone }}" data-addr="{{ $c->address }}"
+                         style="width:20px;height:20px;flex-shrink:0">
+                  <span style="font-size:13px">👤 {{ $c->company_name ?: $c->name }}@if($c->mobile || $c->phone)<span style="color:var(--muted);font-size:11px;direction:ltr;display:inline-block;margin-inline-start:6px">{{ $c->mobile ?: $c->phone }}</span>@endif</span>
+                </label>
+                @endforeach
+              </div>
+            </div>
           </div>
           <div style="display:flex;gap:8px">
             <div style="flex:2"><label>نام خریدار</label><input name="buyer_name" id="bName" placeholder="خالی = مصرف‌کننده نهایی"></div>
@@ -247,14 +268,28 @@ function pickStuff(code, title) {
   if (!t.value) t.value = title;
   document.getElementById('stuffModal').style.display = 'none';
 }
-function fillBuyer(sel) {
-  const o = sel.selectedOptions[0];
-  if (!o || !o.value) return;
-  document.getElementById('bName').value = o.dataset.name || '';
-  document.getElementById('bEco').value = o.dataset.eco || '';
-  document.getElementById('bNid').value = o.dataset.nid || '';
-  document.getElementById('bPhone').value = o.dataset.phone || '';
-  document.getElementById('bAddr').value = o.dataset.addr || '';
+/* (v5.22) نمایش/پنهان فرم صدور فاکتور با دکمه */
+function toggleInvForm() {
+  const c = document.getElementById('newInvCard'), b = document.getElementById('newInvBtn');
+  const open = c.style.display !== 'none';
+  c.style.display = open ? 'none' : 'block';
+  b.style.display = open ? 'inline-block' : 'none';
+  if (!open) c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/* (v5.22) انتخاب خریدار با چک‌مارک — جایگزین منوی کشویی (مناسب موبایل) */
+function custChanged(el) {
+  document.getElementById('custPicked').textContent = el.value ? (el.dataset.name || '') : '— ورود دستی —';
+  if (!el.value) return;
+  document.getElementById('bName').value = el.dataset.name || '';
+  document.getElementById('bEco').value = el.dataset.eco || '';
+  document.getElementById('bNid').value = el.dataset.nid || '';
+  document.getElementById('bPhone').value = el.dataset.phone || '';
+  document.getElementById('bAddr').value = el.dataset.addr || '';
+}
+function custFilter() {
+  const q = document.getElementById('custSearch').value.trim();
+  document.querySelectorAll('.cust-row').forEach(r => { r.style.display = !q || r.dataset.name.includes(q) ? 'flex' : 'none'; });
 }
 addRow();
 </script>

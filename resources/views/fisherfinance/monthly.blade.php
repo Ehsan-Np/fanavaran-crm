@@ -28,7 +28,7 @@
     <div class="card-h">بستانکاری صیادان — {{ \App\Models\Payslip::monthName($month) }} {{ $year }}</div>
     <div class="card-b" style="padding:0;overflow-x:auto">
       <table>
-        <tr><th>صیاد</th><th>بار این ماه (kg)</th><th>واریزی این ماه</th><th>ارزش کل بار</th><th>جمع واریزی کل</th><th>مانده بستانکاری</th></tr>
+        <tr><th>صیاد</th><th>بار این ماه (کیلوگرم)</th><th>واریزی این ماه</th><th>ارزش کل بار</th><th>جمع واریزی کل</th><th>مانده بستانکاری</th></tr>
         @forelse($report as $row)
         <tr @if($row['balance'] > 0) style="background:#fffbf0" @endif>
           <td><a href="{{ route('fisherfinance.statement', ['fisherman_id' => $row['fisherman']->id]) }}" style="color:var(--navy);font-weight:700">{{ $row['fisherman']->name }}</a></td>

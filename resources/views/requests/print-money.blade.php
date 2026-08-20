@@ -2,6 +2,7 @@
   'printTitle' => 'فرم درخواست ' . ($req->type === 'loan' ? 'وام' : 'مساعده'),
   'printNo' => ($req->type === 'loan' ? 'و' : 'س') . '-' . str_pad($req->id, 4, '0', STR_PAD_LEFT),
   'printDate' => $req->request_jdate,
+  'printQr' => \App\Services\Qr::dataUri(route('public.money-form', $req->ensureToken())),
 ])
 @section('form-body')
 

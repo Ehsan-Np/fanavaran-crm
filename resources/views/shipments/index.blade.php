@@ -21,7 +21,7 @@
             <div><label>نام محصول *</label><input name="product_name" value="{{ old('product_name', 'پودر ماهی') }}" required></div>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-            <div><label>وزن خالص (kg)</label><input name="weight_kg" type="number" step="0.01" min="0" value="{{ old('weight_kg') }}"></div>
+            <div><label>وزن خالص (کیلوگرم)</label><input name="weight_kg" type="number" step="0.01" min="0" value="{{ old('weight_kg') }}"></div>
             <div><label>تعداد کیسه</label><input name="bags_count" type="number" min="0" value="{{ old('bags_count') }}"></div>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
@@ -79,7 +79,7 @@
     </div>
     <div class="card-b" style="padding:0;overflow-x:auto">
       <table>
-        <tr><th>شماره</th><th>مشتری</th><th>محصول</th><th>وزن (kg)</th><th>مبلغ کل (ریال)</th><th>راننده</th><th>تاریخ حمل</th><th>عملیات</th></tr>
+        <tr><th>شماره</th><th>مشتری</th><th>محصول</th><th>وزن (کیلوگرم)</th><th>مبلغ کل (ریال)</th><th>راننده</th><th>تاریخ حمل</th><th>عملیات</th></tr>
         @forelse($shipments as $s)
         <tr>
           <td><a href="{{ route('shipments.show', $s) }}" style="font-weight:700;direction:ltr;display:inline-block">{{ $s->number }}</a></td>

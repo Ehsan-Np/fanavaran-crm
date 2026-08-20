@@ -14,6 +14,7 @@
   <span style="margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap">
     <a class="btn btn-sm btn-gold" target="_blank" href="{{ route('partyfinance.print', ['type' => $type, 'id' => $st['party']->id, 'year' => $jYear, 'with_price' => 1]) }}">🖨 صدور صورتحساب</a>
     <a class="btn btn-sm btn-outline" target="_blank" href="{{ route('partyfinance.print', ['type' => $type, 'id' => $st['party']->id, 'year' => $jYear, 'with_price' => 0]) }}">🖨 صدور صورتحساب بدون قیمت</a>
+    <a class="btn btn-sm btn-outline" target="_blank" href="{{ route('public.party-statement', \App\Http\Controllers\PartyFinanceController::ensurePartyToken($st['party'])) }}" title="لینک انحصاری آنلاین — قابل ارسال به {{ $label }}">🌐 نسخه آنلاین {{ $label }}</a>
     <form method="POST" action="{{ route('partyfinance.gl', ['type' => $type, 'id' => $st['party']->id]) }}" style="display:inline">@csrf
       <input type="hidden" name="year" value="{{ $jYear ?: \Morilog\Jalali\Jalalian::now()->getYear() }}">
       <button class="btn btn-sm btn-outline">📒 صدور سند حسابداری</button>
@@ -23,12 +24,39 @@
 
 {{-- ═══ خلاصه لحظه‌ای ═══ --}}
 <div class="grid g4" style="margin-bottom:12px">
-  <div class="stat"><div class="num">{{ number_format($st['total_weight']) }} kg</div><div class="lbl">جمع بار تحویلی</div></div>
+  <div class="stat"><div class="num">{{ number_format($st['total_weight']) }} کیلوگرم</div><div class="lbl">جمع بار تحویلی</div></div>
   <div class="stat"><div class="num money" style="font-size:16px">{{ \App\Services\Money::rial($st['total_value']) }}</div><div class="lbl">ارزش بارها (ریال)</div></div>
   <div class="stat"><div class="num money" style="font-size:16px">{{ \App\Services\Money::rial($st['total_paid']) }}</div><div class="lbl">جمع واریزی‌ها (ریال)</div></div>
   <div class="stat gold"><div class="num money" style="font-size:16px;color:{{ $st['balance'] > 0 ? 'var(--red)' : 'var(--green)' }}">{{ \App\Services\Money::rial(abs($st['balance'])) }}</div>
     <div class="lbl">{{ $st['balance'] > 0 ? "طلب {$label} (بستانکار)" : ($st['balance'] < 0 ? "بدهکاری {$label}" : 'تسویه کامل ✓') }}</div></div>
 </div>
+{{-- (v5.22) داده‌های آماری کلان — فقط پنل مدیر سایت / مدیر حسابداری / مدیرعامل --}}
+@if(auth()->user()->hasRole('admin') || auth()->user()->hasRole('finance') || auth()->user()->hasRole('ceo'))
+@php
+  $aggLoads = \App\Models\WeighbridgeRecord::where('direction', 'in')->whereNotNull('fisherman_id');
+  $aggStats = [
+    'parties' => $type === 'fisherman' ? \App\Models\Fisherman::count() : \App\Models\Driver::count(),
+    'total_w' => (clone $aggLoads)->sum('net_weight'),
+    'total_paid_all' => \App\Models\FishermanPayment::sum('amount'),
+    'share' => $st['total_weight'] > 0 && (clone $aggLoads)->sum('net_weight') > 0 ? round($st['total_weight'] * 100 / (clone $aggLoads)->sum('net_weight'), 1) : 0,
+  ];
+@endphp
+<div class="card" style="margin-bottom:12px">
+  <div class="card-h">📊 داده‌های آماری کلان (ویژه مدیریت ارشد و حسابداری)
+    <span style="margin-inline-start:auto;display:flex;gap:6px">
+      <a class="btn btn-sm btn-outline" href="{{ route('fisherfinance.monthly') }}">گزارش ماهانه همه صیادان</a>
+      <a class="btn btn-sm btn-outline" href="{{ route('fisherfinance.annual') }}">گزارش سالانه تجمیعی</a>
+    </span>
+  </div>
+  <div class="card-b" style="display:flex;gap:18px;flex-wrap:wrap;font-size:13px">
+    <div>👥 کل {{ $label }}‌ها: <strong>{{ number_format($aggStats['parties']) }}</strong></div>
+    <div>⚖ کل تناژ ورودی کارخانه: <strong>{{ number_format($aggStats['total_w']) }} کیلوگرم</strong></div>
+    <div>💰 کل واریزی به صیادان: <strong>{{ \App\Services\Money::rial($aggStats['total_paid_all']) }} ریال</strong></div>
+    <div>📈 سهم این {{ $label }} از کل بار: <strong>{{ $aggStats['share'] }}٪</strong></div>
+  </div>
+</div>
+@endif
+
 @if($st['komati'] > 0 || $st['bonuses'] > 0 || $st['deductions'] > 0)
 <div class="grid g3" style="margin-bottom:16px">
   @if($type === 'fisherman')<div class="stat"><div class="num money" style="font-size:15px">{{ \App\Services\Money::rial($st['komati']) }}</div><div class="lbl">دستمزد کماطی ({{ number_format((float)$st['party']->komati_per_kg) }} ریال/کیلو)</div></div>@endif
@@ -40,11 +68,15 @@
 <div class="grid g2" style="grid-template-columns: 1fr 380px">
   <div>
     {{-- ═══ بارها + تسویه FIFO ═══ --}}
+    @php
+      // (v5.22) ویرایش قبض از داخل صورتحساب — فقط مدیر سایت (admin)، مدیر حسابداری (finance) و مدیرعامل (ceo)
+      $canEditTicket = auth()->user()->hasRole('admin') || auth()->user()->hasRole('finance') || auth()->user()->hasRole('ceo');
+    @endphp
     <div class="card">
       <div class="card-h">🚚 بارهای تحویلی ({{ count($st['loads']) }}) — تسویه خودکار واریزی‌ها به‌ترتیب تاریخ (FIFO)</div>
       <div class="card-b" style="padding:0;overflow-x:auto">
         <table>
-          <tr><th>قبض</th><th>تاریخ</th><th>محصول</th><th>وزن (kg)</th><th>نرخ</th><th>ارزش</th><th>تسویه‌شده</th><th>مانده</th></tr>
+          <tr><th>قبض</th><th>تاریخ</th><th>محصول</th><th>وزن (کیلوگرم)</th><th>نرخ</th><th>ارزش</th><th>تسویه‌شده</th><th>مانده</th><th></th></tr>
           @forelse($st['loads'] as $row)
           <tr style="{{ $row['remaining'] <= 0 ? 'background:#f0fdf4' : '' }}">
             <td>{{ $row['record']->ticket_no ?: $row['record']->id }}</td>
@@ -55,30 +87,68 @@
             <td class="money">{{ \App\Services\Money::rial($row['value']) }}</td>
             <td class="money" style="color:var(--green)">{{ $row['settled'] > 0 ? \App\Services\Money::rial($row['settled']) : '—' }}</td>
             <td class="money" style="color:{{ $row['remaining'] > 0 ? 'var(--red)' : 'var(--green)' }}">{{ $row['remaining'] > 0 ? \App\Services\Money::rial($row['remaining']) : '✓ صفر' }}</td>
+            <td style="white-space:nowrap">
+              <a class="btn btn-sm btn-outline" href="{{ route('weighbridge.print', $row['record']) }}" target="_blank" title="چاپ قبض A5">🖨</a>
+              @if($canEditTicket)
+              <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('editPfWb{{ $row['record']->id }}').style.display='flex'" title="ویرایش قبض">✏</button>
+              {{-- مودال ویرایش قبض از داخل صورتحساب --}}
+              <div id="editPfWb{{ $row['record']->id }}" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:999;align-items:center;justify-content:center" onclick="if(event.target===this)this.style.display='none'">
+                <div class="card" style="width:560px;max-width:94vw;margin:0;max-height:90vh;overflow-y:auto;text-align:right" onclick="event.stopPropagation()">
+                  <div class="card-h">✏ ویرایش قبض {{ $row['record']->ticket_no }}</div>
+                  <div class="card-b">
+                    <form method="POST" action="{{ route('weighbridge.update', $row['record']) }}">
+                      @csrf @method('PUT')
+                      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                        <div><label>شماره قبض *</label><input name="ticket_no" value="{{ $row['record']->ticket_no }}" required></div>
+                        <div><label>تاریخ (شمسی) *</label><input name="jdate" value="{{ $row['record']->jdate }}" style="direction:ltr;text-align:center" required></div>
+                        <input type="hidden" name="direction" value="{{ $row['record']->direction }}">
+                        <div><label>فروشنده/صیاد</label><input name="seller_name" value="{{ $row['record']->seller_name }}"></div>
+                        <div><label>راننده</label><input name="driver_name" value="{{ $row['record']->driver_name }}"></div>
+                        <div><label>کالا</label><input name="product_name" value="{{ $row['record']->product_name }}"></div>
+                        <div><label>وزن خالص (کیلوگرم)</label><input name="net_weight" type="number" value="{{ (int)$row['record']->net_weight }}"></div>
+                        <div><label>فی هر تن (ریال)</label><input name="price_per_ton" type="number" value="{{ (int)$row['record']->price_per_ton }}"></div>
+                        <div><label>پرداخت</label><input name="payment_method" value="{{ $row['record']->payment_method }}"></div>
+                      </div>
+                      <div style="display:flex;gap:8px;margin-top:12px">
+                        <button class="btn btn-gold" style="flex:1">💾 ذخیره تغییرات قبض</button>
+                        <button type="button" class="btn btn-outline" onclick="document.getElementById('editPfWb{{ $row['record']->id }}').style.display='none'">انصراف</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+              @endif
+            </td>
           </tr>
           @empty
-          <tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px">باری ثبت نشده</td></tr>
+          <tr><td colspan="9" style="text-align:center;color:var(--muted);padding:24px">باری ثبت نشده</td></tr>
           @endforelse
         </table>
       </div>
     </div>
 
-    {{-- ═══ آرشیو سال / ماه ═══ --}}
+    {{-- ═══ آرشیو سال / ماه — (v5.22) خطوط جداکننده کامل بین همه فیلدها + تراز دقیق محتوا زیر عنوان ستون ═══ --}}
     <div class="card">
       <div class="card-h">🗓 آرشیو ماهانه بار و واریزی (به تفکیک سال/ماه)</div>
       <div class="card-b" style="padding:0;overflow-x:auto">
-        <table>
-          <tr><th>ماه</th><th>تعداد بار</th><th>وزن (kg)</th><th>ارزش (ریال)</th><th>واریزی (ریال)</th></tr>
+        <table style="border-collapse:collapse;table-layout:fixed;min-width:640px">
+          <tr>
+            <th style="border:1px solid var(--border);text-align:right;width:26%">ماه</th>
+            <th style="border:1px solid var(--border);text-align:center;width:13%">تعداد بار</th>
+            <th style="border:1px solid var(--border);text-align:center;width:17%">وزن (کیلوگرم)</th>
+            <th style="border:1px solid var(--border);text-align:center;width:22%">ارزش (ریال)</th>
+            <th style="border:1px solid var(--border);text-align:center;width:22%">واریزی (ریال)</th>
+          </tr>
           @forelse($st['monthly'] as $ym => $m)
           <tr>
-            <td><strong>{{ $ym }}</strong> — {{ \App\Models\Payslip::monthName((int)substr($ym, 5, 2)) }}</td>
-            <td>{{ $m['loads'] ?? 0 }}</td>
-            <td class="money">{{ number_format($m['weight'] ?? 0) }}</td>
-            <td class="money">{{ \App\Services\Money::rial($m['value'] ?? 0) }}</td>
-            <td class="money">{{ \App\Services\Money::rial($m['paid'] ?? 0) }}</td>
+            <td style="border:1px solid var(--border);text-align:right"><strong>{{ $ym }}</strong> — {{ \App\Models\Payslip::monthName((int)substr($ym, 5, 2)) }}</td>
+            <td style="border:1px solid var(--border);text-align:center">{{ $m['loads'] ?? 0 }}</td>
+            <td style="border:1px solid var(--border);text-align:center;direction:ltr">{{ number_format($m['weight'] ?? 0) }}</td>
+            <td style="border:1px solid var(--border);text-align:center;direction:ltr">{{ \App\Services\Money::rial($m['value'] ?? 0) }}</td>
+            <td style="border:1px solid var(--border);text-align:center;direction:ltr">{{ \App\Services\Money::rial($m['paid'] ?? 0) }}</td>
           </tr>
           @empty
-          <tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px">داده‌ای نیست</td></tr>
+          <tr><td colspan="5" style="border:1px solid var(--border);text-align:center;color:var(--muted);padding:20px">داده‌ای نیست</td></tr>
           @endforelse
         </table>
       </div>

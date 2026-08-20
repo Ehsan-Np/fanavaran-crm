@@ -22,7 +22,6 @@
   h3 { font-size:12.5px; margin:3mm 0 2mm; }
   .sign { display:flex; gap:10mm; margin-top:8mm; }
   .sign div { flex:1; border:1px solid #bbb; border-radius:6px; min-height:20mm; padding:2mm; font-size:11px; color:#555; text-align:center; }
-  .noprice-note { border:2px dashed #b45309; color:#92400e; background:#fffbeb; border-radius:6px; padding:2mm 4mm; font-size:11px; text-align:center; margin-bottom:4mm; font-weight:700; }
   .toolbar { text-align:center; padding:12px; }
   .toolbar button { padding:10px 26px; font-family:inherit; font-size:14px; font-weight:700; border:none; border-radius:8px; background:#c9a227; cursor:pointer; }
   @media print { body{background:#fff} .toolbar{display:none} .sheet{margin:0} }
@@ -32,12 +31,25 @@
 <div class="toolbar"><button onclick="window.print()">🖨 چاپ صورتحساب{{ $withPrice ? '' : ' (بدون قیمت)' }}</button></div>
 
 <div class="sheet"><div class="frame">
-  <h1>صورتحساب {{ $label }}{{ $withPrice ? '' : ' — بدون درج قیمت' }}</h1>
-  <div class="sub">{{ \App\Models\AppSetting::get('company_name', 'شرکت فن آوران دریا') }} — تاریخ تنظیم: {{ $today }} @if($jYear) | دوره: سال {{ $jYear }} @else | کل دوره @endif</div>
+  {{-- (v5.22) سربرگ با لوگوی شرکت + بارکد اختصاصی نسخه آنلاین --}}
+  <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px double #123;padding-bottom:3mm;margin-bottom:4mm">
+    <div style="display:flex;gap:4mm;align-items:center">
+      <img src="{{ \App\Services\Branding::logoUrl('print') }}" alt="لوگو" style="width:17mm;height:17mm;object-fit:contain">
+      <div>
+        <div style="font-size:14px;font-weight:800;color:#1e3a5f">{{ \App\Services\Branding::get('company_name') }}</div>
+        <div style="font-size:9.5px;color:#475569;margin-top:1mm">{{ \App\Services\Branding::get('company_slogan') }}</div>
+      </div>
+    </div>
+    @isset($qr)
+    <div style="text-align:center">
+      <img src="{{ $qr }}" alt="QR" style="width:18mm;height:18mm;display:block">
+      <div style="font-size:7.5px;color:#64748b;margin-top:.5mm">نسخه آنلاین صورتحساب — اسکن کنید</div>
+    </div>
+    @endisset
+  </div>
 
-  @unless($withPrice)
-  <div class="noprice-note">⚠ این نسخه «بدون قیمت» صادر شده است — مبالغ ریالی به‌عمد درج نشده‌اند.</div>
-  @endunless
+  <h1>صورتحساب {{ $label }}</h1>
+  <div class="sub">تاریخ تنظیم: {{ $today }} @if($jYear) | دوره: سال {{ $jYear }} @else | کل دوره @endif</div>
 
   <table>
     <tr>
@@ -50,7 +62,7 @@
 
   <h3>الف) بارهای تحویلی ({{ count($st['loads']) }} بار — {{ number_format($st['total_weight']) }} کیلوگرم)</h3>
   <table>
-    <tr><th>#</th><th>تاریخ</th><th>قبض</th><th>محصول</th><th>وزن خالص (kg)</th>@if($withPrice)<th>نرخ (ر/کیلو)</th><th>ارزش (ریال)</th><th>مانده (ریال)</th>@endif</tr>
+    <tr><th>#</th><th>تاریخ</th><th>قبض</th><th>محصول</th><th>وزن خالص (کیلوگرم)</th>@if($withPrice)<th>نرخ (ر/کیلو)</th><th>ارزش (ریال)</th><th>مانده (ریال)</th>@endif</tr>
     @forelse($st['loads'] as $i => $row)
     <tr>
       <td>{{ $i + 1 }}</td>
@@ -106,8 +118,8 @@
   </table>
   <div style="font-size:11px;margin-bottom:3mm"><strong>مانده به حروف:</strong> {{ \App\Services\NumberToWords::toWords((int)abs($st['balance'])) }} ریال</div>
   @else
+  {{-- (v5.22) نسخه بدون قیمت: بدون هیچ اطلاعیه یا توضیحی درباره عدم درج مبالغ --}}
   <h3>ب) واریزی‌های انجام‌شده: {{ $st['payments']->count() }} فقره</h3>
-  <div style="font-size:11px;color:#555;margin-bottom:4mm">جزئیات مبالغ در نسخه کامل صورتحساب درج می‌شود.</div>
   @endif
 
   <div class="sign">

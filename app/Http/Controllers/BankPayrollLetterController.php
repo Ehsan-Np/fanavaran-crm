@@ -41,15 +41,31 @@ class BankPayrollLetterController extends Controller
         $defaults = [];
         foreach (self::SETTING_KEYS as $k => $label) $defaults[$k] = (string) AppSetting::get($k, '');
 
+        $year = (int) $r->input('year', $now->getYear());
+        $month = (int) $r->input('month', max(1, $now->getMonth() - 1));
+
+        /* (v5.22) تفکیک شفاف پرسنل: برای چه کسانی نامه صادر شده و برای چه کسانی نشده —
+         * مبنا: فیش‌های نهایی/پرداخت‌شده دوره انتخابی */
+        $slips = Payslip::with('personnel')
+            ->where('year', $year)->where('month', $month)
+            ->whereIn('status', ['final', 'paid'])
+            ->get()->filter(fn ($s) => $s->personnel)
+            ->sortBy(fn ($s) => (int) $s->personnel->code)->values();
+        $issuedPersonnelIds = BankPayrollLetterItem::whereHas('letter', fn ($q) => $q->where('year', $year)->where('month', $month))
+            ->pluck('personnel_id')->unique();
+
         return view('bankletter.index', [
             'letters' => $letters,
             'defaults' => $defaults,
-            'year' => (int) $r->input('year', $now->getYear()),
-            'month' => (int) $r->input('month', max(1, $now->getMonth() - 1)),
+            'year' => $year,
+            'month' => $month,
+            'slips' => $slips,
+            'issuedIds' => $issuedPersonnelIds,
         ]);
     }
 
-    /** ساخت نامه یک ماه از روی فیش‌های حقوقی همان ماه */
+    /** ساخت نامه یک ماه از روی فیش‌های حقوقی همان ماه —
+     *  (v5.22) قابل شخصی‌سازی: «همه پرسنل» یا فقط «پرسنل انتخاب‌شده با چک‌مارک» */
     public function store(Request $r)
     {
         $data = $r->validate([
@@ -61,12 +77,15 @@ class BankPayrollLetterController extends Controller
             'requester_name' => 'required|string|max:150',
             'account_no' => 'required|string|max:40',
             'pay_title' => 'nullable|string|max:120',
+            'scope' => 'nullable|in:all,custom',
+            'personnel_ids' => 'nullable|array',
+            'personnel_ids.*' => 'integer',
         ], [], ['bank_name' => 'نام بانک', 'requester_name' => 'نام درخواست‌دهنده', 'account_no' => 'شماره حساب']);
 
-        $exists = BankPayrollLetter::where('year', $data['year'])->where('month', $data['month'])->first();
-        if ($exists) {
-            return redirect()->route('bankletter.show', $exists)
-                ->with('err', 'برای این ماه قبلاً نامه بانکی صادر شده است (هر ماه یک نامه و یک بارکد اختصاصی دارد).');
+        $scope = $data['scope'] ?? 'all';
+        $selectedIds = collect($data['personnel_ids'] ?? [])->map(fn ($i) => (int) $i);
+        if ($scope === 'custom' && $selectedIds->isEmpty()) {
+            return back()->with('err', 'در حالت «انتخابی»، دست‌کم یک پرسنل را با چک‌مارک انتخاب کنید.');
         }
 
         $slips = Payslip::with('personnel')
@@ -74,11 +93,23 @@ class BankPayrollLetterController extends Controller
             ->whereIn('status', ['final', 'paid'])
             ->get()
             ->filter(fn ($s) => $s->personnel)
+            ->when($scope === 'custom', fn ($c) => $c->filter(fn ($s) => $selectedIds->contains($s->personnel_id)))
             ->sortBy(fn ($s) => (int) $s->personnel->code)
             ->values();
 
         if ($slips->isEmpty()) {
-            return back()->with('err', 'برای این ماه فیش حقوقی نهایی‌شده وجود ندارد — ابتدا حقوق ماه را از بخش «حقوق و دستمزد» محاسبه و نهایی کنید.');
+            return back()->with('err', $scope === 'custom'
+                ? 'برای پرسنل انتخاب‌شده فیش نهایی‌شده در این ماه یافت نشد.'
+                : 'برای این ماه فیش حقوقی نهایی‌شده وجود ندارد — ابتدا حقوق ماه را از بخش «حقوق و دستمزد» محاسبه و نهایی کنید.');
+        }
+
+        // (v5.22) جلوگیری از صدور تکراری برای یک نفر در همان دوره — تفکیک شفاف صادرشده/نشده
+        $already = BankPayrollLetterItem::whereHas('letter', fn ($q) => $q->where('year', $data['year'])->where('month', $data['month']))
+            ->whereIn('personnel_id', $slips->pluck('personnel_id'))
+            ->with('personnel')->get();
+        if ($already->isNotEmpty()) {
+            $names = $already->map(fn ($i) => $i->full_name)->unique()->take(5)->implode('، ');
+            return back()->with('err', "برای این پرسنل در همین دوره قبلاً نامه بانکی صادر شده است: {$names}" . ($already->count() > 5 ? ' و...' : '') . ' — ابتدا آنها را از انتخاب خارج کنید یا نامه قبلی را حذف کنید.');
         }
 
         $monthName = Payslip::monthName((int) $data['month']);
@@ -92,6 +123,7 @@ class BankPayrollLetterController extends Controller
             'requester_name' => $data['requester_name'],
             'account_no' => $data['account_no'],
             'pay_title' => ($data['pay_title'] ?? null) ?: "حقوق {$monthName} ماه {$data['year']}",
+            'scope' => $scope,
             'token' => Str::random(48),
             'created_by' => $r->user()?->id,
         ]);

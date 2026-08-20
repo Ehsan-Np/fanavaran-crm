@@ -45,9 +45,18 @@
         <div class="co">{{ \App\Services\Branding::get('company_slogan') }}</div>
       </div>
     </div>
-    <div class="meta">
-      <div>شماره: <strong>{{ $printNo }}</strong></div>
-      <div>تاریخ: <strong>{{ $printDate }}</strong></div>
+    <div class="meta" style="display:flex;gap:4mm;align-items:center">
+      <div>
+        <div>شماره: <strong>{{ $printNo }}</strong></div>
+        <div>تاریخ: <strong>{{ $printDate }}</strong></div>
+      </div>
+      @isset($printQr)
+      {{-- (v5.22) بارکد اختصاصی فرم — لینک انحصاری نسخه آنلاین؛ در سربرگ تا با محتوا تداخل نکند --}}
+      <div style="text-align:center">
+        <img src="{{ $printQr }}" alt="QR" style="width:17mm;height:17mm;display:block">
+        <div style="font-size:7.5px;color:#64748b;margin-top:.5mm">نسخه آنلاین — اسکن کنید</div>
+      </div>
+      @endisset
     </div>
   </div>
   <div class="doc-title"><h2>{{ $printTitle }}</h2></div>

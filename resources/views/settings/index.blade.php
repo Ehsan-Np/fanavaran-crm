@@ -181,6 +181,9 @@
               <input type="number" name="sec_session_minutes" value="{{ $adv['sec_session_minutes']['value'] }}" min="30" max="10080"></div>
             <div><label>{{ $adv['sec_min_password_len']['label'] }}</label>
               <input type="number" name="sec_min_password_len" value="{{ $adv['sec_min_password_len']['value'] }}" min="6" max="32"></div>
+            <div><label>{{ $adv['sec_otp_valid_minutes']['label'] }}</label>
+              <input type="number" name="sec_otp_valid_minutes" value="{{ $adv['sec_otp_valid_minutes']['value'] }}" min="10" max="120">
+              <div style="font-size:11px;color:var(--muted);margin-top:3px">شامل کد ورود پیامکی، کد تایید امضای قرارداد، کد تایید سیاست‌نامه و سایر کدهای هویتی — حداقل مجاز ۱۰ دقیقه.</div></div>
             <label style="display:flex;align-items:center;gap:8px;font-size:13px">
               <input type="checkbox" name="alert_failed_logins" value="1" @checked($adv['alert_failed_logins']['value']==='1')>
               {{ $adv['alert_failed_logins']['label'] }}

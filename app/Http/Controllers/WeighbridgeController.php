@@ -88,8 +88,52 @@ class WeighbridgeController extends Controller
         }
         $original = $record->getOriginal();
         $record->fill($data)->save();
+
+        // (v5.22) اتصال خودکار قبض به پروفایل صیاد/راننده بر اساس نام (پس از هر ویرایش)
+        $this->autoLink($record);
+
         \App\Services\AuditLogger::updated($record, $original);
-        return back()->with('ok', "قبض {$record->ticket_no} ویرایش شد.");
+        return back()->with('ok', "قبض {$record->ticket_no} ویرایش شد" . ($record->fisherman_id || $record->driver_id ? ' و به پروفایل طرف حساب متصل گردید.' : '.'));
+    }
+
+    /** (v5.22) اتصال خودکار یک قبض به پروفایل صیاد/راننده بر اساس تطبیق نام */
+    private function autoLink(WeighbridgeRecord $record): void
+    {
+        $norm = fn ($s) => preg_replace('/\s+/u', ' ', trim(str_replace(['ي', 'ك'], ['ی', 'ک'], (string) $s)));
+        if ($record->seller_name && !$record->fisherman_id) {
+            $f = \App\Models\Fisherman::whereRaw('REPLACE(REPLACE(name, "ي", "ی"), "ك", "ک") = ?', [$norm($record->seller_name)])->first()
+                ?: \App\Models\Fisherman::where('name', 'like', '%' . $norm($record->seller_name) . '%')->first();
+            if ($f) $record->forceFill(['fisherman_id' => $f->id])->saveQuietly();
+        }
+        if ($record->driver_name && !$record->driver_id) {
+            $d = \App\Models\Driver::whereRaw('REPLACE(REPLACE(name, "ي", "ی"), "ك", "ک") = ?', [$norm($record->driver_name)])->first()
+                ?: \App\Models\Driver::where('name', 'like', '%' . $norm($record->driver_name) . '%')->first();
+            if ($d) $record->forceFill(['driver_id' => $d->id])->saveQuietly();
+        }
+    }
+
+    /** (v5.22) اتصال خودکار گروهی: همه قبض‌های بدون پروفایل را با نام صیاد/راننده تطبیق می‌دهد */
+    public function autoAssign()
+    {
+        $n = 0;
+        WeighbridgeRecord::where(fn ($q) => $q->whereNull('fisherman_id')->orWhereNull('driver_id'))
+            ->orderBy('id')->chunk(200, function ($records) use (&$n) {
+                foreach ($records as $rec) {
+                    $before = [$rec->fisherman_id, $rec->driver_id];
+                    $this->autoLink($rec);
+                    if ([$rec->fisherman_id, $rec->driver_id] !== $before) $n++;
+                }
+            });
+        return back()->with('ok', $n
+            ? "اتصال خودکار انجام شد — {$n} قبض به پروفایل صیاد/راننده متصل گردید."
+            : 'قبض جدیدی برای اتصال یافت نشد (همه قبض‌ها قبلاً به پروفایل متصل‌اند یا نام قابل‌تطبیقی ندارند).');
+    }
+
+    /** (v5.22) چاپ قبض باسکول تکی — A5 با لوگو و بارکد اختصاصی */
+    public function printTicket(WeighbridgeRecord $record)
+    {
+        $record->load(['fisherman', 'driver']);
+        return view('weighbridge.ticket-print', ['rec' => $record]);
     }
 
     public function destroy(WeighbridgeRecord $record)

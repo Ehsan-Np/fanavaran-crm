@@ -43,7 +43,7 @@
 
   <h3 style="font-size:12.5px;margin-bottom:2mm">الف) بارهای تحویلی (باسکول)</h3>
   <table>
-    <tr><th>#</th><th>تاریخ</th><th>قبض باسکول</th><th>وزن خالص (kg)</th><th>ارزش (ریال)</th></tr>
+    <tr><th>#</th><th>تاریخ</th><th>قبض باسکول</th><th>وزن خالص (کیلوگرم)</th><th>ارزش (ریال)</th></tr>
     @forelse($statement['loads'] as $i => $row)
     <tr>
       <td>{{ $i + 1 }}</td>
