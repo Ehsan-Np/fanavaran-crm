@@ -24,6 +24,12 @@ class AppServiceProvider extends ServiceProvider
          * جلوگیری از خطای 1071 «Specified key was too long» روی هاست‌های اشتراکی قدیمی */
         \Illuminate\Support\Facades\Schema::defaultStringLength(191);
 
+        /* 🛡 (v5.29) سپر سراسری NULL→پیش‌فرض ستون — رفع ریشه‌ای خطای 500 در ثبت رکورد جدید:
+         * فیلد خالی فرم (که میدل‌ور ConvertEmptyStringsToNull آن را NULL می‌کند)
+         * روی ستون‌های NOT NULL DEFAULT به‌طور خودکار مقدار پیش‌فرض جدول می‌گیرد
+         * (عدد خالی = 0 و ...) — در همه مدل‌ها و هر دو دیتابیس SQLite/MySQL */
+        \App\Services\SchemaDefaults::register();
+
         /* ⚡ اعمال «مدت اعتبار نشست» از تنظیمات پیشرفته (v5.7) —
          * بدون نیاز به ویرایش .env؛ خطاناپذیر پیش از نصب/مایگریشن */
         try {

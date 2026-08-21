@@ -443,4 +443,94 @@ class CoreRegressionTest extends TestCase
         $this->assertEquals(200, $this->actingAs($user)->get('/requests/leaves')->status(), 'درخواست شخصی پایه است');
         $user->forceFill(['role_id' => $origRole])->saveQuietly();
     }
+
+    /** (v5.29) سپر NULL→پیش‌فرض ستون: ثبت رکورد جدید با فیلدهای خالی فرم نباید 500 بدهد */
+    public function test_schema_defaults_shield_on_empty_fields(): void
+    {
+        $admin = $this->admin();
+        $admin->forceFill(['privacy_accepted_at' => now()])->saveQuietly();
+
+        /* ۱) ثبت پرسنل مثل مرورگر واقعی: فیلدهای عددی «حاضر ولی خالی» (NULL پس از ConvertEmptyStringsToNull) */
+        \App\Models\Personnel::where('code', '9901')->delete();
+        $res = $this->actingAs($admin)->post('/personnel', [
+            'code' => '9901', 'first_name' => 'تست', 'last_name' => 'سپر پیش‌فرض',
+            'national_code' => '9999999901', 'gender' => 'male', 'marital_status' => 'single',
+            'status' => 'active',
+            // فیلدهای خالی فرم — قبلاً باعث SQLSTATE 23000 (seniority_daily cannot be null) می‌شدند
+            'seniority_daily' => null, 'attraction_allowance' => null, 'base_daily_wage' => null,
+        ]);
+        $this->assertContains($res->status(), [302], 'ثبت پرسنل با فیلدهای خالی باید موفق باشد نه 500');
+        $p = \App\Models\Personnel::where('code', '9901')->first();
+        $this->assertNotNull($p, 'پرسنل ساخته نشد');
+        $this->assertEquals(0, (float) $p->seniority_daily, 'خالی = پیش‌فرض صفر جدول');
+        $this->assertEquals(0, (float) $p->attraction_allowance);
+        $this->assertNull($p->base_daily_wage, 'ستون nullable باید NULL بماند');
+
+        /* ۲) سرویس SchemaDefaults: خواندن پیش‌فرض‌های ستون‌ها */
+        $defs = \App\Services\SchemaDefaults::notNullDefaults('personnel');
+        $this->assertArrayHasKey('seniority_daily', $defs);
+        $this->assertArrayHasKey('status', $defs);
+        $this->assertEquals('active', $defs['status'], 'پیش‌فرض متنی باید بدون کوت برگردد');
+
+        /* ۳) مدل مستقیم هم محافظت شود (مسیرهای import/سیدر) */
+        $item = \App\Models\WarehouseItem::create(['code' => 'TST-NULL', 'name' => 'کالای تست سپر', 'unit' => null, 'min_stock' => null]);
+        $this->assertEquals(0, (float) $item->fresh()->min_stock);
+        $this->assertNotNull($item->fresh()->unit);
+        $item->delete();
+
+        $p->delete();
+    }
+
+    /** (v5.29) صفحه کاربران: فرم‌های معتبر HTML5 — ذخیره نقش/ویرایش مشخصات/حذف کاربر کار می‌کند */
+    public function test_users_page_edit_and_delete(): void
+    {
+        $admin = $this->admin();
+        $admin->forceFill(['privacy_accepted_at' => now()])->saveQuietly();
+
+        /* ۰) ساختار صفحه: هر کاربر یک فرم updU + کنترل‌های متصل با attribute form (نه فرم شکسته داخل tr) */
+        $page = $this->actingAs($admin)->get('/users');
+        $page->assertStatus(200);
+        $html = $page->getContent();
+        $this->assertStringContainsString('id="updU', $html, 'فرم ذخیره هر کاربر باید وجود داشته باشد');
+        $this->assertStringContainsString('form="updU', $html, 'کنترل‌ها باید با attribute form متصل باشند');
+        $this->assertDoesNotMatchRegularExpression('/<\/td>\s*<form(?![^>]*users\.destroy)(?![^>]*id=)/', $html, 'فرم نامعتبر بین سلول‌های جدول نباید باشد');
+
+        /* ۱) کاربر آزمایشی */
+        $per = \App\Models\Personnel::where('status', 'active')->orderByRaw('CAST(code AS INTEGER) DESC')->first();
+        $victim = \App\Models\User::create([
+            'name' => 'کاربر تست حذف', 'email' => 'deltest@fanavaran-darya.local', 'mobile' => '09990000001',
+            'password' => 'Demo@1234', 'password_enabled' => true, 'otp_enabled' => true,
+            'personnel_id' => null, 'role_id' => \App\Models\Role::where('key', 'staff')->first()->id,
+            'is_active' => true, 'approval_status' => 'approved', 'mobile_verified_at' => now(),
+        ]);
+
+        /* ۲) ذخیره تنظیمات (نقش/وضعیت/روش ورود) */
+        $opRole = \App\Models\Role::where('key', 'operator')->first();
+        $res = $this->actingAs($admin)->put(route('users.update', $victim), [
+            'role_id' => $opRole->id, 'approval_status' => 'approved',
+            'password_enabled' => '1', 'is_active' => '1',
+        ]);
+        $res->assertStatus(302);
+        $victim->refresh();
+        $this->assertEquals($opRole->id, $victim->role_id, 'نقش باید ذخیره شود');
+        $this->assertFalse((bool) $victim->otp_enabled, 'چک‌باکس برداشته‌شده باید خاموش شود');
+
+        /* ۳) ویرایش مشخصات (نام/موبایل) */
+        $res = $this->actingAs($admin)->put(route('users.edit-profile', $victim), [
+            'name' => 'نام ویرایش‌شده تست', 'mobile' => '09990000002',
+        ]);
+        $res->assertStatus(302);
+        $victim->refresh();
+        $this->assertEquals('نام ویرایش‌شده تست', $victim->name);
+        $this->assertEquals('09990000002', $victim->mobile);
+
+        /* ۴) حذف کاربر */
+        $res = $this->actingAs($admin)->delete(route('users.destroy', $victim));
+        $res->assertStatus(302);
+        $this->assertNull(\App\Models\User::find($victim->id), 'کاربر باید حذف شده باشد');
+
+        /* ۵) گارد: حذف خودم ممنوع */
+        $res = $this->actingAs($admin)->delete(route('users.destroy', $admin));
+        $this->assertEquals(422, $res->status(), 'کاربر نباید بتواند خودش را حذف کند');
+    }
 }

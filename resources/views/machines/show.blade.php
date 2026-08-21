@@ -64,30 +64,31 @@
       </div>
       <table>
         <tr><th style="width:30%">عنوان فیلد</th><th style="width:30%">مقدار</th><th style="width:15%">واحد</th><th>عملیات</th></tr>
+        {{-- (v5.29) فرم‌های داخل جدول با الگوی معتبر HTML5 (attribute form="") — فرم بین سلول‌ها توسط مرورگر از جدول حذف می‌شد و دکمه‌ها کار نمی‌کردند --}}
         @foreach($group->attributes_ as $attr)
         <tr>
-          <form method="POST" action="{{ route('machines.attributes.update', $attr) }}">
-            @csrf @method('PUT')
-            <td><input name="title" value="{{ $attr->title }}"></td>
-            <td><input name="value" value="{{ $attr->value }}"></td>
-            <td><input name="unit" value="{{ $attr->unit }}"></td>
-            <td style="white-space:nowrap">
-              <button class="btn btn-sm btn-outline">ذخیره</button>
-          </form>
-              <form method="POST" action="{{ route('machines.attributes.destroy', $attr) }}" style="display:inline" onsubmit="return confirm('حذف فیلد؟')">
-                @csrf @method('DELETE')<button class="btn btn-sm btn-danger">حذف</button>
-              </form>
-            </td>
+          <td>
+            <form id="attrU{{ $attr->id }}" method="POST" action="{{ route('machines.attributes.update', $attr) }}">@csrf @method('PUT')</form>
+            <input name="title" value="{{ $attr->title }}" form="attrU{{ $attr->id }}">
+          </td>
+          <td><input name="value" value="{{ $attr->value }}" form="attrU{{ $attr->id }}"></td>
+          <td><input name="unit" value="{{ $attr->unit }}" form="attrU{{ $attr->id }}"></td>
+          <td style="white-space:nowrap">
+            <button class="btn btn-sm btn-outline" form="attrU{{ $attr->id }}">ذخیره</button>
+            <form method="POST" action="{{ route('machines.attributes.destroy', $attr) }}" style="display:inline" onsubmit="return confirm('حذف فیلد؟')">
+              @csrf @method('DELETE')<button class="btn btn-sm btn-danger">حذف</button>
+            </form>
+          </td>
         </tr>
         @endforeach
         <tr style="background:#fafbfd">
-          <form method="POST" action="{{ route('machines.attributes.store', $group) }}">
-            @csrf
-            <td><input name="title" placeholder="فیلد جدید — مثلاً: تعداد دندانه" required></td>
-            <td><input name="value" placeholder="مقدار — مثلاً: 42"></td>
-            <td><input name="unit" placeholder="عدد / mm"></td>
-            <td><button class="btn btn-sm btn-primary">+ افزودن فیلد</button></td>
-          </form>
+          <td>
+            <form id="attrN{{ $group->id }}" method="POST" action="{{ route('machines.attributes.store', $group) }}">@csrf</form>
+            <input name="title" placeholder="فیلد جدید — مثلاً: تعداد دندانه" required form="attrN{{ $group->id }}">
+          </td>
+          <td><input name="value" placeholder="مقدار — مثلاً: 42" form="attrN{{ $group->id }}"></td>
+          <td><input name="unit" placeholder="عدد / mm" form="attrN{{ $group->id }}"></td>
+          <td><button class="btn btn-sm btn-primary" form="attrN{{ $group->id }}">+ افزودن فیلد</button></td>
         </tr>
       </table>
     </div>
