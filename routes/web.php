@@ -219,8 +219,8 @@ Route::prefix('suppliers')->name('suppliers.')->middleware('perm:commerce.view')
     Route::post('/{supplier}/sms', [\App\Http\Controllers\SupplierController::class, 'sms'])->name('sms');
     Route::post('/{supplier}/items', [\App\Http\Controllers\SupplierController::class, 'storeItem'])->name('items.store');
 });
-Route::put('/supplier-items/{item}', [\App\Http\Controllers\SupplierController::class, 'updateItem'])->name('suppliers.items.update');
-Route::delete('/supplier-items/{item}', [\App\Http\Controllers\SupplierController::class, 'destroyItem'])->name('suppliers.items.destroy');
+Route::put('/supplier-items/{item}', [\App\Http\Controllers\SupplierController::class, 'updateItem'])->middleware('perm:commerce.view')->name('suppliers.items.update');       // (v5.27 امنیتی)
+Route::delete('/supplier-items/{item}', [\App\Http\Controllers\SupplierController::class, 'destroyItem'])->middleware('perm:commerce.view')->name('suppliers.items.destroy'); // (v5.27 امنیتی)
 
 /* ================= استخدام (فرم‌ساز + بانک رزومه) ================= */
 
@@ -533,6 +533,10 @@ Route::get('/audit/{type}/{id}', function (string $type, int $id) {
         'payslip' => \App\Models\Payslip::class,
     ];
     abort_unless(isset($map[$type]), 404);
+    // (v5.27 امنیتی) تاریخچه رکوردهای حساس فقط با مجوز ماژول مربوطه
+    $permMap = ['expense' => 'finance.view', 'attendance' => 'attendance.view', 'shift-override' => 'attendance.view',
+                'shift-assignment' => 'attendance.view', 'debt' => 'payroll.view', 'payslip' => 'payroll.view'];
+    abort_unless(request()->user()?->hasPermission($permMap[$type]), 403, 'مجوز مشاهده تاریخچه این رکورد را ندارید.');
     $model = $map[$type]::findOrFail($id);
     return view('audit.history', [
         'model' => $model, 'type' => $type,
@@ -1025,18 +1029,22 @@ Route::prefix('notes')->name('notes.')->middleware('auth')->group(function () {
 /* ================= پیامک خوش‌آمد پرسنل + تنظیمات چت ================= */
 
 Route::post('/personnel/{person}/welcome', [\App\Http\Controllers\PersonnelController::class, 'sendWelcome'])
-    ->name('personnel.welcome')->middleware('auth');
+    ->name('personnel.welcome')->middleware(['auth', 'perm:personnel.manage']); // (v5.27 امنیتی)
 Route::get('/chat-settings', [\App\Http\Controllers\ChatController::class, 'settings'])->name('chat.settings')->middleware('auth');
 Route::post('/chat-settings', [\App\Http\Controllers\ChatController::class, 'saveSettings'])->name('chat.settings.save')->middleware('auth');
 
 /* ================= اشتغال، طب کار، سربازی، عیدی ================= */
 
-Route::middleware('auth')->group(function () {
+/* (v5.27 امنیتی) عملیات اشتغال/طب کار/سربازی = تغییر پرونده پرسنلی → مجوز personnel.manage
+ * گزارش عیدی و سنوات = داده حقوقی همه پرسنل → مجوز payroll.view */
+Route::middleware(['auth', 'perm:personnel.manage'])->group(function () {
     Route::post('/personnel/{person}/terminate', [\App\Http\Controllers\EmploymentController::class, 'terminate'])->name('personnel.terminate');
     Route::get('/personnel/{person}/resignation', fn (\App\Models\Personnel $person) => view('personnel.resignation', ['person' => $person->load('jobTitle', 'department')]))->name('personnel.resignation');
     Route::post('/personnel/{person}/rehire', [\App\Http\Controllers\EmploymentController::class, 'rehire'])->name('personnel.rehire');
     Route::post('/personnel/{person}/medical', [\App\Http\Controllers\EmploymentController::class, 'updateMedical'])->name('personnel.medical');
     Route::post('/personnel/{person}/military', [\App\Http\Controllers\EmploymentController::class, 'updateMilitary'])->name('personnel.military');
+});
+Route::middleware(['auth', 'perm:payroll.view'])->group(function () {
     Route::get('/eydi', [\App\Http\Controllers\EmploymentController::class, 'eydi'])->name('eydi.index');
     Route::get('/eydi/export', [\App\Http\Controllers\EmploymentController::class, 'eydiExport'])->name('eydi.export');
 });

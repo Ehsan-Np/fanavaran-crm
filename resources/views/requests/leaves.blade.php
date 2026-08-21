@@ -92,7 +92,7 @@
               <div style="font-size:12px;margin-bottom:5px">مرحله {{ $req->current_step }}: <strong>{{ $step->title ?? '' }}</strong> ({{ $step->approver->full_name ?? '' }})</div>
               <form method="POST" action="{{ route('requests.leaves.act', $req) }}" style="display:flex;gap:5px;flex-wrap:wrap">
                 @csrf
-                <input type="hidden" name="approver_id" value="{{ $step->approver_id ?? '' }}">
+                {{-- (v5.27) هویت تاییدکننده از حساب لاگین‌شده مشتق می‌شود — فیلد جعل‌پذیر حذف شد --}}
                 <input name="comment" placeholder="توضیح" style="width:110px;font-size:11px;padding:5px">
                 <button name="action" value="approved" class="btn btn-sm btn-primary">✓ تایید</button>
                 <button name="action" value="rejected" class="btn btn-sm btn-danger">✗ رد</button>

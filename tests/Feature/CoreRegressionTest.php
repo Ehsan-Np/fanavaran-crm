@@ -249,6 +249,57 @@ class CoreRegressionTest extends TestCase
         \App\Services\PayrollEngine::calculate($p, 1405, 5);
     }
 
+    /** (v5.27 امنیتی) گردش تایید: هویت تاییدکننده از حساب لاگین‌شده — جعل approver_id بی‌اثر
+     *  + حریم خصوصی: پرسنل عادی فقط درخواست‌های خودش را می‌بیند */
+    public function test_approval_actor_and_privacy(): void
+    {
+        // زنجیره تایید مرخصی: باید تاییدکننده مرحله ۱ مشخص باشد
+        $flow = \App\Models\ApprovalFlow::for('leave');
+        $this->assertNotNull($flow);
+        $step1 = $flow->steps->firstWhere('step_order', 1);
+        $this->assertNotNull($step1);
+
+        // کاربر عادی (پرسنلی که تاییدکننده نیست و مدیر نیست) بسازیم
+        $stranger = \App\Models\Personnel::where('status', 'active')
+            ->whereNotIn('id', $flow->steps->pluck('approver_id'))
+            ->orderByRaw('CAST(code AS INTEGER) DESC')->first();
+        $this->assertNotNull($stranger);
+        $strangerUser = \App\Models\User::where('personnel_id', $stranger->id)->first();
+        $this->assertNotNull($strangerUser, 'همه پرسنل باید حساب کاربری داشته باشند');
+
+        // درخواست مرخصی از طرف پرسنل دیگری که تاییدکننده هم نیست (تا نامش در «مسیر تایید» نیاید)
+        $owner = \App\Models\Personnel::where('status', 'active')
+            ->whereNotIn('id', $flow->steps->pluck('approver_id'))
+            ->where('id', '!=', $stranger->id)
+            ->orderByRaw('CAST(code AS INTEGER) ASC')->first();
+        $this->assertNotNull($owner);
+        $leave = \App\Models\LeaveRequest::create([
+            'personnel_id' => $owner->id, 'type' => 'daily',
+            'from_date' => now()->addDays(3)->toDateString(), 'status' => 'pending',
+            'flow_status' => 'in_approval', 'current_step' => 1,
+            'snap_full_name' => $owner->full_name, 'snap_national_code' => $owner->national_code,
+        ]);
+
+        // ① غریبه با جعل approver_id در POST نمی‌تواند تایید کند (فیلد اصلاً خوانده نمی‌شود)
+        $res = $this->actingAs($strangerUser)
+            ->post(route('requests.leaves.act', $leave), ['approver_id' => $step1->approver_id, 'action' => 'approved']);
+        $leave->refresh();
+        $this->assertEquals('in_approval', $leave->flow_status, 'جعل approver_id نباید کارگر باشد — درخواست هنوز در جریان');
+        $this->assertEquals(1, (int) $leave->current_step, 'مرحله نباید جلو برود');
+
+        // ② حریم خصوصی: غریبه در فهرست مرخصی‌ها فقط مال خودش را می‌بیند
+        // (نام‌ها در دراپ‌داون فرم ثبت هستند؛ ملاک، داده‌ی جدول درخواست‌هاست)
+        $page = $this->actingAs($strangerUser)->get(route('requests.leaves'));
+        $page->assertStatus(200);
+        $listed = $page->viewData('requests');
+        $this->assertFalse(collect($listed->items())->contains('id', $leave->id),
+            'درخواست پرسنل دیگر نباید در فهرست کاربر عادی باشد');
+        $this->assertTrue(collect($listed->items())->every(fn ($x) => $x->personnel_id === $stranger->id),
+            'فهرست کاربر عادی فقط درخواست‌های خودش را دارد');
+
+        $leave->delete();
+    }
+
     /** (v5.26) خانه‌های حرف‌به‌حرف فرم نامنویسی: متن در خانه‌ها + خط تیره در خانه‌های خالی */
     public function test_insurance_form_boxes(): void
     {

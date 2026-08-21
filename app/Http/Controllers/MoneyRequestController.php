@@ -36,6 +36,15 @@ class MoneyRequestController extends Controller
         if ($r->filled('status')) $q->where('status', $r->status);
         if ($r->filled('personnel_id')) $q->where('personnel_id', $r->personnel_id);
 
+        /* (v5.27 امنیتی — حریم خصوصی داده مالی): پرسنل عادی فقط درخواست‌های خودش را
+         * می‌بیند؛ مدیران (approve/manage) و تاییدکننده‌های زنجیره، همه را. */
+        $u = $r->user();
+        $isManager = $u?->hasPermission('requests.approve') || $u?->hasPermission('requests.manage');
+        $isApprover = $u?->personnel && ApprovalFlow::for($type)?->steps->contains('approver_id', $u->personnel->id);
+        if (!$isManager && !$isApprover) {
+            $q->where('personnel_id', $u?->personnel_id ?? 0);
+        }
+
         $requests = $q->orderByDesc('id')->paginate(20)->withQueryString();
         // (v5.22) تاریخچه شفاف رویت: نمایش این فهرست = مشاهده درخواست‌های آن
         foreach ($requests->items() as $req) \App\Models\RequestView::track('money_request', $req->id);
@@ -88,22 +97,45 @@ class MoneyRequestController extends Controller
         return back()->with($res['ok'] ? 'ok' : 'err', $res['msg']);
     }
 
-    /** تایید/رد در مرحله فعلی */
+    /** تایید/رد در مرحله فعلی —
+     *  (v5.27 امنیتی) هویت تاییدکننده از «حساب لاگین‌شده» مشتق می‌شود، نه ورودی فرم:
+     *  پیش از این approver_id از POST می‌آمد و قابل جعل بود؛ اکنون فقط شخصی که
+     *  خودش تاییدکنندهٔ مرحله جاری است (یا requests.manage دارد) می‌تواند اقدام کند. */
     public function act(Request $r, MoneyRequest $moneyRequest)
     {
         $r->validate([
-            'approver_id' => 'required|exists:personnel,id',
             'action' => 'required|in:approved,rejected',
             'comment' => 'nullable|string|max:500',
         ]);
-        $approver = Personnel::findOrFail($r->approver_id);
+        $approver = $this->resolveActor($r, $moneyRequest->type, (int) $moneyRequest->current_step);
+        if (!$approver) return back()->with('err', 'نوبت تایید شما نیست — فقط تاییدکنندهٔ مرحله جاری (با حساب خودش) می‌تواند اقدام کند.');
         $res = ApprovalEngine::act($moneyRequest->type, $moneyRequest, $approver, $r->action, $r->comment);
         return back()->with($res['ok'] ? 'ok' : 'err', $res['msg']);
     }
 
-    /** (v5.22) ویرایش کامل درخواست مساعده/وام — با ثبت در Audit */
+    /** (v5.27 امنیتی) تعیین هویت واقعی اقدام‌کننده:
+     *  ▸ اگر پرسنلِ متصل به حساب لاگین‌شده، تاییدکننده مرحله جاری باشد → خودش
+     *  ▸ اگر کاربر مجوز requests.manage داشته باشد → اقدام «به نیابت» با ثبت هویت تاییدکننده مرحله
+     *  ▸ در غیر این صورت → null (رد) */
+    private function resolveActor(Request $r, string $type, int $currentStep): ?Personnel
+    {
+        $me = optional($r->user())->personnel;
+        $flow = ApprovalFlow::for($type);
+        $step = $flow?->steps->firstWhere('step_order', $currentStep);
+        if (!$step) return null;
+        if ($me && $step->approver_id === $me->id) return $me;                       // خودِ تاییدکننده
+        if ($r->user()?->hasPermission('requests.manage')) return $step->approver;   // مدیر سامانه به نیابت
+        return null;
+    }
+
+    /** (v5.22) ویرایش کامل درخواست مساعده/وام — با ثبت در Audit
+     *  (v5.27 امنیتی) فقط صاحب درخواستِ در انتظار، یا دارنده requests.manage */
     public function update(Request $r, MoneyRequest $moneyRequest)
     {
+        $me = optional($r->user())->personnel;
+        $canManage = $r->user()?->hasPermission('requests.manage');
+        abort_unless($canManage || ($me && $moneyRequest->personnel_id === $me->id && in_array($moneyRequest->status, ['pending', 'in_approval'])), 403,
+            'فقط صاحب درخواستِ در جریان یا مدیر درخواست‌ها می‌تواند ویرایش کند.');
         $data = $r->validate([
             'personnel_id' => 'required|exists:personnel,id',
             'amount' => 'required|numeric|min:1000',
@@ -121,8 +153,14 @@ class MoneyRequestController extends Controller
         return back()->with('ok', 'درخواست ' . MoneyRequest::typeLabel($moneyRequest->type) . ' به‌طور کامل ویرایش شد (تغییرات در تاریخچه ثبت گردید).');
     }
 
-    public function destroy(MoneyRequest $moneyRequest)
+    public function destroy(Request $r, MoneyRequest $moneyRequest)
     {
+        // (v5.27 امنیتی) حذف فقط: صاحب درخواستِ هنوز تاییدنشده، یا مدیر درخواست‌ها
+        $me = optional($r->user())->personnel;
+        $canManage = $r->user()?->hasPermission('requests.manage');
+        abort_unless($canManage || ($me && $moneyRequest->personnel_id === $me->id && in_array($moneyRequest->status, ['pending', 'in_approval'])), 403,
+            'فقط صاحب درخواستِ در جریان یا مدیر درخواست‌ها می‌تواند حذف کند.');
+        \App\Services\AuditLogger::deleted($moneyRequest);
         $moneyRequest->delete();
         return back()->with('ok', 'درخواست حذف شد.');
     }
@@ -133,6 +171,14 @@ class MoneyRequestController extends Controller
     {
         $q = LeaveRequest::with(['personnel', 'views.user'])->orderByDesc('id');
         if ($r->filled('flow_status')) $q->where('flow_status', $r->flow_status);
+
+        // (v5.27 امنیتی) پرسنل عادی فقط مرخصی‌های خودش را می‌بیند
+        $u = $r->user();
+        $isManager = $u?->hasPermission('requests.approve') || $u?->hasPermission('requests.manage');
+        $isApprover = $u?->personnel && ApprovalFlow::for('leave')?->steps->contains('approver_id', $u->personnel->id);
+        if (!$isManager && !$isApprover) {
+            $q->where('personnel_id', $u?->personnel_id ?? 0);
+        }
 
         $requests = $q->paginate(20)->withQueryString();
         // (v5.22) تاریخچه شفاف رویت درخواست‌های مرخصی
@@ -211,9 +257,14 @@ class MoneyRequestController extends Controller
         return back()->with($res['ok'] ? 'ok' : 'err', $res['msg']);
     }
 
-    /** (v5.22) ویرایش کامل درخواست مرخصی — با تطابق مجدد هویت و Audit */
+    /** (v5.22) ویرایش کامل درخواست مرخصی — با تطابق مجدد هویت و Audit
+     *  (v5.27 امنیتی) فقط صاحب درخواستِ در جریان، یا دارنده requests.manage */
     public function updateLeave(Request $r, LeaveRequest $leave)
     {
+        $me = optional($r->user())->personnel;
+        $canManage = $r->user()?->hasPermission('requests.manage');
+        abort_unless($canManage || ($me && $leave->personnel_id === $me->id && in_array($leave->flow_status, ['pending', 'in_approval'])), 403,
+            'فقط صاحب درخواستِ در جریان یا مدیر درخواست‌ها می‌تواند ویرایش کند.');
         $data = $r->validate([
             'type' => 'required|in:daily,hourly,sick,marriage,bereavement,maternity,paternity,unpaid',
             'from_jdate' => 'required',
@@ -250,11 +301,12 @@ class MoneyRequestController extends Controller
     public function actLeave(Request $r, LeaveRequest $leave)
     {
         $r->validate([
-            'approver_id' => 'required|exists:personnel,id',
             'action' => 'required|in:approved,rejected',
             'comment' => 'nullable|string|max:500',
         ]);
-        $approver = Personnel::findOrFail($r->approver_id);
+        // (v5.27 امنیتی) هویت تاییدکننده از حساب لاگین‌شده — approver_id فرم دیگر پذیرفته نمی‌شود
+        $approver = $this->resolveActor($r, 'leave', (int) $leave->current_step);
+        if (!$approver) return back()->with('err', 'نوبت تایید شما نیست — فقط تاییدکنندهٔ مرحله جاری (با حساب خودش) می‌تواند اقدام کند.');
         $res = ApprovalEngine::act('leave', $leave, $approver, $r->action, $r->comment);
         return back()->with($res['ok'] ? 'ok' : 'err', $res['msg']);
     }
@@ -275,6 +327,9 @@ class MoneyRequestController extends Controller
 
     public function saveFlow(Request $r)
     {
+        // (v5.27 امنیتی) تعریف زنجیره تایید فقط با مجوز مدیریتی
+        abort_unless($r->user()?->hasPermission('requests.manage') || $r->user()?->hasPermission('users.manage'), 403,
+            'تنظیم گردش‌های تایید فقط با مجوز مدیریتی مجاز است.');
         $r->validate([
             'request_type' => 'required|in:leave,advance,loan',
             'steps' => 'required|array|min:1',

@@ -52,8 +52,90 @@ class DemoFullSeeder extends Seeder
         $this->v518Showcase();   // 🚀 دموی امکانات v5.13 تا v5.18 (شرح وظایف/بانک/نرخ بازه‌ای/انبارگردانی/PM/قالب نامه/GL)
         $this->v521Showcase();   // 🏭 دموی v5.21: تولید/QC/چک/دارایی/ارزیابی/HSE/سرنخ/پیش‌فاکتور
         $this->v523Showcase();   // 💰 دموی v5.23: سایر سطوح مزدی با ماهیت مالیاتی متفاوت
+        $this->v527Showcase();   // 🎯 دموی جامع v5.22 تا v5.26: QC کامل/چک‌لیست دستگاه/قطعات مشترک/اسناد فنی/بانک انواع مزایا/فرم نامنویسی/سرویس PM با اطلاع‌رسانی
 
         $this->command?->info('✓ DemoFullSeeder — دیتای کامل تست همه بخش‌ها ساخته شد.');
+    }
+
+    /* ═══════════ (v5.27) دموی جامع امکانات v5.22 تا v5.26 ═══════════ */
+    private function v527Showcase(): void
+    {
+        $p1 = $this->p(0); $p2 = $this->p(1);
+        if (!$p1) return;
+
+        /* ── ① بانک انواع مزایای مزدی (v5.25) — کاشت پیش‌فرض + دو نوع اختصاصی کارخانه ── */
+        \App\Models\AllowanceType::seedDefaults();
+        \App\Models\AllowanceType::firstOrCreate(['title' => 'فوق‌العاده مناطق گرمسیر'], [
+            'nature' => 'welfare', 'insurable' => false, 'default_amount' => 12000000,
+            'active' => true, 'sort' => 90, 'note' => 'منطقه گرمسیری بندرجاسک — رفاهی، معاف مالیات (آرای دیوان عدالت اداری)']);
+        \App\Models\AllowanceType::firstOrCreate(['title' => 'حق مسئولیت خط تولید'], [
+            'nature' => 'job', 'insurable' => true, 'default_amount' => 20000000,
+            'active' => true, 'sort' => 91, 'note' => 'مربوط به شغل — مشمول مالیات م۸۳']);
+
+        /* ── ② آنالیز کامل QC پودر ماهی (v5.22) روی بچ موجود ── */
+        $batch = \App\Models\ProductionBatch::first();
+        if ($batch && !\App\Models\QcTest::where('batch_id', $batch->id)->whereNotNull('histamine_ppm')->exists()) {
+            \App\Models\QcTest::create([
+                'batch_id' => $batch->id, 'jdate' => $this->jdate(1),
+                'protein_pct' => 66.8, 'moisture_pct' => 8.1, 'fat_pct' => 9.4, 'ash_pct' => 11.2,
+                'sand_pct' => 1.1, 'fiber_pct' => 0.5, 'salt_pct' => 2.6, 'tvn' => 82,
+                'histamine_ppm' => 310, 'ammonia_pct' => 0.28, 'ffa_pct' => 6.2, 'peroxide_meq' => 3.9,
+                'antioxidant_ppm' => 420, 'digestibility_pct' => 92.3,
+                'salmonella' => 'negative', 'enterobacteria' => '<10',
+                'sample_no' => 'LAB-' . $this->jy . '-081', 'grade' => 'A',
+                'tested_by' => $p2?->id, 'note' => 'آنالیز کامل آزمایشگاه — IFFO/FAO/BIS',
+            ]);
+        }
+
+        /* ── ③ دستگاه: اسناد فنی + چک‌لیست هفتگی + قطعات مشترک + سرویس با اطلاع‌رسانی (v5.22) ── */
+        $m1 = \App\Models\Machine::first();
+        $m2 = \App\Models\Machine::skip(1)->first();
+        $item = \App\Models\WarehouseItem::first();
+        if ($m1 && !$m1->checklistItems()->exists()) {
+            foreach (['بازدید تسمه‌ها و کشش آنها', 'کنترل نشتی روغن گیربکس', 'گریس‌کاری یاتاقان‌های اصلی', 'بررسی لرزش و صدای غیرعادی', 'کنترل دمای بدنه الکتروموتور'] as $i => $t) {
+                $m1->checklistItems()->create(['title' => $t, 'sort' => $i + 1, 'active' => true]);
+            }
+        }
+        if ($m1 && $item) {
+            \App\Models\MachineItemLink::firstOrCreate(['machine_id' => $m1->id, 'warehouse_item_id' => $item->id], ['note' => 'قطعه اصلی خط']);
+            if ($m2) \App\Models\MachineItemLink::firstOrCreate(['machine_id' => $m2->id, 'warehouse_item_id' => $item->id], ['note' => 'مشترک با دستگاه اول']);
+        }
+        if ($m1 && !\App\Models\MachineService::where('machine_id', $m1->id)->whereNotNull('notify_personnel_id')->exists()) {
+            $svc = new \App\Models\MachineService(['machine_id' => $m1->id, 'title' => 'سرویس کامل فصلی + تعویض روغن',
+                'interval_days' => 90, 'active' => true, 'notify_personnel_id' => $p2?->id, 'notify_days_before' => 5,
+                'notes' => 'اطلاع‌رسانی خودکار پیامکی به نفر فنی — ۵ روز قبل از سررسید']);
+            $svc->syncDates($this->jdate(85));
+            $svc->save();
+        }
+
+        /* ── ④ اطلاعات کارگاه فرم نامنویسی بیمه (v5.24/v5.26) ── */
+        if (!\App\Models\AppSetting::get('ins_workshop_code')) {
+            \App\Models\AppSetting::set('ins_workshop_code', '0800012345');
+            \App\Models\AppSetting::set('ins_workshop_name', 'کارخانه پودر و روغن ماهی فن آوران دریا');
+            \App\Models\AppSetting::set('ins_employer_name', 'احسان نادری پناه');
+            \App\Models\AppSetting::set('ins_employer_national', '3020372380');
+            \App\Models\AppSetting::set('ins_workshop_legal_id', '14005678901');
+            \App\Models\AppSetting::set('ins_workshop_address', 'هرمزگان، بندرجاسک، ناحیه صنعتی، قطعه ۱۲');
+            \App\Models\AppSetting::set('ins_workshop_phone', '07642520000');
+            \App\Models\AppSetting::set('ins_branch_name', 'شعبه بندرجاسک');
+            \App\Models\AppSetting::set('ins_branch_code', '071');
+        }
+
+        /* ── ⑤ فیلدهای نامنویسی نمونه روی مدیر (v5.26) — فرم رسمی کامل تولید شود ── */
+        if ($p1 && !$p1->blood_type) {
+            $p1->update([
+                'religion' => 'اسلام', 'religion_branch' => 'شیعه', 'blood_type' => 'O+',
+                'issue_district' => 'مرکزی', 'birth_country' => 'ایران',
+                'education_year' => '1395', 'education_field' => 'مهندسی صنایع',
+                'province' => 'هرمزگان', 'city' => 'بندرجاسک', 'postal_code' => '7979113355',
+                'landline' => '42520001', 'city_code' => '076', 'residence_since' => '1395/01/01',
+                'bank_account_type' => 'قرض‌الحسنه پس‌انداز', 'bank_open_jdate' => '1398/03/10',
+                'bank_branch_name' => 'شعبه مرکزی جاسک', 'bank_branch_code' => '1234',
+                'contact1_json' => json_encode(['name' => 'علی', 'family' => 'محمدی', 'national' => '3020000001', 'mobile' => '09170000001', 'phone' => '42521111', 'address' => 'بندرجاسک، خیابان ساحلی'], JSON_UNESCAPED_UNICODE),
+                'contact2_json' => json_encode(['name' => 'رضا', 'family' => 'احمدی', 'national' => '3020000002', 'mobile' => '09170000002'], JSON_UNESCAPED_UNICODE),
+                'special_disease' => 'none', 'pre_employment_exam' => true,
+            ]);
+        }
     }
 
     /* ═══════════ دموی v5.21: تولید + مالی پیشرفته + HR + قیف فروش ═══════════ */
