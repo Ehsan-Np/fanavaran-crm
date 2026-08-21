@@ -9,6 +9,20 @@
       برای هر نقش، دسترسی به هر بخش را تیک بزنید یا بردارید. تغییرات بلافاصله روی منو و مسیرهای همه کاربرانِ آن نقش اعمال می‌شود.
       نقش «مدیر CRM» همیشه دسترسی کامل دارد (قفل‌ناشدنی). نقش جدید هم از پایین همین صفحه قابل ساخت است.
     </div>
+    {{-- (v5.28) ابزارهای پیش‌فرض کارخانه --}}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <form method="POST" action="{{ route('roles.seed-defaults') }}">
+        @csrf <button class="btn btn-outline">🏗 ساخت نقش‌های استاندارد جانمانده (خرید/فروش/فنی/انبار/اپراتور/باسکول ...)</button>
+      </form>
+      <form method="POST" action="{{ route('roles.auto-assign') }}"
+            onsubmit="return confirm('نقش کاربرانی که اکنون «پرسنل» هستند، بر اساس عنوان شغلی/واحد سازمانی ارتقا داده شود؟ نقش‌هایی که دستی تنظیم کرده‌اید دست‌نخورده می‌مانند و هیچ کاربری خودکار مدیر/مدیرعامل نمی‌شود.')">
+        @csrf <button class="btn btn-outline">🎯 تخصیص خودکار نقش کاربران از روی عنوان شغلی</button>
+      </form>
+    </div>
+    <div style="font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.9">
+      💡 هر نقش استاندارد از «امکانات پایه» (درخواست‌های شخصی، چت، تسک‌ها، قرارداد و فیش خودش، کارتابل داخلی، حضور GPS) به‌علاوه مجوزهای حوزه کاری خودش تشکیل می‌شود.
+      دکمه «↩ پیش‌فرض کارخانه» کنار هر نقش استاندارد، دسترسی‌های آن را به همین ترکیب مصوب بازمی‌گرداند.
+    </div>
   </div>
 </div>
 
@@ -18,8 +32,14 @@
     {{ in_array('*', $role->permissions ?? []) ? '⭐' : '👤' }} {{ $role->name }}
     <span style="font-weight:400;font-size:11.5px;opacity:.8">(کلید: {{ $role->key }} — {{ $role->users_count }} کاربر)</span>
     @if(in_array('*', $role->permissions ?? []))<span class="badge b-gold">دسترسی کامل</span>@endif
+    @if(in_array($role->key, $standardRoles) && $role->key !== 'admin')
+    <form method="POST" action="{{ route('roles.reset', $role) }}" style="margin-right:auto"
+          onsubmit="return confirm('دسترسی‌های نقش «{{ $role->name }}» به پیش‌فرض کارخانه بازنشانی شود؟ سفارشی‌سازی‌های فعلی این نقش پاک می‌شود.')">
+      @csrf <button class="btn btn-sm btn-outline">↩ پیش‌فرض کارخانه</button>
+    </form>
+    @endif
     @if(!in_array($role->key, ['admin','staff']) && $role->users_count === 0)
-    <form method="POST" action="{{ route('roles.destroy', $role) }}" style="margin-right:auto" onsubmit="return confirm('حذف نقش {{ $role->name }}؟')">
+    <form method="POST" action="{{ route('roles.destroy', $role) }}" style="{{ in_array($role->key, $standardRoles) && $role->key !== 'admin' ? '' : 'margin-right:auto' }}" onsubmit="return confirm('حذف نقش {{ $role->name }}؟')">
       @csrf @method('DELETE')<button class="btn btn-sm btn-danger">حذف نقش</button>
     </form>
     @endif

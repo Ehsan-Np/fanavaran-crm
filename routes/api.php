@@ -89,7 +89,7 @@ Route::prefix('v1')->group(function () {
 
         /* بچ‌های تولید */
         Route::get('/production/batches', function (Request $r) {
-            abort_unless($r->user()->hasPermission('commerce.view'), 403);
+            abort_unless($r->user()->hasPermission('production.view'), 403);
             return \App\Models\ProductionBatch::orderByDesc('id')->take(30)->get()
                 ->map(fn ($b) => ['batch_no' => $b->batch_no, 'jdate' => $b->jdate, 'status' => $b->status,
                     'fish_kg' => (float) $b->fish_input_kg, 'meal_kg' => $b->mealKg(), 'yield' => $b->mealYield()]);

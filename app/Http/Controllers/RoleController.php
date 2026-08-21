@@ -32,6 +32,7 @@ class RoleController extends Controller
             'invoices.view' => 'مشاهده فاکتورهای فروش',
             'invoices.manage' => 'صدور و ویرایش فاکتور فروش',
             'pettycash.own' => 'تنخواه شخصی (وب + ربات)',
+            'pettycash.view' => 'مشاهده همه تنخواه‌ها',
             'pettycash.manage' => 'مدیریت همه تنخواه‌ها',
         ],
         'قراردادها و اسناد' => [
@@ -49,14 +50,17 @@ class RoleController extends Controller
         ],
         'بازرگانی و تولید' => [
             'weighbridge.view' => 'گزارش باسکول و رانندگان',
-            'fisherfinance.view' => 'مالی صیادان',
-            'commerce.view' => 'مشتریان، تامین، حمل، نمایشگاه',
-            'machines.view' => 'دستگاه‌ها و تعمیرات',
+            'fisherfinance.view' => 'مالی صیادان و نرخ‌های بازه‌ای',
+            'sales.view' => 'فروش: مشتریان، قیف فروش، پیش‌فاکتور، حمل، NTSW، نمایشگاه',
+            'purchasing.view' => 'خرید: تامین‌کنندگان و سفارش‌ها',
+            'production.view' => 'تولید: بچ‌ها، راندمان، QC، گزارش شیفت',
+            'machines.view' => 'دستگاه‌ها و تعمیرات (ثبت خرابی)',
             'warehouse.view' => 'انبار و کاردکس',
             'missions.view' => 'ماموریت‌های کاری',
         ],
         'ارتباطات' => [
             'chat.own' => 'گفتگوی آنلاین (چت)',
+            'chat.manage' => 'مدیریت همه گروه‌های چت',
             'notifications.send' => 'ارسال پیام/پیامک',
             'notifications.manage' => 'مدیریت ربات‌ها و درگاه‌ها',
             'tasks.own' => 'تسک‌های خودش',
@@ -64,6 +68,7 @@ class RoleController extends Controller
         ],
         'سیستم' => [
             'system.manage' => 'تنظیمات، بک‌آپ، بروزرسانی',
+            'settings.manage' => 'تنظیمات کاری (تعطیل هفتگی و ...)',
             'users.manage' => 'مدیریت کاربران و نقش‌ها',
         ],
     ];
@@ -92,7 +97,49 @@ class RoleController extends Controller
             'roles' => Role::withCount('users')->orderBy('id')->get(),
             'permissionGroups' => self::PERMISSIONS,
             'editDeleteModules' => self::EDIT_DELETE_MODULES,
+            'standardRoles' => array_keys(\App\Services\RoleDefaults::ROLES),
         ]);
+    }
+
+    /** (v5.28) ساخت نقش‌های استاندارد جانمانده + بازنشانی اختیاری یک نقش به پیش‌فرض کارخانه */
+    public function seedDefaults()
+    {
+        \App\Services\RoleDefaults::seed();
+        return back()->with('ok', 'نقش‌های استاندارد سامانه همگام‌سازی شدند: نقش‌های جانمانده ساخته و دسترسی نقش‌های استاندارد به پیش‌فرض مصوب به‌روز شد (منع‌های صریح ویرایش/حذف که تنظیم کرده بودید حفظ شدند). نقش‌های سفارشی خودتان دست‌نخورده ماندند.');
+    }
+
+    /** (v5.28) بازنشانی دسترسی‌های یک نقش استاندارد به پیش‌فرض کارخانه */
+    public function resetRole(Role $role)
+    {
+        $perms = \App\Services\RoleDefaults::reset($role);
+        if ($perms === null) {
+            return back()->with('err', 'نقش «' . $role->name . '» سفارشی است و پیش‌فرض کارخانه ندارد.');
+        }
+        return back()->with('ok', 'دسترسی‌های نقش «' . $role->name . '» به پیش‌فرض کارخانه بازنشانی شد (' . count($perms) . ' مجوز).');
+    }
+
+    /** (v5.28) تخصیص خودکار نقش کاربران بر اساس عنوان شغلی/واحد — فقط کاربرانی که نقش «پرسنل» دارند */
+    public function autoAssign(Request $r)
+    {
+        $staffId = Role::where('key', 'staff')->first()?->id;
+        $changed = 0;
+        $report = [];
+        $users = \App\Models\User::with('personnel.jobTitle.department', 'personnel.department', 'roleRef')
+            ->whereNotNull('personnel_id')->get();
+        foreach ($users as $u) {
+            // فقط کاربران با نقش پیش‌فرض «پرسنل» ارتقا می‌یابند — نقش‌های دستی مدیر دست‌نخورده می‌مانند
+            if ($u->role_id !== $staffId) continue;
+            $key = \App\Services\RoleDefaults::keyForPersonnel($u->personnel);
+            if ($key === 'staff') continue;
+            $role = Role::where('key', $key)->first();
+            if (!$role) continue;
+            $u->update(['role_id' => $role->id]);
+            $report[] = $u->name . ' ← ' . $role->name;
+            $changed++;
+        }
+        return back()->with('ok', $changed
+            ? "نقش {$changed} کاربر بر اساس عنوان شغلی/واحد سازمانی به‌روزرسانی شد: " . implode('، ', array_slice($report, 0, 12)) . ($changed > 12 ? ' و ...' : '')
+            : 'کاربری برای تخصیص خودکار یافت نشد — همه کاربران یا نقش تخصیصی دارند یا عنوان شغلی‌شان به نقش خاصی نگاشت نمی‌شود.');
     }
 
     public function store(Request $r)

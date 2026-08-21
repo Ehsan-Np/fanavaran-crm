@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>گزارش تست جامع سامانه CRM فن آوران دریا — نسخه ۵.۲۷</title>
+<title>گزارش تست جامع سامانه CRM فن آوران دریا — نسخه ۵.۲۸</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; font-family:Vazirmatn,Tahoma,sans-serif; }
   body { background:#f1f5f9; color:#1e293b; line-height:2; padding:24px 12px; }
@@ -19,7 +19,7 @@
 <body>
 <div class="wrap">
   <div class="head">
-    <h1>✅ گزارش تست جامع — نسخه ۵.۲۷</h1>
+    <h1>✅ گزارش تست جامع — نسخه ۵.۲۸</h1>
     <p style="color:#bbf7d0;font-size:13px;margin-top:6px">همه تست‌ها با curl روی نصب واقعی + تست نصب از صفر روی بسته ZIP انجام شده است</p>
   </div>
 
@@ -76,7 +76,7 @@
   </div>
 
   <div class="card" style="text-align:center;color:#64748b;font-size:12px">
-    گزارش تست جامع — نسخه ۵.۲۷ | ورود دمو: 09024561001 / Demo@1234
+    گزارش تست جامع — نسخه ۵.۲۸ | ورود دمو: 09024561001 / Demo@1234
   </div>
 </div>
 
@@ -447,6 +447,22 @@
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">ممیزی حقوقی رقم‌به‌رقم ۱۴۰۵: حداقل روزانه/مسکن/بن/سنوات + ضرایب م۵۶-۵۹-۶۲ + بیمه ۷٪ سقف خودکار + پلکان مالیات + معافیت رفاهیات (آرای دیوان) + تعطیل هفتگی م۶۲ + OTP≥۱۰ — همگی مطابق</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">دموی جامع v527Showcase روی نصب تازه: انواع مزایا (۱۲ نوع) + QC کامل ۱۶فیلدی + چک‌لیست ۵آیتمی + قطعه مشترک ۲دستگاه + سرویس PM با اطلاع‌رسانی + کارگاه بیمه کامل + فیلدهای نامنویسی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 PHPUnit کل مجموعه: ۲۱ تست / ۱۲۳ سنجش — همگی سبز | نصب از صفر SQLite + MySQL با دموی کامل</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۲۸ — سطوح دسترسی پیش‌فرض خودکار نقش‌ها</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">ساخت ۱۳ نقش استاندارد در نصب از صفر (admin, ceo, finance, hr, supervisor, purchasing, sales, technical, warehouse, operator, scale, staff, pettycash) — هر دو SQLite و MySQL</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">امکانات پایه در همه نقش‌ها: درخواست شخصی/چت/تسک/قرارداد خودش/کارتابل/GPS — راستی‌آزمایی برنامه‌ای ۸ نقش × ۶ مجوز پایه</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">ماتریس HTTP واقعی روی نصب تازه — حسابداری: ۱۹ صفحه مالی/حقوق/مالیات/فاکتور = 200 و تنظیمات/کاربران/دستگاه‌ها/مشتریان = 403</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">منابع انسانی: پرسنل/حضورغیاب/شیفت/تقویم/نامنویسی بیمه/استخدام/قرارداد/گردش تایید/ارزیابی = 200 و حقوق/GL/فاکتور/انبار = 403</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">مسئول خرید: تامین/انبار/باسکول/نرخ بازه‌ای = 200 و مشتریان/حقوق/پرسنل/GL = 403 | مسئول فروش: مشتریان/قیف/پیش‌فاکتور/حمل/NTSW/فاکتور/تولید = 200 و تامین/حقوق/پرسنل = 403</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">اپراتور شیفت: تولید (گزارش شیفت) + دستگاه‌ها (ثبت خرابی) + TV = 200 و انبار/حقوق/تامین/مشتریان = 403 | انباردار: انبار/تامین = 200 و حقوق/پرسنل/مشتریان = 403</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">تخصیص خودکار نقش از عنوان شغلی در نصب دمو: حسابدار←finance، مسئول خرید ماهی←purchasing، سرپرست‌ها←supervisor، جوشکار←technical، کارگر/نگهبان←staff — هیچ‌کس خودکار admin/ceo نشد</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">دکمه «تخصیص خودکار» پنل نقش‌ها: کاربر staff با عنوان «مسئول خرید» به purchasing ارتقا یافت؛ نقش‌های دستی مدیر دست‌نخورده ماندند | دکمه «پیش‌فرض کارخانه»: نقش خراب‌شده عمدی به ۸ مجوز مصوب بازگشت</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">سازگاری نصب‌های قدیمی: نقش دارای commerce.view قدیمی هر سه حوزه sales/purchasing/production را می‌بیند و به payroll نشت نمی‌کند</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 PHPUnit کل مجموعه: ۲۲ تست / ۲۶۶ سنجش — همگی سبز | نصب از صفر SQLite (۱۶۶ جدول) + MySQL با دموی کامل + رگرسیون صفحات کلیدی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
   </table>
 </div>
 </body>

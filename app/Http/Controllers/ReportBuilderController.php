@@ -34,11 +34,11 @@ class ReportBuilderController extends Controller
             'kind' => 'نوع', 'cheque_no' => 'شماره', 'bank_name' => 'بانک', 'amount' => 'مبلغ',
             'due_jdate' => 'سررسید', 'party_name' => 'طرف', 'status' => 'وضعیت',
         ]],
-        'leads' => ['label' => '🎯 سرنخ‌های فروش', 'model' => \App\Models\Lead::class, 'perm' => 'commerce.view', 'columns' => [
+        'leads' => ['label' => '🎯 سرنخ‌های فروش', 'model' => \App\Models\Lead::class, 'perm' => 'sales.view', 'columns' => [
             'name' => 'نام', 'phone' => 'تلفن', 'city' => 'شهر', 'source' => 'منبع',
             'status' => 'وضعیت', 'expected_value' => 'ارزش موردانتظار', 'next_followup_jdate' => 'پیگیری بعدی',
         ]],
-        'production' => ['label' => '🏭 بچ‌های تولید', 'model' => \App\Models\ProductionBatch::class, 'perm' => 'commerce.view', 'columns' => [
+        'production' => ['label' => '🏭 بچ‌های تولید', 'model' => \App\Models\ProductionBatch::class, 'perm' => 'production.view', 'columns' => [
             'batch_no' => 'شماره بچ', 'jdate' => 'تاریخ', 'status' => 'وضعیت', 'fish_input_kg' => 'ماهی ورودی',
             'fish_cost' => 'بهای ماهی', 'labor_cost' => 'دستمزد', 'energy_cost' => 'انرژی',
         ]],

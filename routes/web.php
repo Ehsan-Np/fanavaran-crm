@@ -178,7 +178,7 @@ Route::prefix('drivers')->name('drivers.')->middleware('perm:weighbridge.view')-
 
 /* ================= شرکت‌های همکار ================= */
 
-Route::prefix('companies')->name('companies.')->middleware('perm:commerce.view')->group(function () {
+Route::prefix('companies')->name('companies.')->middleware('perm:sales.view')->group(function () {
     Route::get('/', [\App\Http\Controllers\PartnerCompanyController::class, 'index'])->name('index');
     Route::post('/', [\App\Http\Controllers\PartnerCompanyController::class, 'store'])->name('store');
     Route::get('/template', [\App\Http\Controllers\PartnerCompanyController::class, 'template'])->name('template');
@@ -191,7 +191,7 @@ Route::prefix('companies')->name('companies.')->middleware('perm:commerce.view')
 
 /* ================= مراجعین نمایشگاه ================= */
 
-Route::prefix('expo')->name('expo.')->middleware('perm:commerce.view')->group(function () {
+Route::prefix('expo')->name('expo.')->middleware('perm:sales.view')->group(function () {
     Route::get('/', [\App\Http\Controllers\ExpoVisitorController::class, 'index'])->name('index');
     Route::post('/', [\App\Http\Controllers\ExpoVisitorController::class, 'store'])->name('store');
     Route::get('/template', [\App\Http\Controllers\ExpoVisitorController::class, 'template'])->name('template');
@@ -206,7 +206,7 @@ Route::prefix('expo')->name('expo.')->middleware('perm:commerce.view')->group(fu
 
 /* ================= خرید و تامین (تامین‌کنندگان) ================= */
 
-Route::prefix('suppliers')->name('suppliers.')->middleware('perm:commerce.view')->group(function () {
+Route::prefix('suppliers')->name('suppliers.')->middleware('perm:purchasing.view')->group(function () {
     Route::get('/', [\App\Http\Controllers\SupplierController::class, 'index'])->name('index');
     Route::post('/', [\App\Http\Controllers\SupplierController::class, 'store'])->name('store');
     Route::get('/who-sells', [\App\Http\Controllers\SupplierController::class, 'whoSells'])->name('who-sells');
@@ -219,8 +219,8 @@ Route::prefix('suppliers')->name('suppliers.')->middleware('perm:commerce.view')
     Route::post('/{supplier}/sms', [\App\Http\Controllers\SupplierController::class, 'sms'])->name('sms');
     Route::post('/{supplier}/items', [\App\Http\Controllers\SupplierController::class, 'storeItem'])->name('items.store');
 });
-Route::put('/supplier-items/{item}', [\App\Http\Controllers\SupplierController::class, 'updateItem'])->middleware('perm:commerce.view')->name('suppliers.items.update');       // (v5.27 امنیتی)
-Route::delete('/supplier-items/{item}', [\App\Http\Controllers\SupplierController::class, 'destroyItem'])->middleware('perm:commerce.view')->name('suppliers.items.destroy'); // (v5.27 امنیتی)
+Route::put('/supplier-items/{item}', [\App\Http\Controllers\SupplierController::class, 'updateItem'])->middleware('perm:purchasing.view')->name('suppliers.items.update');       // (v5.27 امنیتی)
+Route::delete('/supplier-items/{item}', [\App\Http\Controllers\SupplierController::class, 'destroyItem'])->middleware('perm:purchasing.view')->name('suppliers.items.destroy'); // (v5.27 امنیتی)
 
 /* ================= استخدام (فرم‌ساز + بانک رزومه) ================= */
 
@@ -258,7 +258,7 @@ Route::prefix('recruitment')->name('recruitment.')->middleware('perm:personnel.m
 
 /* ================= مشتریان و صورتجلسات حمل ================= */
 
-Route::prefix('customers')->name('customers.')->middleware('perm:commerce.view')->group(function () {
+Route::prefix('customers')->name('customers.')->middleware('perm:sales.view')->group(function () {
     Route::get('/', [\App\Http\Controllers\CustomerController::class, 'index'])->name('index');
     Route::post('/', [\App\Http\Controllers\CustomerController::class, 'store'])->name('store');
     Route::get('/template', [\App\Http\Controllers\CustomerController::class, 'template'])->name('template');
@@ -270,7 +270,7 @@ Route::prefix('customers')->name('customers.')->middleware('perm:commerce.view')
     Route::post('/{customer}/sms', [\App\Http\Controllers\CustomerController::class, 'sms'])->name('sms');
 });
 
-Route::prefix('shipments')->name('shipments.')->middleware('perm:commerce.view')->group(function () {
+Route::prefix('shipments')->name('shipments.')->middleware('perm:sales.view')->group(function () {
     Route::get('/', [\App\Http\Controllers\ShipmentController::class, 'index'])->name('index');
     Route::get('/settings', [\App\Http\Controllers\ShipmentController::class, 'settings'])->name('settings');
     Route::post('/settings', [\App\Http\Controllers\ShipmentController::class, 'saveSettings'])->name('settings.save');
@@ -563,6 +563,10 @@ Route::middleware(['auth', 'perm:users.manage'])->group(function () {
     /* مدیریت نقش‌ها و سطوح دسترسی با چک‌مارک */
     Route::get('/roles', [\App\Http\Controllers\RoleController::class, 'index'])->name('roles.index');
     Route::post('/roles', [\App\Http\Controllers\RoleController::class, 'store'])->name('roles.store');
+    /* (v5.28) پیش‌فرض‌های کارخانه: ساخت نقش‌های استاندارد + بازنشانی + تخصیص خودکار نقش کاربران */
+    Route::post('/roles/seed-defaults', [\App\Http\Controllers\RoleController::class, 'seedDefaults'])->name('roles.seed-defaults');
+    Route::post('/roles/auto-assign', [\App\Http\Controllers\RoleController::class, 'autoAssign'])->name('roles.auto-assign');
+    Route::post('/roles/{role}/reset', [\App\Http\Controllers\RoleController::class, 'resetRole'])->name('roles.reset');
     Route::put('/roles/{role}', [\App\Http\Controllers\RoleController::class, 'update'])->name('roles.update');
     Route::delete('/roles/{role}', [\App\Http\Controllers\RoleController::class, 'destroy'])->name('roles.destroy');
 });
@@ -768,7 +772,7 @@ Route::get('/pf/{token}', [\App\Http\Controllers\PartyFinanceController::class, 
 
 /* ================= سامانه جامع تجارت — NTSW (v5.8) ================= */
 
-Route::prefix('ntsw')->name('ntsw.')->middleware('perm:commerce.view')->group(function () {
+Route::prefix('ntsw')->name('ntsw.')->middleware('perm:sales.view')->group(function () {
     Route::get('/', [\App\Http\Controllers\NtswController::class, 'index'])->name('index');
     Route::post('/', [\App\Http\Controllers\NtswController::class, 'store'])->name('store');
     Route::get('/{order}', [\App\Http\Controllers\NtswController::class, 'show'])->name('show');
@@ -792,7 +796,7 @@ Route::prefix('ntsw')->name('ntsw.')->middleware('perm:commerce.view')->group(fu
 });
 
 // تجارت داخلی NTSW (v5.10) — فاکتور الکترونیکی/انتقال مالکیت/انتقال مکان
-Route::prefix('ntsw-domestic')->name('ntsw.domestic.')->middleware('perm:commerce.view')->group(function () {
+Route::prefix('ntsw-domestic')->name('ntsw.domestic.')->middleware('perm:sales.view')->group(function () {
     Route::get('/', [\App\Http\Controllers\NtswController::class, 'domestic'])->name('index');
     Route::post('/', [\App\Http\Controllers\NtswController::class, 'storeDomestic'])->name('store');
     Route::put('/{doc}/status', [\App\Http\Controllers\NtswController::class, 'updateDomesticStatus'])->name('status');
@@ -848,7 +852,7 @@ Route::prefix('datastores')->name('datastores.')->middleware('perm:system.manage
 
 /* ================= صندوق گفتگوی مشتریان (v5.12) ================= */
 
-Route::prefix('customer-threads')->name('cthreads.')->middleware('perm:commerce.view')->group(function () {
+Route::prefix('customer-threads')->name('cthreads.')->middleware('perm:sales.view')->group(function () {
     Route::get('/', [\App\Http\Controllers\CustomerThreadController::class, 'index'])->name('index');
     Route::post('/', [\App\Http\Controllers\CustomerThreadController::class, 'store'])->name('store');
     Route::get('/{thread}', [\App\Http\Controllers\CustomerThreadController::class, 'show'])->name('show');
@@ -1084,7 +1088,7 @@ Route::prefix('seniority')->name('seniority.')->middleware(['auth', 'perm:payrol
 /* ═══════════════ 🏭 نسخه 5.21 — ماژول‌های Enterprise ═══════════════ */
 
 /* ── تولید کارخانه (بچ/QC/بهای تمام‌شده/ردیابی) ── */
-Route::prefix('production')->name('production.')->middleware('perm:commerce.view')->group(function () {
+Route::prefix('production')->name('production.')->middleware('perm:production.view')->group(function () {
     Route::get('/', [\App\Http\Controllers\ProductionController::class, 'index'])->name('index');
     Route::post('/', [\App\Http\Controllers\ProductionController::class, 'store'])->name('store');
     Route::get('/{batch}', [\App\Http\Controllers\ProductionController::class, 'show'])->name('show');
@@ -1155,7 +1159,7 @@ Route::prefix('hrpro')->name('hrpro.')->middleware('perm:personnel.view')->group
 });
 
 /* ── قیف فروش: سرنخ + پیش‌فاکتور ── */
-Route::prefix('sales')->name('sales.')->middleware('perm:commerce.view')->group(function () {
+Route::prefix('sales')->name('sales.')->middleware('perm:sales.view')->group(function () {
     Route::get('/', [\App\Http\Controllers\SalesFunnelController::class, 'index'])->name('index');
     Route::post('/', [\App\Http\Controllers\SalesFunnelController::class, 'store'])->name('store');
     Route::get('/proformas', [\App\Http\Controllers\SalesFunnelController::class, 'proformas'])->name('proformas');

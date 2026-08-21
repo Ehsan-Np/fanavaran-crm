@@ -372,4 +372,75 @@ class CoreRegressionTest extends TestCase
         \App\Models\PersonnelAllowance::where('personnel_id', $p->id)->delete();
         \App\Services\PayrollEngine::calculate($p, 1405, 5); // بازگردانی فیش بدون ردیف تست
     }
+
+    /** (v5.28) سطوح دسترسی پیش‌فرض نقش‌ها: پایه + حوزه کاری + عدم دسترسی متقاطع + نگاشت شغلی */
+    public function test_role_defaults_and_access_matrix(): void
+    {
+        // ۱) ساخت نقش‌های استاندارد (idempotent)
+        \App\Services\RoleDefaults::seed();
+        foreach (array_keys(\App\Services\RoleDefaults::ROLES) as $key) {
+            $this->assertNotNull(\App\Models\Role::where('key', $key)->first(), "نقش استاندارد {$key} ساخته نشده");
+        }
+
+        // ۲) امکانات پایه در همه نقش‌های غیرستاره‌دار
+        foreach (['hr', 'purchasing', 'sales', 'technical', 'warehouse', 'operator', 'scale', 'staff'] as $key) {
+            $role = \App\Models\Role::where('key', $key)->first();
+            foreach (\App\Services\RoleDefaults::BASE as $perm) {
+                $this->assertTrue($role->can($perm), "نقش {$key} باید مجوز پایه {$perm} را داشته باشد");
+            }
+        }
+
+        // ۳) ماتریس دسترسی/عدم دسترسی حوزه‌ای
+        $matrix = [
+            'finance'    => [['payroll.manage', 'finance.view', 'moadian.manage', 'invoices.manage', 'pettycash.manage'], ['system.manage', 'users.manage', 'personnel.manage', 'machines.view']],
+            'hr'         => [['personnel.manage', 'attendance.view', 'requests.manage', 'contracts.manage'], ['payroll.manage', 'finance.view', 'system.manage', 'warehouse.view']],
+            'purchasing' => [['purchasing.view', 'warehouse.view', 'weighbridge.view'], ['sales.view', 'payroll.view', 'personnel.view', 'finance.view']],
+            'sales'      => [['sales.view', 'invoices.manage', 'moadian.view', 'production.view'], ['purchasing.view', 'payroll.view', 'personnel.view', 'system.manage']],
+            'technical'  => [['machines.view', 'warehouse.view', 'purchasing.view'], ['sales.view', 'payroll.view', 'finance.view', 'personnel.view']],
+            'warehouse'  => [['warehouse.view', 'purchasing.view'], ['machines.view', 'sales.view', 'payroll.view', 'personnel.view']],
+            'operator'   => [['production.view', 'machines.view'], ['warehouse.view', 'sales.view', 'payroll.view', 'finance.view']],
+            'scale'      => [['weighbridge.view'], ['fisherfinance.view', 'sales.view', 'warehouse.view', 'payroll.view']],
+            'staff'      => [['requests.own', 'chat.own'], ['personnel.view', 'payroll.view', 'warehouse.view', 'machines.view', 'weighbridge.view']],
+        ];
+        foreach ($matrix as $key => [$allow, $deny]) {
+            $role = \App\Models\Role::where('key', $key)->first();
+            foreach ($allow as $perm) $this->assertTrue($role->can($perm), "نقش {$key} باید {$perm} داشته باشد");
+            foreach ($deny as $perm) $this->assertFalse($role->can($perm), "نقش {$key} نباید {$perm} داشته باشد");
+        }
+
+        // ۴) سازگاری نقش قدیمی: commerce.view چترِ سه حوزه جدید
+        $legacy = new \App\Models\Role(['key' => 'legacy-test', 'permissions' => ['commerce.view']]);
+        foreach (['sales.view', 'purchasing.view', 'production.view'] as $perm) {
+            $this->assertTrue($legacy->can($perm), "نقش قدیمی با commerce.view باید {$perm} را ببیند");
+        }
+
+        // ۵) نگاشت عنوان شغلی ← نقش (بدون ارتقای خودکار به ceo/admin)
+        $mk = fn (string $title) => tap(new \App\Models\Personnel(), function ($p) use ($title) {
+            $p->setRelation('jobTitle', new \App\Models\JobTitle(['name' => $title]));
+        });
+        $this->assertEquals('finance', \App\Services\RoleDefaults::keyForPersonnel($mk('حسابدار')));
+        $this->assertEquals('purchasing', \App\Services\RoleDefaults::keyForPersonnel($mk('مسئول خرید ماهی')));
+        $this->assertEquals('operator', \App\Services\RoleDefaults::keyForPersonnel($mk('اپراتور شیفت تولید')));
+        $this->assertEquals('supervisor', \App\Services\RoleDefaults::keyForPersonnel($mk('سرپرست فنی'))); // «سرپرست» مقدم بر «فنی» — اختیار تایید دارد
+        $this->assertEquals('technical', \App\Services\RoleDefaults::keyForPersonnel($mk('پرسنل فنی')));
+        $this->assertEquals('hr', \App\Services\RoleDefaults::keyForPersonnel($mk('مسئول نیرو انسانی')));
+        $this->assertEquals('scale', \App\Services\RoleDefaults::keyForPersonnel($mk('متصدی باسکول')));
+        $this->assertEquals('staff', \App\Services\RoleDefaults::keyForPersonnel($mk('مدیرعامل')), 'ceo هرگز خودکار داده نمی‌شود');
+        $this->assertEquals('staff', \App\Services\RoleDefaults::keyForPersonnel($mk('کارگر ساده')));
+
+        // ۶) دسترسی HTTP واقعی: کاربر با نقش انباردار — انبار ۲۰۰، حقوق ۴۰۳
+        $per = \App\Models\Personnel::where('status', 'active')->orderByRaw('CAST(code AS INTEGER) DESC')->first();
+        $user = \App\Models\User::where('personnel_id', $per->id)->first();
+        $this->assertNotNull($user, 'کاربر تست یافت نشد');
+        $origRole = $user->role_id;
+        $user->forceFill(['privacy_accepted_at' => now(), 'role_id' => \App\Models\Role::where('key', 'warehouse')->first()->id])->saveQuietly();
+        $user->refresh();
+        $this->assertEquals(200, $this->actingAs($user)->get('/warehouse')->status(), 'انباردار باید انبار را ببیند');
+        $this->assertEquals(200, $this->actingAs($user)->get('/suppliers')->status(), 'انباردار باید تامین را ببیند');
+        $this->assertEquals(403, $this->actingAs($user)->get('/payroll')->status(), 'انباردار نباید حقوق را ببیند');
+        $this->assertEquals(403, $this->actingAs($user)->get('/personnel')->status(), 'انباردار نباید پرسنل را ببیند');
+        $this->assertEquals(403, $this->actingAs($user)->get('/customers')->status(), 'انباردار نباید مشتریان را ببیند');
+        $this->assertEquals(200, $this->actingAs($user)->get('/requests/leaves')->status(), 'درخواست شخصی پایه است');
+        $user->forceFill(['role_id' => $origRole])->saveQuietly();
+    }
 }

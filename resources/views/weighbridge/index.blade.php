@@ -113,7 +113,7 @@
             </div>
           </div>
           @endif
-          @if($rec->direction === 'out' && auth()->user()->hasPermission('commerce.view'))
+          @if($rec->direction === 'out' && auth()->user()->hasPermission('sales.view'))
           <form method="POST" action="{{ route('shipments.from-weighbridge', $rec) }}" style="display:inline" onsubmit="return confirm('برای قبض فروش {{ $rec->ticket_no }} صورتجلسه حمل صادر شود؟ اطلاعات توزین به‌صورت خودکار منتقل می‌شود.')">
             @csrf <button class="btn btn-sm btn-gold" title="صدور صورتجلسه حمل از این قبض">🚚 صورتجلسه</button>
           </form>

@@ -114,7 +114,8 @@ class AuthController extends Controller
                 'email' => 'u' . $personnel->id . '@fanavaran-darya.local',
                 'password' => Str::random(32),
                 'personnel_id' => $personnel->id,
-                'role_id' => Role::where('key', 'staff')->first()?->id,
+                // (v5.28) نقش پیش‌فرض خودکار بر اساس عنوان شغلی/واحد (هرگز admin/ceo خودکار داده نمی‌شود)
+                'role_id' => \App\Services\RoleDefaults::roleForPersonnel($personnel)?->id,
             ]
         );
         if (!$user->is_active) return back()->withErrors(['mobile' => 'حساب کاربری شما غیرفعال شده است.']);

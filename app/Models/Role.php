@@ -6,6 +6,17 @@ class Role extends Model {
     protected $guarded = [];
     protected $casts = ['permissions' => 'array'];
 
+    /**
+     * (v5.28) نگاشت سازگاری: مجوزهای تفکیک‌شده جدید ← مجوز قدیمی چترمانند
+     * نقشی که هنوز 'commerce.view' قدیمی را دارد، به‌طور خودکار
+     * هر سه حوزه تفکیک‌شده (خرید/فروش/تولید) را می‌بیند تا هیچ نصبی نشکند.
+     */
+    public const LEGACY_ALIASES = [
+        'purchasing.view' => 'commerce.view',
+        'sales.view'      => 'commerce.view',
+        'production.view' => 'commerce.view',
+    ];
+
     public function users() { return $this->hasMany(User::class); }
 
     /**
@@ -20,6 +31,10 @@ class Role extends Model {
         if (in_array('*', $perms) || in_array($permission, $perms)) return true;
         foreach ($perms as $p) {
             if (str_ends_with($p, '.*') && str_starts_with($permission, substr($p, 0, -1))) return true;
+        }
+        // (v5.28) سازگاری با نقش‌های قدیمی: commerce.view چترِ خرید/فروش/تولید است
+        if (isset(self::LEGACY_ALIASES[$permission])) {
+            return $this->can(self::LEGACY_ALIASES[$permission]);
         }
         return false;
     }

@@ -152,11 +152,10 @@ class ExcelService
      */
     public static function ensureUsersForAllPersonnel(): int
     {
-        $staffRole = \App\Models\Role::where('key', 'staff')->first();
         $created = 0;
 
         $withUser = \App\Models\User::whereNotNull('personnel_id')->pluck('personnel_id')->all();
-        foreach (Personnel::whereNotIn('id', $withUser)->get() as $p) {
+        foreach (Personnel::with('jobTitle.department', 'department')->whereNotIn('id', $withUser)->get() as $p) {
             // شناسه ورود: موبایل؛ اگر ندارد کد ملی (یکتا و واقعی خود شخص)
             $login = $p->phone ?: $p->national_code;
             if (!$login) continue;
@@ -170,7 +169,8 @@ class ExcelService
                 'password_enabled'   => true,
                 'otp_enabled'        => true,
                 'personnel_id'       => $p->id,
-                'role_id'            => $staffRole?->id,
+                // (v5.28) نقش پیش‌فرض خودکار از عنوان شغلی/واحد سازمانی (admin/ceo هرگز خودکار نمی‌شود)
+                'role_id'            => \App\Services\RoleDefaults::roleForPersonnel($p)?->id,
                 'mobile_verified_at' => now(),
                 'is_active'          => $p->status === 'active',
                 'approval_status'    => 'approved',

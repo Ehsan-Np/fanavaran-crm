@@ -20,27 +20,20 @@ class EssentialSeeder extends Seeder
 {
     public function run(): void
     {
-        /* ---------- نقش‌ها ----------
+        /* ---------- نقش‌ها (v5.28: منبع واحد RoleDefaults) ----------
          * سیاست دسترسی (مصوب کارفرما):
-         *  admin / ceo / finance → دسترسی جامع و کامل (*)
-         *  hr → همه بخش‌های پرسنلی/حقوق/قرارداد + گزارش‌ها
-         *  supervisor → تایید درخواست‌ها + حضورغیاب + فنی/انبار
-         *  staff → فقط: چت، کارهای روزانه، درخواست مرخصی/وام/مساعده خودش،
-         *          مشاهده قرارداد خودش، ثبت GPS
-         *  pettycash → مثل staff + تنخواه خودش (وب و ربات)
+         *  admin / ceo → دسترسی جامع و کامل (*)
+         *  finance → همه امور مالی/حقوق/مالیات/فاکتور (بدون تنظیمات سیستم)
+         *  hr → پرسنل/حضورغیاب/گردش‌های تایید/قرارداد/نامه
+         *  supervisor → تایید درخواست‌ها + نظارت تولید/فنی/انبار
+         *  purchasing / sales / technical / warehouse / operator / scale →
+         *      امکانات پایه + حوزه کاری خودشان
+         * staff → فقط امکانات پایه (درخواست‌ها/چت/تسک/قرارداد خودش/GPS)
+         *  pettycash → پایه + تنخواه خودش (وب و ربات)
+         * نقش‌های استاندارد در هر نصب/بروزرسانی با پیش‌فرض مصوب همگام می‌شوند
+         * (منع‌های صریح '!x.y' مدیر حفظ می‌شود)؛ نقش‌های سفارشی دست‌نخورده می‌مانند.
          */
-        $roles = [
-            ['key' => 'admin', 'name' => 'مدیر CRM', 'permissions' => ['*']],
-            ['key' => 'ceo', 'name' => 'مدیرعامل', 'permissions' => ['*']],
-            ['key' => 'finance', 'name' => 'مسئول حسابداری', 'permissions' => ['*']],
-            ['key' => 'hr', 'name' => 'منابع انسانی', 'permissions' => ['personnel.*', 'attendance.*', 'payroll.*', 'requests.*', 'contracts.*', 'letters.*', 'correspondence.own', 'chat.*', 'missions.*', 'tasks.*', 'gps.checkin', 'notifications.send']],
-            ['key' => 'supervisor', 'name' => 'سرپرست', 'permissions' => ['requests.own', 'requests.approve', 'attendance.view', 'tasks.*', 'chat.*', 'machines.*', 'warehouse.*', 'gps.checkin', 'correspondence.own']],
-            ['key' => 'staff', 'name' => 'پرسنل', 'permissions' => ['requests.own', 'chat.own', 'gps.checkin', 'tasks.own', 'contracts.own', 'correspondence.own']],
-            ['key' => 'pettycash', 'name' => 'تنخواه‌دار', 'permissions' => ['pettycash.own', 'chat.own', 'requests.own', 'gps.checkin', 'tasks.own', 'contracts.own', 'correspondence.own']],
-        ];
-        foreach ($roles as $r) {
-            Role::updateOrCreate(['key' => $r['key']], ['name' => $r['name'], 'permissions' => $r['permissions']]);
-        }
+        \App\Services\RoleDefaults::seed();
 
         /* ---------- واحدهای سازمانی ---------- */
         $depts = [];

@@ -34,14 +34,17 @@ class GlobalSearchController extends Controller
                 ]);
             }
 
-            /* مشتریان */
-            if ($u->hasPermission('commerce.view')) {
+            /* مشتریان (v5.28: تفکیک فروش/خرید) */
+            if ($u->hasPermission('sales.view')) {
                 $rows = \App\Models\Customer::where(fn ($w) => $w->where('name', 'like', $like)
                         ->orWhere('company_name', 'like', $like)->orWhere('mobile', 'like', $like))->take(8)->get();
                 if ($rows->count()) $groups['🛒 مشتریان'] = $rows->map(fn ($c) => [
                     'title' => $c->name, 'sub' => $c->city ?: '', 'url' => route('customers.show', $c),
                 ]);
+            }
 
+            /* تامین‌کنندگان */
+            if ($u->hasPermission('purchasing.view')) {
                 $rows = \App\Models\Supplier::where(fn ($w) => $w->where('name', 'like', $like)
                         ->orWhere('mobile', 'like', $like))->take(6)->get();
                 if ($rows->count()) $groups['📦 تامین‌کنندگان'] = $rows->map(fn ($s) => [
@@ -122,7 +125,7 @@ class GlobalSearchController extends Controller
             }
 
             /* صورتجلسه حمل */
-            if ($u->hasPermission('commerce.view')) {
+            if ($u->hasPermission('sales.view')) {
                 $rows = \App\Models\ShipmentReport::withoutGlobalScope('company')
                     ->where(fn ($w) => $w->where('number', 'like', $like)->orWhere('product_name', 'like', $like)
                         ->orWhere('receiver_name', 'like', $like))->take(6)->get();
