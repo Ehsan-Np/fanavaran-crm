@@ -1,13 +1,37 @@
-# ═══════════════════════════════════════════════════════════
-#  هدایت خودکار به پوشه public — نصب در ریشه دامنه یا هر زیرپوشه
-#  مثال: localhost/crm ← مستقیم صفحه ورود (بدون نیاز به /public در آدرس)
-# ═══════════════════════════════════════════════════════════
+# ═══════════════════════════════════════════════════════════════
+#  هدایت خودکار به پوشه public — نصب در ریشه دامنه، ساب‌دامنه یا هر زیرپوشه
+#  مثال: crm.domain.ir  یا  domain.ir/crm  ← مستقیم صفحه ورود (بدون /public در آدرس)
+#
+#  (v5.30) سازگاری کامل با هاست‌های اشتراکی سخت‌گیر:
+#   - هیچ دستور «Options» در این فایل نیست — روی هاست‌هایی که AllowOverride
+#     آنها شامل Options نیست، وجود Options باعث خطای 500 قطعی می‌شد.
+#   - جلوگیری از لیست‌شدن پوشه‌ها با IndexIgnore (مجاز در AllowOverride Indexes).
+#   - مسیرهای مجازی /storage/... (لوگو و برندینگ) دیگر بلاک نمی‌شوند؛
+#     فقط «فایل‌های فیزیکی» داخل پوشه‌های حساس ممنوع‌اند.
+# ═══════════════════════════════════════════════════════════════
+
+# اگر mod_rewrite در دسترس نبود، حداقل صفحه اول بدون آدرس /public لود شود
+DirectoryIndex public/index.php index.php index.html
+
+# غیرفعال‌سازی لیست شدن پوشه‌ها (بدون نیاز به Options -Indexes)
+<IfModule mod_autoindex.c>
+    IndexIgnore *
+</IfModule>
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # جلوگیری از دسترسی مستقیم به فایل‌های حساس
+    # ─── جلوگیری از دسترسی مستقیم به فایل‌های حساس ───
+    # .env و فایل‌های محیطی
     RewriteRule ^\.env - [F,L]
-    RewriteRule ^(storage|bootstrap|config|database|routes|app|vendor)/ - [F,L]
+    # فقط «فایل/پوشه فیزیکی موجود» در مسیرهای حساس بلاک می‌شود؛
+    # آدرس‌های مجازی مثل /storage/branding/logo.png (که فایل فیزیکی در این مسیر
+    # ندارند) آزادند تا به لاراول برسند و از مسیر امن سرو شوند.
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^(storage|bootstrap|config|database|routes|app|vendor|tests|lang)/ - [F,L]
+    # فایل‌های پیکربندی ریشه
+    RewriteRule ^(composer\.(json|lock)|artisan|package\.json|vite\.config\.js|phpunit\.xml)$ - [F,L]
 
     # آدرس ساده بدون اسلش انتهایی: ریشه پوشه → مستقیم front controller
     # (بدون وابستگی به mod_dir / DirectorySlash — روی همه هاست‌ها کار می‌کند)
@@ -17,6 +41,3 @@
     RewriteCond %{REQUEST_URI} !/public/
     RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>
-
-# غیرفعال‌سازی لیست شدن پوشه‌ها
-Options -Indexes

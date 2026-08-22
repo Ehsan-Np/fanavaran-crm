@@ -13,11 +13,14 @@
     ExpiresByType font/woff2 "access plus 365 days"
 </IfModule>
 
-<IfModule mod_rewrite.c>
-    <IfModule mod_negotiation.c>
-        Options -MultiViews -Indexes
-    </IfModule>
+# (v5.30) دستور Options حذف شد — روی هاست‌هایی که AllowOverride آنها شامل
+# Options نیست، همین یک خط باعث «خطای 500 و لود نشدن کل سایت» می‌شد.
+# جلوگیری از لیست پوشه با IndexIgnore (مجاز در همه هاست‌ها) انجام می‌شود.
+<IfModule mod_autoindex.c>
+    IndexIgnore *
+</IfModule>
 
+<IfModule mod_rewrite.c>
     RewriteEngine On
 
     # Handle Authorization Header

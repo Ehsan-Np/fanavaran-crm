@@ -1,5 +1,30 @@
 <?php
 
+/*
+|--------------------------------------------------------------------------
+| (v5.30) گارد نسخه PHP — با سینتکس سازگار با PHP قدیمی
+|--------------------------------------------------------------------------
+| رایج‌ترین علت «لود نشدن سایت پس از انتقال به هاست»: نسخه PHP دامنه/ساب‌دامنه
+| روی 7.x تنظیم است. بدون این گارد، توابع PHP 8 پایین‌تر باعث صفحه سفید یا
+| خطای 500 بدون هیچ توضیحی می‌شوند. این بلوک فقط از سینتکس PHP 5 استفاده
+| می‌کند تا روی هر نسخه‌ای «پارس» شود و پیام راهنمای روشن فارسی نمایش دهد.
+*/
+if (version_compare(PHP_VERSION, '8.1.0', '<')) {
+    header('Content-Type: text/html; charset=utf-8', true, 503);
+    echo '<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>نسخه PHP هاست قدیمی است</title></head>'
+       . '<body style="font-family:Tahoma,Arial;background:#f4f6fb;padding:40px;text-align:center">'
+       . '<div style="max-width:640px;margin:0 auto;background:#fff;border:1px solid #dbe3ef;border-radius:12px;padding:28px 32px;text-align:right;line-height:2.2">'
+       . '<h2 style="color:#b91c1c;margin-top:0">⚠ نسخه PHP این دامنه قدیمی است</h2>'
+       . '<p>نسخه فعلی PHP روی این دامنه/ساب‌دامنه: <b style="direction:ltr">' . PHP_VERSION . '</b></p>'
+       . '<p>سامانه CRM فن آوران دریا به <b>PHP 8.1 یا بالاتر</b> نیاز دارد (پیشنهاد: 8.2).</p>'
+       . '<p><b>راه حل:</b> وارد کنترل‌پنل هاست شوید:</p>'
+       . '<ul><li><b>cPanel:</b> بخش «Select PHP Version» یا «MultiPHP Manager» → برای همین دامنه/ساب‌دامنه نسخه 8.2 را انتخاب کنید.</li>'
+       . '<li><b>DirectAdmin:</b> بخش «PHP Version Selector» → نسخه 8.2.</li></ul>'
+       . '<p>سپس همین صفحه را دوباره باز کنید — ویزارد نصب به‌طور خودکار ادامه می‌یابد.</p>'
+       . '</div></body></html>';
+    exit;
+}
+
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
 
@@ -25,7 +50,7 @@ if (isset($_SERVER['SCRIPT_NAME'], $_SERVER['REQUEST_URI'])) {
     $reqPath = rawurldecode($reqPathRaw);
 
     // فقط وقتی در زیرپوشه هستیم و درخواست از مسیر «بدون /public» آمده
-    if ($appBase !== $scriptDir && !str_starts_with(rtrim($reqPath, '/') . '/', $scriptDir . '/')) {
+    if ($appBase !== $scriptDir && strpos(rtrim($reqPath, '/') . '/', $scriptDir . '/') !== 0) {
         // SCRIPT_NAME را با مسیر واقعیِ دیده‌شده توسط کاربر هماهنگ کن
         $_SERVER['SCRIPT_NAME'] = $appBase . '/index.php';
         $_SERVER['PHP_SELF'] = $appBase . '/index.php';
@@ -43,7 +68,7 @@ if (isset($_SERVER['SCRIPT_NAME'], $_SERVER['REQUEST_URI'])) {
 // تا وقتی نصب کامل نشده (نبود .env یا فایل قفل نصب)، پیش از بوت لاراول
 // همه درخواست‌ها به install.php هدایت می‌شوند تا خطای 500 رخ ندهد.
 if (!file_exists(__DIR__.'/../storage/installed.lock') || !file_exists(__DIR__.'/../.env')) {
-    if (!str_contains($_SERVER['REQUEST_URI'] ?? '', 'install.php')) {
+    if (strpos(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '', 'install.php') === false) {
         header('Location: install.php');
         exit;
     }

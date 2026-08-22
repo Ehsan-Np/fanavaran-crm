@@ -533,4 +533,47 @@ class CoreRegressionTest extends TestCase
         $res = $this->actingAs($admin)->delete(route('users.destroy', $admin));
         $this->assertEquals(422, $res->status(), 'کاربر نباید بتواند خودش را حذف کند');
     }
+
+    /** (v5.30) سازگاری هاست اشتراکی: htaccess بدون Options + گارد PHP + سرو استوریج بدون symlink */
+    public function test_shared_hosting_compatibility(): void
+    {
+        $admin = $this->admin();
+        $admin->forceFill(['privacy_accepted_at' => now()])->saveQuietly();
+
+        /* ۱) هیچ .htaccess قابل‌رایت (ریشه/public) نباید دستور Options داشته باشد —
+         * روی هاست‌هایی که AllowOverride آنها شامل Options نیست، این دستور = خطای 500 قطعی */
+        foreach ([base_path('.htaccess'), public_path('.htaccess')] as $ht) {
+            $this->assertFileExists($ht);
+            $this->assertDoesNotMatchRegularExpression('/^\s*Options\s/mi', file_get_contents($ht),
+                basename(dirname($ht)) . '/.htaccess نباید دستور Options داشته باشد (خطای 500 هاست سخت‌گیر)');
+        }
+
+        /* ۲) فایل‌های ورودی (index.php / install.php) باید با سینتکس PHP قدیمی «پارس» شوند
+         * تا گارد نسخه فرصت نمایش پیام فارسی پیدا کند — توکن‌های PHP 8 ممنوع */
+        foreach ([public_path('index.php'), public_path('install.php')] as $f) {
+            $src = file_get_contents($f);
+            $this->assertDoesNotMatchRegularExpression('/\?->|\bmatch\s*\(|\bfn\s*\(|str_starts_with|str_contains|str_ends_with|\benum\s/u',
+                preg_replace('#/\*.*?\*/#s', '', $src), basename($f) . ' باید روی PHP قدیمی پارس شود (گارد نسخه)');
+            $this->assertStringContainsString("version_compare(PHP_VERSION, '8.1.0', '<')", $src, basename($f) . ' باید گارد نسخه PHP داشته باشد');
+        }
+
+        /* ۳) سرو استوریج عمومی بدون symlink: whitelist مجاز و پوشه حساس مسدود */
+        @mkdir(storage_path('app/public/branding'), 0775, true);
+        file_put_contents(storage_path('app/public/branding/t-test.png'), 'PNGDATA');
+        $this->get('/storage/branding/t-test.png')->assertStatus(200);       // عمومی — بدون لاگین
+
+        @mkdir(storage_path('app/public/warehouse'), 0775, true);
+        file_put_contents(storage_path('app/public/warehouse/t-item.jpg'), 'JPG');
+        $this->actingAs($admin)->get('/storage/warehouse/t-item.jpg')->assertStatus(200);
+
+        @mkdir(storage_path('app/public/medical'), 0775, true);
+        file_put_contents(storage_path('app/public/medical/t-secret.pdf'), 'SECRET');
+        $this->actingAs($admin)->get('/storage/medical/t-secret.pdf')->assertStatus(404); // خارج از whitelist
+        $this->actingAs($admin)->get('/storage/branding/../medical/t-secret.pdf')->assertStatus(404); // ضد traversal
+
+        @unlink(storage_path('app/public/branding/t-test.png'));
+        @unlink(storage_path('app/public/warehouse/t-item.jpg'));
+        @unlink(storage_path('app/public/medical/t-secret.pdf'));
+        @rmdir(storage_path('app/public/medical'));
+    }
 }

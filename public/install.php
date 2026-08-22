@@ -16,6 +16,21 @@
  *  این فایل مستقل از Laravel اجرا می‌شود تا پیش از ساخت .env هم کار کند.
  */
 
+/* (v5.30) گارد نسخه PHP — با سینتکس PHP 5 تا روی هر هاستی «پارس» شود.
+ * بدون این گارد، روی هاست‌های با PHP قدیمی (پیش‌فرض بسیاری از cPanel ها 7.4 است)
+ * صفحه سفید یا 500 بدون هیچ توضیحی نمایش داده می‌شد و نصب ناممکن به نظر می‌رسید. */
+if (version_compare(PHP_VERSION, '8.1.0', '<')) {
+    header('Content-Type: text/html; charset=utf-8', true, 503);
+    echo '<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>نسخه PHP هاست قدیمی است</title></head>'
+       . '<body style="font-family:Tahoma,Arial;background:#f4f6fb;padding:40px;text-align:center">'
+       . '<div style="max-width:640px;margin:0 auto;background:#fff;border:1px solid #dbe3ef;border-radius:12px;padding:28px 32px;text-align:right;line-height:2.2">'
+       . '<h2 style="color:#b91c1c;margin-top:0">⚠ نسخه PHP این دامنه قدیمی است</h2>'
+       . '<p>نسخه فعلی PHP روی این دامنه/ساب‌دامنه: <b style="direction:ltr">' . PHP_VERSION . '</b> — سامانه به <b>PHP 8.1 یا بالاتر</b> نیاز دارد (پیشنهاد: 8.2).</p>'
+       . '<p><b>راه حل:</b> در کنترل‌پنل هاست، بخش «Select PHP Version» (cPanel) یا «PHP Version Selector» (DirectAdmin) نسخه PHP همین دامنه/ساب‌دامنه را روی 8.2 بگذارید و این صفحه را دوباره باز کنید.</p>'
+       . '</div></body></html>';
+    exit;
+}
+
 error_reporting(E_ALL & ~E_DEPRECATED);
 ini_set('display_errors', '0');
 session_start();
@@ -34,7 +49,7 @@ function packageVersion(string $base): string
     if (is_file($f)) { $v = trim((string)file_get_contents($f)); if ($v !== '') return $v; }
     return '—';
 }
-$fa = fn($n) => str_replace(['0','1','2','3','4','5','6','7','8','9'], ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'], (string)$n);
+$fa = function ($n) { return str_replace(['0','1','2','3','4','5','6','7','8','9'], ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'], (string)$n); };
 
 
 /* ---------------- تشخیص خودکار و دقیق آدرس محل نصب ---------------- */
@@ -166,8 +181,8 @@ if ($screen === 'wizard' && $_SERVER['REQUEST_METHOD'] === 'POST' && $step === 3
     $company = trim($_POST['company'] ?? 'شرکت فن آوران دریا');
     $adminName = trim($_POST['admin_name'] ?? '');
     $adminMobile = preg_replace('/\D/', '', str_replace(['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'], ['0','1','2','3','4','5','6','7','8','9'], $_POST['admin_mobile'] ?? ''));
-    if (str_starts_with($adminMobile, '98')) $adminMobile = '0' . substr($adminMobile, 2);
-    if ($adminMobile && !str_starts_with($adminMobile, '0')) $adminMobile = '0' . $adminMobile;
+    if (strpos($adminMobile, '98') === 0) $adminMobile = '0' . substr($adminMobile, 2);
+    if ($adminMobile && strpos($adminMobile, '0') !== 0) $adminMobile = '0' . $adminMobile;
     $adminCode = trim($_POST['admin_code'] ?? '1');
     $adminNational = preg_replace('/\D/', '', $_POST['admin_national'] ?? '');
     $adminPassword = $_POST['admin_password'] ?? '';
@@ -297,7 +312,7 @@ if ($screen === 'wizard' && $_SERVER['REQUEST_METHOD'] === 'POST' && $step === 3
                         'password_enabled' => true,
                         'otp_enabled' => true,
                         'personnel_id' => $personnel->id,
-                        'role_id' => \App\Models\Role::where('key', 'admin')->first()?->id,
+                        'role_id' => ($adminRole = \App\Models\Role::where('key', 'admin')->first()) ? $adminRole->id : null,
                         'mobile_verified_at' => now(), 'is_active' => true,
                         'approval_status' => 'approved', 'approved_at' => now(),
                     ]

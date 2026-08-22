@@ -42,6 +42,10 @@ class RequireLoginExceptPublic
         'login/2fa',           // گام دوم ورود دومرحله‌ای
         'api/*',               // REST API — احراز خودش با Sanctum Bearer است
         'storage/branding/*',
+        // (v5.30) پوشه‌های عمومی استوریج — جایگزین symlink روی هاست‌هایی که
+        // ساخت symlink بسته است (همان فایل‌هایی که قبلاً هم از public/storage عمومی بودند:
+        // سربرگ و امضا در نامه‌های عمومی l/* لازم‌اند؛ عکس کالای انبار و گواهی آموزشی)
+        'storage/letterheads/*', 'storage/signatures/*', 'storage/warehouse/*', 'storage/trainings/*',
         'api/sms-webhook/*',   // وبهوک پیامک بانکی (توکن‌محور)
         'api/petty-bot/*',     // وبهوک ربات تنخواه (توکن‌محور + احراز chat_id)
         'up', // health check

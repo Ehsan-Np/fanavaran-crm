@@ -934,6 +934,23 @@ Route::get('/storage/branding/{file}', function (string $file) {
     return response()->file($path, ['Cache-Control' => 'public, max-age=86400']);
 })->where('file', '[A-Za-z0-9._-]+')->name('branding.file');
 
+/* ═══ (v5.30) جایگزین کامل symlink استوریج — مخصوص هاست‌های اشتراکی ═══
+ * روی بسیاری از هاست‌ها ساخت symlink بسته است یا پس از انتقال پروژه
+ * (تغییر مسیر خانه) symlink مطلقِ public/storage می‌شکند؛ نتیجه: لوگوها،
+ * سربرگ‌ها، امضاها و عکس‌های انبار لود نمی‌شوند.
+ * این مسیر فقط وقتی فعال می‌شود که فایل فیزیکی (symlink سالم) وجود نداشته
+ * باشد (قانون !-f در public/.htaccess) و فقط «پوشه‌های عمومی» استوریج را
+ * سرو می‌کند — پوشه‌های حساس (پزشکی/بیومتریک/رسیدها و ...) طبق قبل فقط
+ * از مسیر امن /media با احراز هویت و مجوز سرو می‌شوند. */
+Route::get('/storage/{path}', function (string $path) {
+    // ضد Path Traversal + وایت‌لیست پوشه‌های عمومی (همان‌هایی که symlink عمومی می‌کرد)
+    abort_if(str_contains($path, '..'), 404);
+    abort_unless(preg_match('#^(branding|letterheads|signatures|warehouse|trainings)/[A-Za-z0-9._/-]+$#u', $path), 404);
+    $full = storage_path('app/public/' . $path);
+    abort_unless(is_file($full), 404);
+    return response()->file($full, ['Cache-Control' => 'public, max-age=86400']);
+})->where('path', '.*')->name('storage.public');
+
 Route::prefix('settings')->name('settings.')->middleware(['auth', 'perm:system.manage'])->group(function () {
     Route::get('/', [\App\Http\Controllers\SettingsController::class, 'index'])->name('index');
     Route::post('/identity', [\App\Http\Controllers\SettingsController::class, 'saveIdentity'])->name('identity');

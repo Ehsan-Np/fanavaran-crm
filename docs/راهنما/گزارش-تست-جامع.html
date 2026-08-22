@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>گزارش تست جامع سامانه CRM فن آوران دریا — نسخه ۵.۲۹</title>
+<title>گزارش تست جامع سامانه CRM فن آوران دریا — نسخه ۵.۳۰</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; font-family:Vazirmatn,Tahoma,sans-serif; }
   body { background:#f1f5f9; color:#1e293b; line-height:2; padding:24px 12px; }
@@ -19,7 +19,7 @@
 <body>
 <div class="wrap">
   <div class="head">
-    <h1>✅ گزارش تست جامع — نسخه ۵.۲۹</h1>
+    <h1>✅ گزارش تست جامع — نسخه ۵.۳۰</h1>
     <p style="color:#bbf7d0;font-size:13px;margin-top:6px">همه تست‌ها با curl روی نصب واقعی + تست نصب از صفر روی بسته ZIP انجام شده است</p>
   </div>
 
@@ -76,7 +76,7 @@
   </div>
 
   <div class="card" style="text-align:center;color:#64748b;font-size:12px">
-    گزارش تست جامع — نسخه ۵.۲۹ | ورود دمو: 09024561001 / Demo@1234
+    گزارش تست جامع — نسخه ۵.۳۰ | ورود دمو: 09024561001 / Demo@1234
   </div>
 </div>
 
@@ -477,6 +477,19 @@
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">چرخه کامل مدیریت کاربر روی سرور واقعی: تغییر نقش staff→اپراتور + خاموش‌کردن OTP ✓ ویرایش نام/موبایل ✓ حذف کاربر با حفظ پرونده پرسنلی ✓ گارد حذف خودی (422) ✓ گارد آخرین مدیر ✓</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">همان اشکال ساختاری در جدول مشخصات فنی دستگاه‌ها رفع شد: ویرایش فیلد فنی (عنوان/مقدار/واحد) و افزودن فیلد جدید روی سرور واقعی تست شد — ۷ فرم ویرایش + ۱ فرم افزودن، همه معتبر</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">رگرسیون ۵۰ صفحه کلیدی پس از هر دو رفع: همه 200 بدون استثنا | 🧪 PHPUnit کل مجموعه: ۲۴ تست / ۲۸۹ سنجش — همگی سبز | نصب از صفر SQLite + MySQL از ZIP نهایی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۳۰ — لود نشدن در ساب‌دامنه هاست (شبیه‌سازی کامل Apache)</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">بازتولید «لود نشدن»: Apache واقعی با AllowOverride سخت‌گیر (بدون Options) — خطای 500 با پیام «Options not allowed here» در لاگ Apache تایید شد؛ پس از حذف Options از هر دو .htaccess: صفحه ورود 200</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓ بازتولید و رفع</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">گارد نسخه PHP: هر دو فایل ورودی (index.php/install.php) با regex خودکار ممیزی می‌شوند که هیچ توکن PHP 8 نداشته باشند (?->، fn، match، str_starts_with...) تا روی PHP 7.x «پارس» شوند و پیام فارسی راهنما نمایش دهند — سه مورد یافت و اصلاح شد</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">استوریج بدون symlink: پس از حذف عمدی public/storage — لوگو (بدون لاگین) + سربرگ/امضا/عکس انبار (با لاگین) همگی 200 از مسیر جایگزین؛ پوشه حساس medical از مسیر عمومی 404 (وایت‌لیست) + ضد Traversal (../) 404</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">دفاع فایل‌های حساس روی Apache: .env → 403 | database/database.sqlite → 403 | vendor/autoload.php → 403 | composer.json/artisan → 403 — درحالی‌که مسیرهای مجازی /storage/... آزادند</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">سه سناریوی استقرار روی Apache واقعی: ① ساب‌دامنه (DocumentRoot=ریشه پروژه) ② زیرپوشه domain/crm ③ DocumentRoot=public — هر سه: نصب/ورود/صفحه ورود 200</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">چرخه کامل روی ساب‌دامنه Apache: نصب از صفر با دمو ← ورود با رمز ← پذیرش سیاست‌نامه با OTP ← داشبورد ← ثبت پرسنل جدید (فیلدهای خالی) ← رگرسیون ۵۲ صفحه = همه 200</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 PHPUnit کل مجموعه: ۲۵ تست / ۳۰۱ سنجش — همگی سبز (تست جدید: سازگاری هاست اشتراکی — htaccess بدون Options + گارد PHP + استوریج بدون symlink + وایت‌لیست)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
   </table>
 </div>
 </body>
