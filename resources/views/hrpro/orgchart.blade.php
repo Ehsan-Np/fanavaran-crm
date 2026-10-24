@@ -30,10 +30,26 @@
     <div class="dept">
       <h3>{{ $dept->name }} <span class="badge b-gold" style="font-size:10px">{{ $people->count() }} نفر</span></h3>
       @foreach($people as $p)
-      <a class="person" href="{{ route('personnel.show', $p) }}" style="text-decoration:none;color:inherit">
-        <span class="avatar">{{ mb_substr($p->first_name, 0, 1) }}</span>
-        <span>{{ $p->full_name }}<small>{{ $p->jobTitle->name ?? '' }} — کد {{ $p->code }}</small></span>
-      </a>
+      <div class="person">
+        <a href="{{ route('personnel.show', $p) }}" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:8px;flex:1;min-width:0">
+          <span class="avatar">{{ mb_substr($p->first_name, 0, 1) }}</span>
+          <span>{{ $p->full_name }}<small>{{ $p->jobTitle->name ?? '' }} — کد {{ $p->code }}
+            @if($p->supervisor_id)<br>🌳 سرپرست: {{ $allPeople->firstWhere('id', $p->supervisor_id)?->full_name ?? '—' }}@endif
+          </small></span>
+        </a>
+        {{-- 🌳 (v5.54) تعیین سرپرست مستقیم — زنجیره تایید «سرپرست چارت» همان لحظه به‌روز می‌شود --}}
+        @if(auth()->user()->hasPermission('personnel.manage'))
+        <form method="POST" action="{{ route('hrpro.orgchart.supervisor', $p) }}" style="display:flex;gap:3px;align-items:center">
+          @csrf
+          <select name="supervisor_id" style="width:120px;min-height:30px;font-size:11px;padding:3px 6px" onchange="this.form.submit()" title="سرپرست مستقیم">
+            <option value="">— سرپرست —</option>
+            @foreach($allPeople as $sup)
+              @if($sup->id !== $p->id)<option value="{{ $sup->id }}" @selected($p->supervisor_id == $sup->id)>{{ $sup->full_name }}</option>@endif
+            @endforeach
+          </select>
+        </form>
+        @endif
+      </div>
       @endforeach
     </div>
     @endif

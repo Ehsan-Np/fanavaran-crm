@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>گزارش نسخه ۵.۵۳ — مهلت بیکاری نشست + رفع باگ خرابی داده بکاپ</title>
+<style>
+  body{font-family:Tahoma,'Segoe UI',sans-serif;background:#f4f6fa;color:#1a2233;margin:0;padding:24px;line-height:1.9}
+  .wrap{max-width:1060px;margin:0 auto}
+  h1{color:#0b3d66;font-size:21px;border-bottom:3px solid #0b3d66;padding-bottom:10px}
+  h2{color:#0b3d66;font-size:17px;margin-top:30px;border-right:5px solid #2e86c1;padding-right:10px}
+  table{border-collapse:collapse;width:100%;background:#fff;margin:12px 0;font-size:13px}
+  th{background:#0b3d66;color:#fff;padding:8px 10px;text-align:right}
+  td{border:1px solid #d5dbe3;padding:7px 10px;vertical-align:top}
+  tr:nth-child(even){background:#f6f9fc}
+  .ok{color:#1e8449;font-weight:bold}
+  .bug{background:#fdedec}
+  code{background:#eef2f7;border-radius:4px;padding:1px 6px;font-size:12px;direction:ltr;display:inline-block}
+  .box{background:#eafaf1;border:1px solid #82e0aa;border-radius:10px;padding:14px 18px;margin:10px 0}
+  .lesson{background:#fef9e7;border:1px solid #f7dc6f;border-radius:10px;padding:12px 16px;margin:10px 0;font-size:13px}
+  .muted{color:#6b7787;font-size:12px}
+</style>
+</head>
+<body><div class="wrap">
+
+<h1>⏱🐛 گزارش نسخه ۵.۵۳ — مهلت بیکاری نشست + کشف و رفع باگ خرابی داده بکاپ</h1>
+<p class="muted">شرکت فن آوران دریا — ۲ مهر ۱۴۰۵</p>
+
+<div class="box">
+<b>نتیجه نهایی:</b> ۴۸ تست / ۱۳۰۸ سنجش سبز ✓ | راستی‌آزمایی زنده Idle با مهلت ۱ دقیقه‌ای ✓ | باگ تورم داده بکاپ↔بازیابی رفع و دیتابیس dev از ۱۲۴MB به ۲.۷MB ترمیم شد ✓ | نصب از صفر + رفت‌وبرگشت بایت‌پایدار روی نصب تازه ✓ | بسته: <code>release-package/fanavaran-crm-v5.53.zip</code>
+</div>
+
+<h2>۱) پاسخ به سوال شما — بهترین فرایند امنیت نشست (و آنچه پیاده شد)</h2>
+<table>
+<tr><th>لایه</th><th>چرا</th><th>وضعیت</th></tr>
+<tr><td><b>مهلت بیکاری (Idle) با تمدید لغزان</b> — دقیقاً سناریوی شما</td><td>هر بازکردن صفحه شمارش را از نو شروع می‌کند؛ ماندن بی‌اقدام = ابطال نشست و لاگین دوباره. دفاع اصلی برابر «ایستگاه رهاشده».</td><td class="ok">✓ جدید — تنظیم مدیر: تنظیمات ← پیشرفته (پیش‌فرض ۶۰ دقیقه، ۰=خاموش)</td></tr>
+<tr><td><b>سقف مطلق نشست</b></td><td>کاربر حتی اگر دائم فعال باشد، پس از N ساعت از ورود باید دوباره احراز شود — ضد کوکی سرقتی/نشست ابدی.</td><td class="ok">✓ موجود (۱۲ ساعت) — ترکیب دو تایمر = الگوی OWASP</td></tr>
+<tr><td>ابطال سرورساید + توکن نو</td><td>خروج واقعی یعنی نابودی رکورد نشست و CSRF جدید، نه فقط پاک‌شدن کوکی مرورگر.</td><td class="ok">✓</td></tr>
+<tr><td>مکمل‌های موجود</td><td>قفل ۵ تلاش ناموفق، 2FA، خروج از همه دستگاه‌ها، HSTS/CSP</td><td class="ok">✓ از نسخه‌های قبل</td></tr>
+</table>
+
+<div class="box">🧠 <b>ظرافت تعیین‌کننده:</b> pollingهای پس‌زمینه (زنگوله ۹۰ث / چت ۴ث) «فعالیت کاربر» نیستند و عمداً تمدید نمی‌کنند — وگرنه نشستِ رهاشده هرگز منقضی نمی‌شد. اما انقضا رویشان اعمال می‌شود (401) و کاربر پارک‌شده حداکثر ۹۰ ثانیه بعد خودکار به صفحه ورود می‌رود. + بنر هشدار ۲ دقیقه قبل از انقضا با شمارش معکوس و دکمه «تمدید نشست».</div>
+
+<h2>۲) راستی‌آزمایی زنده (مهلت آزمایشی ۱ دقیقه)</h2>
+<table>
+<tr><th>سناریو</th><th>نتیجه</th></tr>
+<tr><td>درخواست واقعی در ثانیه ۴۰ → ثانیه ۸۰ هنوز زنده (تمدید لغزان)</td><td class="ok">✓</td></tr>
+<tr><td>فقط polling در ثانیه ۳۰ → ثانیه ۷۰: poll=401 expired | صفحه=302 به ورود با پیام فارسی</td><td class="ok">✓</td></tr>
+<tr><td>keepalive / حالت خاموش / ذخیره تنظیم مدیر و رد مقدار نامعتبر / انقضای زنده روی نصب تازه MySQL</td><td class="ok">✓ همگی</td></tr>
+</table>
+
+<h2>۳) 🐛 کشف جانبی مهم: خرابی داده در چرخه بکاپ↔بازیابی</h2>
+<table>
+<tr><th>مرحله</th><th>شرح</th></tr>
+<tr class="bug"><td>علامت</td><td>دیتابیس توسعه ۱۲۴MB؛ ردیف‌های audit تا ۴۳۳KB؛ model_type به شکل <code>App\\\\Models\\...</code> با صدها بک‌اسلش</td></tr>
+<tr class="bug"><td>ریشه</td><td>dump بکاپ بک‌اسلش را MySQL-سبک escape می‌کرد (<code>\ → \\</code>) ولی SQLite در بازیابی literal نگه می‌دارد ← <b>هر چرخه بکاپ→بازیابی بک‌اسلش‌ها را دوبرابر می‌کرد</b> (قربانی اصلی: JSONهای فارسی ممیزی با <code>\u0645...</code>)</td></tr>
+<tr><td class="ok">رفع</td><td>① dump جدید = SQL استاندارد (فقط <code>'</code>→<code>''</code>) با نشانگر <code>-- dialect: standard</code> ② بازیابی روی MySQL با <code>NO_BACKSLASH_ESCAPES</code> نشست (بازگردانی mode در finally) ③ سازگاری بکاپ‌های قدیمی روی SQLite (باز کردن escape قبل از اجرا)</td></tr>
+<tr><td class="ok">ترمیم</td><td>اسکریپت تکرارشونده <code>\\\\ → \\</code> روی همه ستون‌های متنی همه جدول‌ها: ۲۲ ردیف ترمیم + ۸ تکراریِ خراب حذف + VACUUM → <b>۱۲۴MB → ۲.۷MB</b></td></tr>
+<tr><td class="ok">نگهبان رگرسیون</td><td>در تست: دو بازیابی پشت‌سرهم، طول model_type+changes را «صفر بایت» تغییر دهد + dump حاوی dialect استاندارد — روی نصب تازه هم زنده تایید شد (۱۳۰ بایت پایدار)</td></tr>
+</table>
+
+<h2>۴) درس‌های ثبت‌شده</h2>
+<div class="lesson">① Idle بدون استثنای pollingها = قابلیت نمایشی؛ فهرست Passive بخش جدانشدنی طراحی است.</div>
+<div class="lesson">② escape وابسته به درایور DB است — dump مشترک SQLite/MySQL فقط با SQL استاندارد + تنظیم صریح mode امن است. سنجش «رفت‌وبرگشت دوباره بدون تغییر طول» بهترین نگهبان این خانواده باگ است.</div>
+<div class="lesson">③ خروج امن = invalidate سرورساید + regenerateToken، نه فقط پاک‌کردن کوکی.</div>
+
+<p class="muted">مستندات ۶گانه + README دوزبانه + تاریخچه همگام ۵.۵۳ | ورود دمو: 09024561001 / Demo@1234 | Push گیت‌هاب همچنان منتظر تجدید کلید Deploy</p>
+</div></body>
+</html>

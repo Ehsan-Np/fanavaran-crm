@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>گزارش نسخه ۵.۵۲ — ممیزی‌های نهایی: گردش چندنفره، همزمانی، تست بار</title>
+<style>
+  body{font-family:Tahoma,'Segoe UI',sans-serif;background:#f4f6fa;color:#1a2233;margin:0;padding:24px;line-height:1.9}
+  .wrap{max-width:1060px;margin:0 auto}
+  h1{color:#0b3d66;font-size:21px;border-bottom:3px solid #0b3d66;padding-bottom:10px}
+  h2{color:#0b3d66;font-size:17px;margin-top:30px;border-right:5px solid #2e86c1;padding-right:10px}
+  table{border-collapse:collapse;width:100%;background:#fff;margin:12px 0;font-size:13px}
+  th{background:#0b3d66;color:#fff;padding:8px 10px;text-align:right}
+  td{border:1px solid #d5dbe3;padding:7px 10px;vertical-align:top}
+  tr:nth-child(even){background:#f6f9fc}
+  .ok{color:#1e8449;font-weight:bold}
+  .bug{background:#fdedec}
+  code{background:#eef2f7;border-radius:4px;padding:1px 6px;font-size:12px;direction:ltr;display:inline-block}
+  .box{background:#eafaf1;border:1px solid #82e0aa;border-radius:10px;padding:14px 18px;margin:10px 0}
+  .lesson{background:#fef9e7;border:1px solid #f7dc6f;border-radius:10px;padding:12px 16px;margin:10px 0;font-size:13px}
+  .muted{color:#6b7787;font-size:12px}
+</style>
+</head>
+<body><div class="wrap">
+
+<h1>⚖🔒📊 گزارش نسخه ۵.۵۲ — ممیزی‌های نهایی: گردش چندنفره، همزمانی، تست بار</h1>
+<p class="muted">شرکت فن آوران دریا — ۲ مهر ۱۴۰۵ | سه ممیزی باقی‌مانده از نقشه بازبینی، کامل اجرا شد — با ۲ رفع باگ جدی مالی و ۱ بهبود.</p>
+
+<div class="box">
+<b>نتیجه نهایی:</b> ۴۷ تست / ۱۲۷۴ سنجش سبز ✓ | ۲ حفره جدی یکپارچگی مالی رفع شد ✓ | گردش ۳ مرحله‌ای زنده راستی‌آزمایی شد ✓ | تست بار ۱۲٬۰۰۰ تراکنش: همه صفحات زیر ۱ ثانیه ✓ | نصب از صفر SQLite + MySQL ✓ | بسته: <code>release-package/fanavaran-crm-v5.52.zip</code>
+</div>
+
+<h2>۱) ممیزی گردش تایید چندنفره — ۲ باگ جدی پیدا و رفع شد</h2>
+<table>
+<tr><th>#</th><th>حفره کشف‌شده</th><th>پیامد قبل از رفع</th><th>رفع</th></tr>
+<tr class="bug"><td>۱</td><td><b>اقدام روی درخواستِ در وضعیت نهایی</b> — <code>ApprovalEngine::act</code> هیچ گاردی نداشت</td><td>درخواست «ردشده» با act مجدد تایید و احیا می‌شد! درخواست «پرداخت‌شده» به وضعیت قبل برمی‌گشت (خرابی سابقه مالی) + رکورد تاریخچه تکراری</td><td class="ok">✓ گارد ۴ وضعیت نهایی (ردشده/تاییدشده/ارجاع‌شده/پرداخت‌شده) — دیگر هیچ اقدامی نمی‌پذیرند</td></tr>
+<tr class="bug"><td>۲</td><td><b>واریز حسابداری بدون گارد وضعیت</b> — <code>FinanceController::pay</code></td><td><b>پرداخت مضاعف وجه:</b> درخواست پرداخت‌شده دوباره قابل واریز بود! واریز درخواستِ ردشده یا هنوز تایید‌نشده هم ممکن بود</td><td class="ok">✓ فقط «ارجاع‌شده به حسابداری / تاییدشده نهایی» قابل واریز — بقیه با پیام علت رد</td></tr>
+<tr><td>۳</td><td><b>هم‌پوشانی مرخصی</b> (بهبود)</td><td>یک نفر می‌توانست برای همان بازه چند درخواست ثبت کند (double-submit / مرخصی تکراری روی یک روز)</td><td class="ok">✓ گارد بازه با شماره و وضعیت درخواست قبلی در پیام — مرخصی ساعتی مستثنا</td></tr>
+</table>
+
+<h2>۲) راستی‌آزمایی زنده زنجیره ۳ مرحله‌ای (سرپرست ← منابع انسانی ← مدیرعامل)</h2>
+<table>
+<tr><th>سناریو</th><th>نتیجه</th></tr>
+<tr><td>اقدام «خارج از نوبت» توسط کاربر واقعی تاییدکننده مرحله ۲</td><td class="ok">✓ رد — مرحله جلو نرفت</td></tr>
+<tr><td>پیشروی مرحله‌به‌مرحله ۱→۲→۳ + هویت تاییدکننده هر مرحله در تاریخچه</td><td class="ok">✓ دقیقاً ۳ رکورد با approver_id درست</td></tr>
+<tr><td>تایید نهایی → ارجاع خودکار حسابداری → واریز → دفتر بدهی خودکار (مانده دقیق)</td><td class="ok">✓</td></tr>
+<tr><td>واریز دوم همان درخواست / act پس از پرداخت / احیای ردشده / واریز ردشده</td><td class="ok">✓ هر ۴ مسدود — وضعیت دست‌نخورده</td></tr>
+<tr><td>گردش مرخصی چندمرحله‌ای تا تایید نهایی + درج خودکار حضورغیاب + گارد هم‌پوشانی</td><td class="ok">✓</td></tr>
+</table>
+
+<h2>۳) تست بار — ۱۲٬۰۰۰ تراکنش بانکی</h2>
+<table>
+<tr><th>صفحه / عملیات</th><th>زمان</th><th>صحت</th></tr>
+<tr><td>نمایش صندوق تنخواه</td><td class="ok">۰.۱۱s</td><td rowspan="6">جمع برداشت ماه‌نامه آرشیو «رقم‌به‌رقم» = SUM دیتابیس ✓<br>صفحه ۱۲۰ صفحه‌بندی سالم ✓<br>ضدتکرار hash درون‌ریزی برقرار ✓<br>داده تست بار پس از اجرا کامل پاک می‌شود ✓</td></tr>
+<tr><td>صورتحساب ۱۲هزار ردیفی (صفحه‌بندی‌شده)</td><td class="ok">۰.۵۱s</td></tr>
+<tr><td>آرشیو سال/حساب/ماه + ماه‌نامه</td><td class="ok">۰.۰۷s</td></tr>
+<tr><td>داشبورد تنخواه / داشبورد مدیرعامل</td><td class="ok">۰.۰۴s</td></tr>
+<tr><td>مغایرت‌گیری + autoMatch روی ۳٬۰۰۰ واریز</td><td class="ok">۰.۲۲s / ۰.۱۰s</td></tr>
+<tr><td>خروجی اکسل + سند حسابداری دوبل</td><td class="ok">۰.۱۳s / ۰.۰۳s</td></tr>
+</table>
+<p class="muted">نتیجه: معماری فعلی (ایندکس‌های v5.7 + صفحه‌بندی + تجمیع SUBSTR) برای حجم چند سال بهره‌برداری واقعی کارخانه بدون هیچ تغییری کافی است.</p>
+
+<h2>۴) درس‌های ثبت‌شده</h2>
+<div class="lesson">① هر موتور گردش کار باید «وضعیت نهایی» را صریح گارد کند — نبود این گارد یعنی رد/پرداخت قابل بازنویسی، حتی بدون نیت خرابکاری (double-click کافی است).</div>
+<div class="lesson">② هر endpoint مالی (pay/settle) باید پیش‌شرط وضعیت داشته باشد — «فرض» اینکه UI فقط دکمه درست را نشان می‌دهد، در برابر ریکوئست مستقیم بی‌دفاع است.</div>
+<div class="lesson">③ در تست گردش‌ها، تعداد مراحل flow دمو را فرض نکن — از خود دیتابیس بخوان و حلقه بزن.</div>
+
+<p class="muted">مستندات ۶گانه + README دوزبانه + تاریخچه همگام ۵.۵۲ | ورود دمو: 09024561001 / Demo@1234 | Push گیت‌هاب همچنان منتظر تجدید کلید Deploy</p>
+</div></body>
+</html>

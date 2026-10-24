@@ -81,10 +81,24 @@ class LegalReportController extends Controller
     }
 
     /** دانلود فایل‌های دیسکت لیست بیمه (DSKKAR/DSKWOR) به‌صورت ZIP */
+    /** (v5.49) پیش‌فرض هوشمند: آخرین ماهی که فیش حقوقی دارد — نه کورکورانه «ماه قبل»
+     * (اگر ماه قبل فیش نداشته باشد، گزارش بی‌دلیل «فیشی صادر نشده» می‌داد) */
+    private static function defaultPayslipMonth(): array
+    {
+        $last = \App\Models\Payslip::orderByDesc('year')->orderByDesc('month')->first();
+        if ($last) return [(int) $last->year, (int) $last->month];
+        return [Jalalian::now()->getYear(), max(1, Jalalian::now()->getMonth() - 1)];
+    }
+
     public function downloadInsuranceDisk(Request $r)
     {
-        $year = (int) $r->input('year');
-        $month = (int) $r->input('month');
+        // (v5.47) رفع 500 + (v5.49) پیش‌فرض هوشمند = آخرین ماه دارای فیش
+        [$dy, $dm] = self::defaultPayslipMonth();
+        $year = (int) $r->input('year', $dy);
+        $month = (int) $r->input('month', $dm);
+        if ($month < 1 || $month > 12 || $year < 1300) {
+            return back()->with('err', 'سال/ماه گزارش بیمه نامعتبر است.');
+        }
         $data = InsuranceListService::build($year, $month);
         if (!count($data['rows'])) return back()->with('err', 'برای این ماه فیش حقوقی صادر نشده است.');
 
@@ -102,8 +116,13 @@ class LegalReportController extends Controller
     /** دانلود اکسل فهرست مالیات حقوق */
     public function downloadTaxExcel(Request $r)
     {
-        $year = (int) $r->input('year');
-        $month = (int) $r->input('month');
+        // (v5.47) رفع 500 + (v5.49) پیش‌فرض هوشمند = آخرین ماه دارای فیش
+        [$dy, $dm] = self::defaultPayslipMonth();
+        $year = (int) $r->input('year', $dy);
+        $month = (int) $r->input('month', $dm);
+        if ($month < 1 || $month > 12 || $year < 1300) {
+            return back()->with('err', 'سال/ماه گزارش مالیات نامعتبر است.');
+        }
         $tax = TaxListService::build($year, $month);
         if (!count($tax['rows'])) return back()->with('err', 'برای این ماه فیش حقوقی صادر نشده است.');
 

@@ -10,6 +10,8 @@ class BankStatement extends Model
 
     public function transactions() { return $this->hasMany(BankTransaction::class, 'statement_id'); }
     public function importer() { return $this->belongsTo(User::class, 'imported_by'); }
+    /** (v5.31) تنخواه متصل — وقتی صورتحساب توسط تنخواه‌دار درون‌ریزی شده */
+    public function fund() { return $this->belongsTo(PettyCashFund::class, 'fund_id'); }
 
     public function matchedOwnerName(): ?string
     {

@@ -53,11 +53,85 @@ class DemoFullSeeder extends Seeder
         $this->v521Showcase();   // 🏭 دموی v5.21: تولید/QC/چک/دارایی/ارزیابی/HSE/سرنخ/پیش‌فاکتور
         $this->v523Showcase();   // 💰 دموی v5.23: سایر سطوح مزدی با ماهیت مالیاتی متفاوت
         $this->v527Showcase();   // 🎯 دموی جامع v5.22 تا v5.26: QC کامل/چک‌لیست دستگاه/قطعات مشترک/اسناد فنی/بانک انواع مزایا/فرم نامنویسی/سرویس PM با اطلاع‌رسانی
+        $this->v531Showcase();   // 💼 دموی v5.31: صورتحساب بانکی تنخواه با تفکیک نوع + هزینه سرجمع با ریز اقلام
 
         $this->command?->info('✓ DemoFullSeeder — دیتای کامل تست همه بخش‌ها ساخته شد.');
     }
 
     /* ═══════════ (v5.27) دموی جامع امکانات v5.22 تا v5.26 ═══════════ */
+    /* ═══════════ (v5.31) دموی تنخواه پیشرفته: صورتحساب بانکی + هزینه سرجمع ═══════════ */
+    private function v531Showcase(): void
+    {
+        $fund = \App\Models\PettyCashFund::first();
+        if (!$fund) return;
+        if (\App\Models\BankStatement::where('fund_id', $fund->id)->exists()) return; // idempotent
+
+        $jy = $this->jy;
+        $jm = max(1, $this->jm - 1); // ماه قبل — تراکنش‌های نمونه
+        $mk = fn (int $d) => sprintf('%d/%02d/%02d', $jy, $jm, $d);
+
+        $st = \App\Models\BankStatement::create([
+            'bank_name' => 'بانک رفاه کارگران', 'holder_name' => $fund->holder->full_name ?? 'تنخواه‌دار',
+            'account_no' => '12441740', 'account_type' => 'پس انداز',
+            'from_jdate' => $mk(1), 'to_jdate' => $mk(28),
+            'original_name' => 'صورتحساب-تنخواه-دمو.csv', 'format' => 'csv', 'fund_id' => $fund->id,
+        ]);
+
+        $samples = [
+            // [روز, شرح, برداشت, واریز]
+            [2, 'خرید ازپایانه بانک  به پرداخت ملت      ش·پ100001 — پمپ بنزین جاسک', 2500000, 0],
+            [5, 'خرید ازپایانه بانک  پرداخت نوین آرین   ش·پ100002 — پمپ بنزین جاسک', 3000000, 0],
+            [9, 'خرید ازپایانه بانک  به پرداخت ملت      ش·پ100003 — پمپ بنزین راهدار', 1800000, 0],
+            [14, 'خرید ازپایانه بانک  آسان پرداخت        ش·پ100004 — جایگاه سوخت', 2200000, 0],
+            [3, 'خرید ازپایانه بانک  تجارت الکترونیک    ش·پ100005 — ابزار یراق جاسک', 8500000, 0],
+            [11, 'خرید اینترنتی از    پرداخت الکترونیک   ش·پ100006 — قطعات یدکی', 12400000, 0],
+            [7, 'کارت          رفاه به ش·ک6037xxxxxxxx1234وکارمزد — پرداخت به کارگر فصلی', 5000000, 0],
+            [16, 'پرداخت قبض       ش.پ200001 — قبض برق کارخانه', 7300000, 0],
+            [20, 'انتقال  به حساب 354746224          تسویه با تامین‌کننده', 15000000, 0],
+            [1, 'انتقال  از حساب 281304087          شارژ تنخواه از حسابداری', 0, 80000000],
+        ];
+        $rows = 0;
+        foreach ($samples as $i => [$d, $desc, $wd, $dep]) {
+            $jdate = $mk($d);
+            $hash = hash('sha256', implode('|', [$st->account_no, $jdate, "0{$i}:30", "DM{$i}", $wd, $dep, $desc]));
+            if (\App\Models\BankTransaction::where('dedup_hash', $hash)->exists()) continue;
+            \App\Models\BankTransaction::create([
+                'statement_id' => $st->id, 'row_no' => $i + 1, 'jdate' => $jdate,
+                'time' => sprintf('%02d:30', 8 + $i),
+                'date' => (new \Morilog\Jalali\Jalalian($jy, $jm, $d))->toCarbon()->toDateString(),
+                'doc_no' => 'DM' . (1000 + $i), 'description' => $desc,
+                'withdrawal' => $wd, 'deposit' => $dep, 'dedup_hash' => $hash, 'status' => 'pending',
+                'txn_kind' => \App\Services\BankTxnClassifier::classify($desc, (float) $dep, (float) $wd),
+            ]);
+            $rows++;
+        }
+        $st->update(['rows_count' => $rows]);
+
+        // هزینه سرجمع نمونه: ۴ خرید بنزین → یک هزینه «سوخت» با ریز اقلام
+        $fuelTxns = $st->transactions()->where('description', 'like', '%بنزین%')
+            ->orWhere(fn ($q) => $q->where('statement_id', $st->id)->where('description', 'like', '%سوخت%'))
+            ->whereNull('expense_id')->where('withdrawal', '>', 0)->orderBy('date')->get();
+        if ($fuelTxns->count() >= 2 && !$fund->expenses()->where('is_grouped', true)->exists()) {
+            $total = (int) $fuelTxns->sum('withdrawal');
+            $exp = $fund->expenses()->create([
+                'title' => 'هزینه سوخت خودروهای کارخانه — ' . \App\Services\BankTxnClassifier::MONTHS[$jm],
+                'category' => 'سوخت', 'amount' => $total,
+                'date' => $fuelTxns->last()->date, 'jdate' => $fuelTxns->last()->jdate,
+                'description' => "سرجمع {$fuelTxns->count()} خرید سوخت از صورتحساب بانکی (دمو v5.31)",
+                'review_status' => 'approved', 'is_grouped' => true, 'items_count' => $fuelTxns->count(),
+                'via' => 'bank_import',
+            ]);
+            foreach ($fuelTxns as $i => $t) {
+                $exp->items()->create([
+                    'jdate' => $t->jdate, 'time' => $t->time, 'description' => $t->description,
+                    'amount' => (int) $t->withdrawal, 'txn_id' => $t->id, 'sort' => $i,
+                ]);
+                $t->update(['expense_id' => $exp->id, 'status' => 'linked', 'link_type' => 'pettycash', 'link_id' => $fund->id]);
+            }
+            $fund->recalcBalance();
+        }
+    }
+
     private function v527Showcase(): void
     {
         $p1 = $this->p(0); $p2 = $this->p(1);

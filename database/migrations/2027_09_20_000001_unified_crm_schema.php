@@ -38,7 +38,7 @@ return new class extends Migration
     ];
 
     /** نام فایل‌های unified نسخه‌های قبلی — اگر ثبت شده باشند یعنی همه بخش‌های آن نسخه اجرا شده‌اند */
-    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema', '2027_08_11_000001_unified_crm_schema', '2027_08_12_000001_unified_crm_schema', '2027_08_13_000001_unified_crm_schema', '2027_08_14_000001_unified_crm_schema', '2027_08_15_000001_unified_crm_schema', '2027_08_16_000001_unified_crm_schema', '2027_08_17_000001_unified_crm_schema', '2027_08_18_000001_unified_crm_schema', '2027_08_19_000001_unified_crm_schema', '2027_08_20_000001_unified_crm_schema', '2027_08_21_000001_unified_crm_schema', '2027_08_22_000001_unified_crm_schema', '2027_08_23_000001_unified_crm_schema', '2027_08_24_000001_unified_crm_schema', '2027_08_25_000001_unified_crm_schema', '2027_08_26_000001_unified_crm_schema', '2027_08_27_000001_unified_crm_schema'];
+    private const PRIOR_UNIFIED = ['2027_08_09_000001_unified_crm_schema', '2027_08_10_000001_unified_crm_schema', '2027_08_11_000001_unified_crm_schema', '2027_08_12_000001_unified_crm_schema', '2027_08_13_000001_unified_crm_schema', '2027_08_14_000001_unified_crm_schema', '2027_08_15_000001_unified_crm_schema', '2027_08_16_000001_unified_crm_schema', '2027_08_17_000001_unified_crm_schema', '2027_08_18_000001_unified_crm_schema', '2027_08_19_000001_unified_crm_schema', '2027_08_20_000001_unified_crm_schema', '2027_08_21_000001_unified_crm_schema', '2027_08_22_000001_unified_crm_schema', '2027_08_23_000001_unified_crm_schema', '2027_08_24_000001_unified_crm_schema', '2027_08_25_000001_unified_crm_schema', '2027_08_26_000001_unified_crm_schema', '2027_08_27_000001_unified_crm_schema', '2027_08_28_000001_unified_crm_schema', '2027_08_29_000001_unified_crm_schema', '2027_08_30_000001_unified_crm_schema', '2027_08_31_000001_unified_crm_schema', '2027_09_01_000001_unified_crm_schema', '2027_09_02_000001_unified_crm_schema', '2027_09_03_000001_unified_crm_schema', '2027_09_04_000001_unified_crm_schema', '2027_09_05_000001_unified_crm_schema', '2027_09_06_000001_unified_crm_schema', '2027_09_07_000001_unified_crm_schema', '2027_09_08_000001_unified_crm_schema', '2027_09_09_000001_unified_crm_schema', '2027_09_10_000001_unified_crm_schema', '2027_09_11_000001_unified_crm_schema', '2027_09_12_000001_unified_crm_schema', '2027_09_13_000001_unified_crm_schema', '2027_09_14_000001_unified_crm_schema', '2027_09_15_000001_unified_crm_schema', '2027_09_16_000001_unified_crm_schema', '2027_09_17_000001_unified_crm_schema', '2027_09_18_000001_unified_crm_schema', '2027_09_19_000001_unified_crm_schema'];
 
     /** آیا این بخش قبلاً (به هر شکلی) اجرا شده است؟ */
     private function legacyRan(string $section): bool
@@ -78,7 +78,364 @@ return new class extends Migration
         $this->upV523WageLevelsAndTax();// 💰 v5.23: سایر سطوح مزدی هر پرسنل + معافیت مالیاتی مزایای رفاهی طبق آرای دیوان عدالت اداری (گاردشده)
         $this->upV525AllowanceTypes(); // 🗂 v5.25: بانک انواع مزایای مزدی قابل مدیریت (جایگزین الگوهای ثابت — گاردشده)
         $this->upV526TaminForm();      // 🪪 v5.26: فیلدهای کامل فرم رسمی نامنویسی متمرکز تامین اجتماعی روی پرونده پرسنل (گاردشده)
+        $this->upV531PettyPro();       // 💼 v5.31: تنخواه پیشرفته — ایمپورت بانکی تنخواه + تفکیک نوع تراکنش + هزینه سرجمع با ریز اقلام (گاردشده)
+        $this->upV538PettyReview();    // ✅ v5.38: گردش بازبینی تنخواه — بازبین پیش‌فرض تنخواه + بازبین تعیین‌شده هر هزینه (گاردشده)
+        $this->upV539ContactsZohal();  // 👥 v5.39: دفترچه مخاطبین تنخواه + دسته‌بندی واریزها + استعلام زحل (گاردشده)
+        $this->upV541ChargeReconcile();// ⚖ v5.41: مغایرت‌گیری شارژ دفتری ↔ واریز بانکی + پروفایل مخاطب (گاردشده)
+        $this->upV545UnifyBankNames(); // 🏦 v5.45: یکسان‌سازی نام بانک — «رفاه/بانک رفاه» = «رفاه کارگران» (idempotent)
+        $this->upV546PettySuite();     // 🚀 v5.46: بستن دوره + الگوهای هزینه + هشدار + GL + OCR (گاردشده)
+        $this->upV548AuthBots();       // 🔐 v5.48: ثبت‌نام پرسنل + توکن فعال‌سازی خودکار ربات‌ها (گاردشده)
+        $this->upV549AlertsDocs();     // 🔔 v5.49: مرکز اعلان داخلی + آرشیو مدارک پرسنلی (گاردشده)
+        $this->upV554HrSuite();        // 🏭 v5.54: استراحت م۵۳ + ارفاق تاخیر + تعویض شیفت + معوقات + سرپرست پویا + KPI (گاردشده)
+        $this->upV555Suite();          // 🚀 v5.55-5.57: فیش به ربات + iCal شیفت + ابلاغیه با تایید خواندن + نشست‌های فعال (گاردشده)
         $this->upPerformanceIndexes(); // ⚡ ایندکس‌های کارایی v5.7 (همیشه — idempotent)
+    }
+
+    /* ═══════════ v555-v557 — فیش به ربات + iCal + ابلاغیه + نشست‌های فعال ═══════════ */
+    private function upV555Suite(): void
+    {
+        /* ① ردپای ارسال فیش حقوقی به ربات پیام‌رسان پرسنل — ضد ارسال تکراری */
+        Schema::table('payslips', function (Blueprint $t) {
+            if (!Schema::hasColumn('payslips', 'bot_sent_at')) $t->timestamp('bot_sent_at')->nullable();
+        });
+
+        /* ② توکن شخصی تقویم iCal شیفت‌ها — لینک ics قابل افزودن به تقویم گوشی (بدون لاگین، فقط با توکن) */
+        Schema::table('personnel', function (Blueprint $t) {
+            if (!Schema::hasColumn('personnel', 'ical_token')) $t->string('ical_token', 64)->nullable()->index();
+        });
+
+        /* ③ ابلاغیه رسمی با تایید خواندن (Read-Confirm) — سند اثبات ابلاغ (آیین‌نامه انضباطی، بخشنامه و …) */
+        if (!Schema::hasTable('announcements')) Schema::create('announcements', function (Blueprint $t) {
+            $t->id();
+            $t->string('title', 200);
+            $t->text('body');
+            $t->string('jdate', 10);                          // تاریخ صدور شمسی
+            $t->unsignedBigInteger('created_by')->nullable(); // کاربر صادرکننده
+            $t->string('audience', 12)->default('all');       // all | department | list
+            $t->unsignedBigInteger('department_id')->nullable();
+            $t->text('personnel_ids')->nullable();            // فهرست انتخابی: ',5,8,12,' (برای LIKE سازگار SQLite/MySQL)
+            $t->boolean('require_confirm')->default(true);    // نیازمند «خواندم و مطلع شدم»
+            $t->string('deadline_jdate', 10)->nullable();     // مهلت تایید (اختیاری — فقط نمایشی/گزارشی)
+            $t->boolean('active')->default(true);
+            $t->timestamps();
+            $t->index(['active', 'require_confirm']);
+        });
+
+        /* ④ رسید خواندن/تایید هر پرسنل — read_at = مشاهده، confirmed_at = تایید صریح «مطلع شدم» */
+        if (!Schema::hasTable('announcement_reads')) Schema::create('announcement_reads', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedBigInteger('announcement_id')->index();
+            $t->unsignedBigInteger('personnel_id')->index();
+            $t->timestamp('read_at')->nullable();
+            $t->timestamp('confirmed_at')->nullable();
+            $t->string('confirm_ip', 45)->nullable();         // ردپای حقوقی تایید
+            $t->timestamps();
+            $t->unique(['announcement_id', 'personnel_id']);
+        });
+
+        /* ⑤ نشست‌های فعال کاربران — نمایش «چه کسی از کجا وارد است» + قطع تکی هر دستگاه
+         * (درایور نشست file است؛ این جدول آینه سبک نشست‌هاست و kill = حذف فایل نشست از سرور) */
+        if (!Schema::hasTable('user_sessions')) Schema::create('user_sessions', function (Blueprint $t) {
+            $t->id();
+            $t->string('sid', 100)->unique();                 // شناسه نشست Laravel (نام فایل نشست)
+            $t->unsignedBigInteger('user_id')->index();
+            $t->string('ip', 45)->nullable();
+            $t->string('agent', 255)->nullable();
+            $t->timestamp('login_at')->nullable();
+            $t->timestamp('last_seen')->nullable()->index();
+            $t->timestamps();
+        });
+    }
+
+    /* ═══════════ v554 — مجموعه HR صنعتی ═══════════ */
+    private function upV554HrSuite(): void
+    {
+        /* ① سرپرست مستقیم هر پرسنل — برای چارت پویا و زنجیره تایید داینامیک */
+        Schema::table('personnel', function (Blueprint $t) {
+            if (!Schema::hasColumn('personnel', 'supervisor_id')) $t->unsignedBigInteger('supervisor_id')->nullable()->index();
+        });
+
+        /* ② ارفاق تاخیر (Grace) به تفکیک واحد — ۰ = استفاده از پیش‌فرض سراسری تنظیمات */
+        Schema::table('departments', function (Blueprint $t) {
+            if (!Schema::hasColumn('departments', 'grace_in_minutes')) $t->unsignedSmallInteger('grace_in_minutes')->default(0);
+        });
+
+        /* ③ کاردکس تاخیر: تاخیر خام همیشه ثبت (شفافیت) — کسر کار فقط مازاد بر ارفاق */
+        Schema::table('attendance_records', function (Blueprint $t) {
+            if (!Schema::hasColumn('attendance_records', 'late_minutes')) $t->unsignedSmallInteger('late_minutes')->default(0);
+            if (!Schema::hasColumn('attendance_records', 'penalty_minutes')) $t->unsignedSmallInteger('penalty_minutes')->default(0);
+        });
+
+        /* ④ زنجیره تایید داینامیک: مرحله «سرپرست مستقیم» به‌جای شخص ثابت */
+        Schema::table('approval_flow_steps', function (Blueprint $t) {
+            if (!Schema::hasColumn('approval_flow_steps', 'dynamic_supervisor')) $t->boolean('dynamic_supervisor')->default(false);
+        });
+
+        /* ⑤ استعلاجی بیش از ۳ روز — پرچم ارجاع منابع انسانی (م۷۴ + دیسکت بیمه) */
+        Schema::table('leave_requests', function (Blueprint $t) {
+            if (!Schema::hasColumn('leave_requests', 'sick_over3')) $t->boolean('sick_over3')->default(false);
+        });
+
+        /* ⑥ معوقات حقوقی + ضریب KPI روی فیش */
+        Schema::table('payslips', function (Blueprint $t) {
+            if (!Schema::hasColumn('payslips', 'retro_pay')) $t->decimal('retro_pay', 18, 0)->default(0);
+            if (!Schema::hasColumn('payslips', 'retro_note')) $t->text('retro_note')->nullable();
+            if (!Schema::hasColumn('payslips', 'kpi_factor')) $t->decimal('kpi_factor', 5, 2)->nullable();
+        });
+
+        /* ⑦ تعویض شیفت با تایید سرپرست — بدون دست‌زدن به موتور حقوق */
+        if (!Schema::hasTable('shift_swaps')) Schema::create('shift_swaps', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedBigInteger('requester_id')->index();   // درخواست‌دهنده
+            $t->unsignedBigInteger('target_id')->index();      // همکار هم‌رده
+            $t->date('date');
+            $t->string('jdate', 10);
+            $t->string('status', 12)->default('pending');      // pending | approved | rejected
+            $t->unsignedBigInteger('approver_id')->nullable(); // سرپرست تاییدکننده
+            $t->string('note', 300)->nullable();
+            $t->string('reject_reason', 300)->nullable();
+            $t->timestamp('acted_at')->nullable();
+            $t->timestamps();
+        });
+    }
+
+    /* ═══════════ v549 — مرکز اعلان داخلی 🔔 + آرشیو مدارک پرسنلی 🗂 ═══════════ */
+    private function upV549AlertsDocs(): void
+    {
+        /* ① اعلان‌های داخل‌سامانه‌ای: مکمل پیامک/ربات — اگر درگاه پیامک قطع/تمام باشد
+         * کاربر داخل سامانه از رویدادها (درخواست معطل، تایید هزینه، سررسید چک و …) باخبر می‌شود */
+        if (!Schema::hasTable('user_alerts')) Schema::create('user_alerts', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedBigInteger('user_id')->index();     // گیرنده
+            $t->string('kind', 20)->default('info');        // info | success | warning | danger
+            $t->string('title', 200);                       // عنوان کوتاه اعلان
+            $t->text('body')->nullable();                   // متن کامل (اختیاری)
+            $t->string('url', 500)->nullable();             // لینک «مشاهده» داخل سامانه
+            $t->string('event_key', 120)->nullable();       // کلید ضدتکرار (مثل cheque-due:12:1405/07/03)
+            $t->string('jdt', 20);                          // زمان شمسی خوانا 1405/07/01 14:30
+            $t->timestamp('read_at')->nullable();           // NULL = خوانده‌نشده
+            $t->timestamps();
+            $t->index(['user_id', 'read_at']);
+            $t->index('event_key');
+        });
+
+        /* ② آرشیو مدارک پرسنلی: پوشه دیجیتال هر پرسنل (شناسنامه/مدرک/گواهینامه/…)
+         * فایل‌ها خارج از دیسک عمومی (storage/app/personnel-docs) — دانلود فقط با مجوز personnel.view */
+        if (!Schema::hasTable('personnel_documents')) Schema::create('personnel_documents', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedBigInteger('personnel_id')->index();
+            $t->string('title', 200);                       // عنوان مدرک
+            $t->string('doc_type', 60)->nullable();         // شناسنامه | کارت ملی | مدرک تحصیلی | گواهینامه | قرارداد | سایر
+            $t->string('file_path', 500);                   // مسیر نسبی داخل storage/app
+            $t->string('original_name', 255)->nullable();
+            $t->unsignedBigInteger('size_bytes')->default(0);
+            $t->string('expire_jdate', 12)->nullable();     // تاریخ انقضا شمسی (گواهینامه‌ها) — برای یادآور
+            $t->unsignedBigInteger('uploaded_by')->nullable();
+            $t->timestamps();
+        });
+    }
+
+    /* ═══════════ v548 — ثبت‌نام پرسنل با رمز + فعال‌سازی خودکار ربات‌ها ═══════════ */
+    private function upV548AuthBots(): void
+    {
+        /* توکن یکتای فعال‌سازی ربات هر پرسنل: پرسنل با لینک deep-link (start=TOKEN)
+         * وارد ربات می‌شود و وبهوک، chat_id او را «خودکار» ثبت می‌کند (بدون ثبت دستی chat_id) */
+        Schema::table('bot_registrations', function (Blueprint $t) {
+            if (!Schema::hasColumn('bot_registrations', 'activation_token')) $t->string('activation_token', 64)->nullable()->index();
+        });
+        /* درخواست ثبت‌نام: شماره‌ای که هنوز کاربر نشده + انتخاب رمز توسط خود پرسنل */
+        Schema::table('users', function (Blueprint $t) {
+            if (!Schema::hasColumn('users', 'registered_via')) $t->string('registered_via', 20)->nullable(); // self | admin | otp
+        });
+    }
+
+    /* ═══════════ v546 — مجموعه کامل تنخواه: بستن دوره + الگوها + هشدار + GL ═══════════ */
+    private function upV546PettySuite(): void
+    {
+        /* 🔒 دوره‌های بسته‌شده تنخواه (تسویه ماهانه/فصلی/سالانه) — رکوردهای دوره بسته قفل می‌شوند */
+        if (!Schema::hasTable('petty_cash_periods')) {
+            Schema::create('petty_cash_periods', function (Blueprint $t) {
+                $t->id();
+                $t->foreignId('fund_id')->constrained('petty_cash_funds')->cascadeOnDelete();
+                $t->string('period_key', 10)->index();       // «1404/05» ماه | «1404-Q2» فصل | «1404» سال
+                $t->string('period_label', 60);              // «مرداد ۱۴۰۴»
+                $t->string('from_jdate', 10);                // ابتدای دوره
+                $t->string('to_jdate', 10);                  // انتهای دوره
+                $t->decimal('opening_balance', 18, 0)->default(0);  // مانده ابتدای دوره (انتقالی)
+                $t->decimal('total_charges', 18, 0)->default(0);    // جمع شارژهای دوره
+                $t->decimal('total_expenses', 18, 0)->default(0);   // جمع هزینه‌های معتبر دوره
+                $t->decimal('closing_balance', 18, 0)->default(0);  // مانده انتقالی به دوره بعد
+                $t->unsignedInteger('expenses_count')->default(0);
+                $t->unsignedInteger('charges_count')->default(0);
+                $t->foreignId('closed_by')->nullable()->constrained('users')->nullOnDelete();
+                $t->timestamp('closed_at')->nullable();
+                $t->text('notes')->nullable();
+                $t->timestamps();
+                $t->unique(['fund_id', 'period_key'], 'pcp_fund_period_unique');
+            });
+        }
+
+        /* 📋 الگوهای هزینه تکرارشونده — یک کلیک ثبت با دسته/مخاطب از پیش تنظیم */
+        if (!Schema::hasTable('petty_cash_templates')) {
+            Schema::create('petty_cash_templates', function (Blueprint $t) {
+                $t->id();
+                $t->foreignId('fund_id')->constrained('petty_cash_funds')->cascadeOnDelete();
+                $t->string('title', 200);                    // «بنزین هفتگی وانت»
+                $t->string('category', 60)->nullable();
+                $t->decimal('amount', 18, 0)->default(0);    // مبلغ پیش‌فرض (قابل اصلاح هنگام ثبت)
+                $t->unsignedBigInteger('contact_id')->nullable(); // مخاطب پیش‌فرض
+                $t->string('description', 500)->nullable();
+                $t->unsignedInteger('use_count')->default(0);// شمار استفاده (مرتب‌سازی پرکاربردها)
+                $t->boolean('active')->default(true);
+                $t->timestamps();
+            });
+        }
+
+        /* 🔔 تنظیمات هشدار هر تنخواه + قفل دوره روی رکوردها */
+        Schema::table('petty_cash_funds', function (Blueprint $t) {
+            if (!Schema::hasColumn('petty_cash_funds', 'alert_low_balance')) $t->decimal('alert_low_balance', 18, 0)->default(0);  // هشدار مانده کمتر از (۰=خاموش)
+            if (!Schema::hasColumn('petty_cash_funds', 'alert_pending_days')) $t->unsignedSmallInteger('alert_pending_days')->default(0); // هشدار هزینه در انتظار بیش از N روز (۰=خاموش)
+            if (!Schema::hasColumn('petty_cash_funds', 'last_alert_at')) $t->timestamp('last_alert_at')->nullable();               // ضد اسپم هشدار
+        });
+        Schema::table('petty_cash_expenses', function (Blueprint $t) {
+            if (!Schema::hasColumn('petty_cash_expenses', 'period_id')) $t->unsignedBigInteger('period_id')->nullable()->index();  // عضو دوره بسته (قفل)
+            if (!Schema::hasColumn('petty_cash_expenses', 'gl_entry_id')) $t->unsignedBigInteger('gl_entry_id')->nullable()->index(); // سند حسابداری صادرشده
+        });
+        Schema::table('petty_cash_charges', function (Blueprint $t) {
+            if (!Schema::hasColumn('petty_cash_charges', 'period_id')) $t->unsignedBigInteger('period_id')->nullable()->index();
+        });
+    }
+
+    /* ═══════════ v545 — یکسان‌سازی نام بانک: رفاه/بانک رفاه/بانک رفاه کارگران → «رفاه کارگران» ═══════════ */
+    private function upV545UnifyBankNames(): void
+    {
+        // idempotent — روی همه جدول‌های دارای bank_name؛ نصب‌های موجود هم پاک می‌شوند
+        $variants = ['رفاه', 'بانک رفاه', 'بانک رفاه کارگران'];
+        foreach (['bank_statements', 'bank_accounts', 'petty_cash_contact_numbers'] as $table) {
+            try {
+                if (Schema::hasTable($table) && Schema::hasColumn($table, 'bank_name')) {
+                    DB::table($table)->whereIn('bank_name', $variants)->update(['bank_name' => 'رفاه کارگران']);
+                }
+            } catch (\Throwable) {
+                // جدول هنوز ساخته نشده (نصب تازه) — بی‌خطر
+            }
+        }
+    }
+
+    /* ═══════════ v541 — مغایرت‌گیری شارژ تنخواه ↔ واریز بانکی ═══════════ */
+    private function upV541ChargeReconcile(): void
+    {
+        /* اتصال دوطرفه شارژ دفتری ↔ تراکنش واریزی بانکی (تطبیق خودکار یا دستی) */
+        Schema::table('petty_cash_charges', function (Blueprint $t) {
+            if (!Schema::hasColumn('petty_cash_charges', 'txn_id')) $t->unsignedBigInteger('txn_id')->nullable()->index();      // تراکنش بانکی متناظر
+            if (!Schema::hasColumn('petty_cash_charges', 'matched_at')) $t->timestamp('matched_at')->nullable();                 // زمان تطبیق
+            if (!Schema::hasColumn('petty_cash_charges', 'match_type')) $t->string('match_type', 10)->nullable();               // auto | manual
+        });
+    }
+
+    /* ═══════════ v539 — دفترچه مخاطبین تنخواه + دسته‌بندی واریزها + استعلام کارت/شبا (زحل) ═══════════ */
+    private function upV539ContactsZohal(): void
+    {
+        /* 👥 دفترچه مخاطبین تنخواه — دو نوع:
+         *   payer    = واریزکننده به حساب من (حقوق/تنخواه/مساعده/قرض/...)
+         *   receiver = دریافت‌کننده پول از من (کارت‌به‌کارت/انتقال به دیگران)
+         * هر مخاطب می‌تواند چند شماره کارت/شبا داشته باشد (جدول جدا) */
+        if (!Schema::hasTable('petty_cash_contacts')) {
+            Schema::create('petty_cash_contacts', function (Blueprint $t) {
+                $t->id();
+                $t->foreignId('fund_id')->constrained('petty_cash_funds')->cascadeOnDelete();
+                $t->string('kind', 10)->index();               // payer | receiver | both
+                $t->string('name', 150);                       // نام و نام خانوادگی مخاطب
+                $t->string('relation', 100)->nullable();       // نسبت/سمت (حسابدار شرکت، دوست، فروشنده و...)
+                $t->string('mobile', 15)->nullable();
+                $t->text('notes')->nullable();
+                $t->timestamps();
+            });
+        }
+
+        /* 💳 شماره‌های کارت/شبا/حساب هر مخاطب + نتیجه استعلام زحل */
+        if (!Schema::hasTable('petty_cash_contact_numbers')) {
+            Schema::create('petty_cash_contact_numbers', function (Blueprint $t) {
+                $t->id();
+                $t->foreignId('contact_id')->nullable()->constrained('petty_cash_contacts')->nullOnDelete();
+                $t->foreignId('fund_id')->constrained('petty_cash_funds')->cascadeOnDelete();
+                $t->string('number_type', 10)->index();        // card | iban | account
+                $t->string('number', 34)->index();             // ۱۶ رقم کارت / IR+۲۴ رقم شبا / شماره حساب
+                $t->string('owner_name', 150)->nullable();     // نام صاحب — دستی یا از استعلام زحل
+                $t->string('bank_name', 80)->nullable();       // نام بانک (از استعلام یا پیش‌شماره کارت)
+                $t->string('inquiry_status', 12)->default('none'); // none | pending | ok | failed
+                $t->string('inquiry_message', 300)->nullable();// پیام خطای استعلام (در صورت شکست)
+                $t->timestamp('inquired_at')->nullable();      // زمان آخرین استعلام موفق
+                $t->timestamps();
+                $t->unique(['fund_id', 'number_type', 'number'], 'pcn_fund_number_unique');
+            });
+        }
+
+        /* تراکنش بانکی: دسته‌بندی واریز + توضیح کاربر + مخاطب طرف تراکنش + شماره کارت/شبا طرف مقابل */
+        Schema::table('bank_transactions', function (Blueprint $t) {
+            if (!Schema::hasColumn('bank_transactions', 'deposit_category')) $t->string('deposit_category', 30)->nullable()->index(); // حقوق | تنخواه | مساعده | قرض | ...
+            if (!Schema::hasColumn('bank_transactions', 'user_note')) $t->string('user_note', 500)->nullable();                       // توضیحات کاربر روی تراکنش (واریز/برداشت)
+            if (!Schema::hasColumn('bank_transactions', 'contact_id')) $t->unsignedBigInteger('contact_id')->nullable()->index();     // مخاطب طرف تراکنش (واریزکننده/دریافت‌کننده)
+            if (!Schema::hasColumn('bank_transactions', 'counterparty_no')) $t->string('counterparty_no', 34)->nullable()->index();   // شماره کارت/شبا طرف مقابل (استخراج از شرح)
+            if (!Schema::hasColumn('bank_transactions', 'counterparty_name')) $t->string('counterparty_name', 150)->nullable();       // نام صاحب شماره کارت/شبا (از استعلام زحل یا دفترچه)
+        });
+    }
+
+    /* ═══════════ v538 — گردش بازبینی تنخواه: بازبین پیش‌فرض (مدیر) + ارجاع بازبینی ═══════════ */
+    private function upV538PettyReview(): void
+    {
+        /* بازبین پیش‌فرض تنخواه: هزینه‌های جدید خودکار به او ارجاع می‌شوند (مثلاً مدیر/مدیرعامل)
+         * سپس قابل ارجاع به افراد دیگر (حسابدار، مدیرعامل، ...) است */
+        Schema::table('petty_cash_funds', function (Blueprint $t) {
+            if (!Schema::hasColumn('petty_cash_funds', 'default_reviewer_id')) $t->unsignedBigInteger('default_reviewer_id')->nullable()->index();
+        });
+
+        /* بازبین تعیین‌شده فعلی هر هزینه (reviewer_id) — جدا از reviewed_by (کسی که عملاً تایید/رد کرد) */
+        Schema::table('petty_cash_expenses', function (Blueprint $t) {
+            if (!Schema::hasColumn('petty_cash_expenses', 'reviewer_id')) $t->unsignedBigInteger('reviewer_id')->nullable()->index();
+        });
+    }
+
+    /* ═══════════ v531 — تنخواه پیشرفته: ایمپورت بانکی + تفکیک نوع + هزینه سرجمع ═══════════ */
+    private function upV531PettyPro(): void
+    {
+        /* صورتحساب بانکی متصل به تنخواه (fund_id) — درون‌ریزی مستقیم تنخواه‌دار */
+        Schema::table('bank_statements', function (Blueprint $t) {
+            if (!Schema::hasColumn('bank_statements', 'fund_id')) $t->unsignedBigInteger('fund_id')->nullable()->index(); // تنخواه مربوطه
+            if (!Schema::hasColumn('bank_statements', 'dupes_count')) $t->unsignedInteger('dupes_count')->default(0);      // تعداد تراکنش تکراری حذف‌شده
+            if (!Schema::hasColumn('bank_statements', 'cross_dupes_count')) $t->unsignedInteger('cross_dupes_count')->default(0); // (v5.32) تکراری بین‌فرمتی (مغایرت‌گیری)
+        });
+
+        /* نوع تراکنش (تفکیک خودکار از شرح) + اتصال به هزینه سرجمع تنخواه
+         * (v5.32) serial/doc_norm: کلیدهای مغایرت‌گیری بین‌فرمتی | label: عنوان هزینه‌کرد دلخواه کاربر */
+        Schema::table('bank_transactions', function (Blueprint $t) {
+            if (!Schema::hasColumn('bank_transactions', 'txn_kind')) $t->string('txn_kind', 20)->nullable()->index();     // pos | online | card_to_card | transfer_in | ...
+            if (!Schema::hasColumn('bank_transactions', 'expense_id')) $t->unsignedBigInteger('expense_id')->nullable()->index(); // هزینه سرجمع تنخواه
+            if (!Schema::hasColumn('bank_transactions', 'serial')) $t->string('serial', 30)->nullable()->index();          // شماره رهگیری/سریال (ستون یا ش·پ استخراجی از شرح)
+            if (!Schema::hasColumn('bank_transactions', 'doc_norm')) $t->string('doc_norm', 30)->nullable()->index();      // شماره سند نرمال (بدون صفر ابتدایی) — کلید مغایرت‌گیری
+            if (!Schema::hasColumn('bank_transactions', 'label')) $t->string('label', 200)->nullable();                    // عنوان هزینه‌کرد دلخواه تنخواه‌دار
+        });
+
+        /* هزینه سرجمع: پرچم + تعداد اقلام */
+        Schema::table('petty_cash_expenses', function (Blueprint $t) {
+            if (!Schema::hasColumn('petty_cash_expenses', 'is_grouped')) $t->boolean('is_grouped')->default(false);   // هزینه سرجمع چند قلم
+            if (!Schema::hasColumn('petty_cash_expenses', 'items_count')) $t->unsignedInteger('items_count')->default(0);
+        });
+
+        /* ریز اقلام هزینه سرجمع (لیست جداگانه قابل چاپ و ضمیمه) */
+        if (!Schema::hasTable('petty_cash_expense_items')) {
+            Schema::create('petty_cash_expense_items', function (Blueprint $t) {
+                $t->id();
+                $t->foreignId('expense_id')->constrained('petty_cash_expenses')->cascadeOnDelete();
+                $t->string('jdate', 10);                     // تاریخ شمسی قلم
+                $t->string('time', 8)->nullable();           // ساعت (از گردش بانکی)
+                $t->string('description', 400)->nullable();  // شرح قلم (از شرح تراکنش/فایل)
+                $t->decimal('amount', 15, 0)->default(0);    // مبلغ قلم (ریال)
+                $t->unsignedBigInteger('txn_id')->nullable()->index(); // گردش بانکی مبدا (در سرجمع تراکنش‌ها)
+                $t->unsignedSmallInteger('sort')->default(0);
+                $t->timestamps();
+            });
+        }
     }
 
     /* ═══════════ v526 — فیلدهای فرم «پرسشنامه شناسائی و نامنویسی متمرکز مخاطبان» تامین اجتماعی ═══════════ */
@@ -1311,6 +1668,13 @@ return new class extends Migration
 
     public function down(): void
     {
+        Schema::dropIfExists('user_sessions');            // v5.57
+        Schema::dropIfExists('announcement_reads');       // v5.56
+        Schema::dropIfExists('announcements');            // v5.56
+        Schema::dropIfExists('shift_swaps');              // v5.54
+        Schema::dropIfExists('user_alerts');              // v5.49
+        Schema::dropIfExists('personnel_documents');      // v5.49
+        Schema::dropIfExists('petty_cash_expense_items'); // v5.31
         $this->downV521Enterprise();
         $this->downV518JobDescriptions();
         $this->downV517BankFinance();

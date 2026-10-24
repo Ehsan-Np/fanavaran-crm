@@ -24,6 +24,13 @@
   <div class="card-h">فیش حقوقی {{ \App\Models\Payslip::monthName($slip->month) }} {{ $slip->year }}
     <span style="font-size:11px;font-weight:400;color:var(--muted)">ساعت موظفی قانونی این ماه (ماده ۵۱): {{ \App\Services\PayrollEngine::legalMonthlyHours($slip->year, $slip->month) }} ساعت</span>
     <a class="btn btn-sm btn-gold" href="{{ route('payroll.print', $slip) }}" target="_blank">🖨 چاپ فیش (تک‌صفحه + کارکرد ماه)</a>
+    {{-- 🤖 (v5.55) ارسال این فیش به ربات پیام‌رسان خود پرسنل --}}
+    @if(auth()->user()->hasPermission('payroll.manage') && in_array($slip->status, ['final', 'paid']))
+    <form method="POST" action="{{ route('payroll.send-bot', $slip) }}" style="display:inline"
+          onsubmit="return confirm('خلاصه این فیش به ربات فعال {{ $slip->personnel->full_name }} ارسال شود؟')">
+      @csrf<button class="btn btn-sm btn-primary">🤖 ارسال به ربات پرسنل{{ $slip->bot_sent_at ? ' (ارسال مجدد)' : '' }}</button>
+    </form>
+    @endif
     @if($canMoadian && (!$slipDispatch || in_array($slipDispatch->status, ['none', 'modified'])))
     <form method="POST" action="{{ route('payroll.moadian.send', $slip) }}" style="display:inline"
           onsubmit="return confirm('{{ $slipDispatch && $slipDispatch->status === 'modified' ? 'فیش پس از ارسال ویرایش شده — صورتحساب اصلاحی با شناسه ثابت ارسال می‌شود. ادامه؟' : 'این فیش به سامانه مودیان ارسال شود؟' }}')">
@@ -75,8 +82,15 @@
           <tr><td>تعطیل‌کاری</td><td>{{ $slip->holiday_hours }} ساعت</td><td class="money">{{ number_format($slip->holiday_amount) }}</td></tr>
           <tr><td>{{ \App\Services\PayrollEngine::shiftTypeLabel($slip->shift_type) }}</td><td>{{ $slip->work_days }} روز</td><td class="money">{{ number_format($slip->shift_amount) }}</td></tr>
           <tr><td>مرخصی استفاده‌نشده</td><td>{{ $slip->unused_leave_days }} روز</td><td class="money">{{ number_format($slip->unused_leave_amount) }}</td></tr>
-          <tr><td>پاداش افزایش تولید</td><td>—</td><td class="money">{{ number_format($slip->production_bonus) }}</td></tr>
+          <tr><td>پاداش افزایش تولید
+            @if($slip->kpi_factor !== null)<span class="badge b-blue" title="ضریب ارزیابی عملکرد (KPI) اعمال شده">📊 ×{{ $slip->kpi_factor }}</span>@endif
+          </td><td>—</td><td class="money">{{ number_format($slip->production_bonus) }}</td></tr>
           <tr><td>پاداش</td><td>—</td><td class="money">{{ number_format($slip->reward) }}</td></tr>
+          @if((float) $slip->retro_pay != 0)
+          <tr style="background:#fef9e7"><td>💰 معوقات حقوقی (اصلاح حکم ماه‌های قبل)
+            @if($slip->retro_note)<div style="font-size:10.5px;color:var(--muted);white-space:pre-line">{{ $slip->retro_note }}</div>@endif
+          </td><td>—</td><td class="money">{{ number_format($slip->retro_pay) }}</td></tr>
+          @endif
           <tr><td>حق جذب</td><td>—</td><td class="money">{{ number_format($slip->attraction_allowance) }}</td></tr>
           <tr><td>کمک‌هزینه غذا {!! \App\Services\LegalGuide::icon('wage.food') !!}</td><td>پرداختی کارخانه</td><td class="money">{{ number_format($slip->food_allowance ?? 0) }}</td></tr>
           <tr><td>کمک‌هزینه استعلاجی (تکمیلی) {!! \App\Services\LegalGuide::icon('wage.sick') !!}</td><td>{{ (float)($slip->sick_paid_days ?? 0) > 0 ? $slip->sick_paid_days . ' روز' : '—' }}</td><td class="money">{{ number_format($slip->sick_pay_amount ?? 0) }}</td></tr>

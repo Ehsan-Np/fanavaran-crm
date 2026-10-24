@@ -30,6 +30,7 @@ class Kernel extends HttpKernel
      */
     protected $middlewareGroups = [
         'web' => [
+            \App\Http\Middleware\EnsureSchemaCurrent::class,      // 🩹 خود-ترمیمی اسکیما پس از آپلود نسخه جدید (v5.58)
             \App\Http\Middleware\EncryptCookies::class,
             \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
             \Illuminate\Session\Middleware\StartSession::class,
@@ -40,6 +41,8 @@ class Kernel extends HttpKernel
             \App\Http\Middleware\SecurityHeaders::class,          // هدرهای امنیتی سراسری (v5.7)
             \App\Http\Middleware\CheckSessionEpoch::class,        // 🔐 خروج از همه دستگاه‌ها (v5.21)
             \App\Http\Middleware\RequireLoginExceptPublic::class, // حفاظ سراسری احراز هویت
+            \App\Http\Middleware\EnforceIdleTimeout::class,       // ⏱ مهلت بیکاری نشست با تمدید لغزان (v5.53)
+            \App\Http\Middleware\TrackActiveSession::class,       // 🖥 آینه نشست‌های فعال برای «قطع تکی دستگاه» (v5.57)
             \App\Http\Middleware\RequirePrivacyAcceptance::class, // امضای سیاست‌نامه حریم خصوصی (دسترسی بالا)
             \App\Http\Middleware\LogDataExports::class,           // لاگ خروج داده (دانلودها)
         ],

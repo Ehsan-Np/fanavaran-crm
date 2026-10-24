@@ -65,6 +65,10 @@
           <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:400">
             <input type="checkbox" name="check_out_next_day" value="1" style="width:auto"> خروج در روز بعد (شیفت شب)
           </label>
+          {{-- 🛡 (v5.54) ماده ۵۳ — استراحت پس از شیفت شب --}}
+          <label style="display:flex;gap:6px;align-items:center;font-weight:400;font-size:12px;color:#b9770e">
+            <input type="checkbox" name="override_rest" value="1" style="width:auto"> ثبت با وجود استراحت قانونی م۵۳ (اضطراری — در نوت ثبت می‌شود)
+          </label>
           <div><label>مرخصی ساعتی (دقیقه)</label><input name="hourly_leave_minutes" type="number" value="0"></div>
           <div><label>توضیحات</label><textarea name="note" rows="2"></textarea></div>
           <button class="btn btn-primary">ثبت رکورد</button>

@@ -40,6 +40,8 @@
                   <div style="display:grid;gap:10px">
                     <div><label>نام کامل *</label><input name="name" value="{{ $u->name }}" required></div>
                     <div><label>شماره موبایل (نام کاربری) *</label><input name="mobile" value="{{ $u->mobile }}" style="direction:ltr;text-align:center" required></div>
+                    {{-- (v5.48) ایمیل + همگام‌سازی شماره پرونده — ویرایش کامل همه اطلاعات --}}
+                    <div><label>ایمیل</label><input name="email" type="email" value="{{ str_contains((string)$u->email, '.local') ? '' : $u->email }}" placeholder="اختیاری" style="direction:ltr;text-align:left"></div>
                     <div><label>اتصال به پرونده پرسنلی</label>
                       <select name="personnel_id">
                         <option value="">— بدون اتصال —</option>
@@ -48,6 +50,10 @@
                         @endforeach
                       </select>
                     </div>
+                    <label style="display:flex;gap:7px;align-items:center;margin:0;font-weight:400;font-size:12px">
+                      <input type="checkbox" name="sync_personnel_phone" value="1" style="width:15px;height:15px">
+                      شماره پرونده پرسنلی هم به همین شماره تغییر کند (پیامک/OTP به شماره جدید برود)
+                    </label>
                     <div style="display:flex;gap:8px">
                       <button class="btn btn-gold" style="flex:1">💾 ذخیره مشخصات</button>
                       <button type="button" class="btn btn-outline" onclick="document.getElementById('editU{{ $u->id }}').style.display='none'">انصراف</button>

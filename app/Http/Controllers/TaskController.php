@@ -80,7 +80,8 @@ class TaskController extends Controller
         $due = $this->jToC($r->due_jdate);
         $task = Task::create([
             'title' => $r->title, 'description' => $r->description,
-            'assigned_to' => $r->assigned_to, 'assigned_by' => $r->assigned_by ?: null,
+            // (v5.51) محول‌کننده پیش‌فرض = کاربر لاگین‌شده — رد پای ممیزی همیشه کامل
+            'assigned_to' => $r->assigned_to, 'assigned_by' => $r->assigned_by ?: $this->myPersonnelId(),
             'priority' => $r->priority, 'status' => 'todo',
             'repeat_interval' => $r->repeat_interval ?: null,
             'due_date' => $due?->toDateString(),

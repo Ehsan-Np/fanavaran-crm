@@ -554,4 +554,49 @@
   </div>
 </div>
 @endif
+
+{{-- ═══ 🗂 (v5.49) آرشیو مدارک پرسنلی — پوشه دیجیتال پرونده ═══ --}}
+<div class="card" style="margin-top:14px">
+  <div class="card-h">🗂 آرشیو مدارک پرونده ({{ $documents->count() }})</div>
+  <div class="card-b">
+    <form method="POST" action="{{ route('personnel.documents.store', $person) }}" enctype="multipart/form-data"
+          style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;background:#f6f9fc;border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:12px">
+      @csrf
+      <div><label style="font-size:11.5px">عنوان مدرک *</label><input name="title" required placeholder="مثلاً: گواهینامه لیفتراک" style="width:190px"></div>
+      <div><label style="font-size:11.5px">نوع</label>
+        <select name="doc_type" style="width:140px">
+          <option value="">— انتخاب —</option>
+          @foreach(\App\Models\PersonnelDocument::DOC_TYPES as $t)<option>{{ $t }}</option>@endforeach
+        </select></div>
+      <div><label style="font-size:11.5px">تاریخ انقضا (اختیاری — یادآور خودکار)</label><input name="expire_jdate" placeholder="1406/05/01" style="width:120px;direction:ltr;text-align:center"></div>
+      <div><label style="font-size:11.5px">فایل * (PDF/عکس تا ۱۰MB)</label><input type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.webp"></div>
+      <button class="btn btn-sm btn-primary">📤 بایگانی مدرک</button>
+    </form>
+
+    @if($documents->count())
+    <table>
+      <tr><th>عنوان</th><th>نوع</th><th>حجم</th><th>انقضا</th><th>بایگانی توسط</th><th></th></tr>
+      @foreach($documents as $doc)
+      <tr>
+        <td><strong>{{ $doc->title }}</strong> <small style="color:var(--muted)">{{ $doc->original_name }}</small></td>
+        <td>{{ $doc->doc_type ?: '—' }}</td>
+        <td>{{ $doc->humanSize() }}</td>
+        <td style="direction:ltr;text-align:center">{{ $doc->expire_jdate ?: '—' }}</td>
+        <td style="font-size:11.5px">{{ $doc->uploader?->name ?: '—' }} — {{ \Morilog\Jalali\Jalalian::fromDateTime($doc->created_at)->format('Y/m/d') }}</td>
+        <td style="white-space:nowrap">
+          <a class="btn btn-sm btn-outline" href="{{ route('personnel.documents.download', [$person, $doc]) }}">⬇ دانلود</a>
+          <form method="POST" action="{{ route('personnel.documents.destroy', [$person, $doc]) }}" style="display:inline"
+                onsubmit="return confirm('مدرک «{{ $doc->title }}» حذف شود؟')">
+            @csrf @method('DELETE')<button class="btn btn-sm btn-danger">حذف</button>
+          </form>
+        </td>
+      </tr>
+      @endforeach
+    </table>
+    @else
+    <div style="color:var(--muted);font-size:12.5px">مدرکی بایگانی نشده — شناسنامه، کارت ملی، مدارک تحصیلی و گواهینامه‌ها را اینجا نگه دارید؛ مدارک دارای تاریخ انقضا خودکار یادآوری می‌شوند.</div>
+    @endif
+    <div style="font-size:11px;color:var(--muted);margin-top:8px">🔒 فایل‌ها خارج از پوشه عمومی نگهداری می‌شوند — دانلود فقط برای دارندگان مجوز «مشاهده پرسنل» ممکن است و در گزارش خروج داده ثبت می‌شود.</div>
+  </div>
+</div>
 @endsection

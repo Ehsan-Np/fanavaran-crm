@@ -28,9 +28,14 @@ return [
     |
     */
 
+    /* (v5.48) رفع ریشه‌ای «صفحه سفید بعد از نصب روی هاست»:
+     * پیش‌فرض لاراول realpath() است که اگر پوشه هنگام config:cache نصب وجود نداشته باشد
+     * (پوشه‌های خالی در آپلود ZIP/FTP جا می‌مانند) مقدار false «برای همیشه» کش می‌شد
+     * و همه صفحات 500 می‌گرفتند. مسیر مستقیم هرگز false نمی‌شود؛
+     * ساخت خودکار پوشه هم در public/index.php انجام می‌گیرد. */
     'compiled' => env(
         'VIEW_COMPILED_PATH',
-        realpath(storage_path('framework/views'))
+        storage_path('framework/views')
     ),
 
 ];

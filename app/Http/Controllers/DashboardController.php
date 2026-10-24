@@ -43,6 +43,28 @@ class DashboardController extends Controller
         return back()->with('ok', 'چیدمان داشبورد شما ذخیره شد.');
     }
 
+    /** ⚡ (v5.55) TTL کش آمار داشبوردها (ثانیه) — کلید dash_cache_minutes، ۰ = بدون کش */
+    public static function cacheSeconds(): int
+    {
+        try {
+            return max(0, (int) SettingsController::adv('dash_cache_minutes')) * 60;
+        } catch (\Throwable) {
+            return 300; // پیش از نصب — پیش‌فرض ۵ دقیقه
+        }
+    }
+
+    /** remember شرطی: با TTL صفر مستقیم محاسبه می‌کند (بدون کش) */
+    public static function cached(string $key, \Closure $fn)
+    {
+        $ttl = self::cacheSeconds();
+        if ($ttl <= 0) return $fn();
+        try {
+            return \Cache::remember($key, $ttl, $fn);
+        } catch (\Throwable) {
+            return $fn(); // خطای درایور کش هرگز داشبورد را نمی‌شکند
+        }
+    }
+
     public function index()
     {
         $now = Jalalian::now();
@@ -113,21 +135,29 @@ class DashboardController extends Controller
             'todos' => $todos,
             'todoStats' => $todoStats,
             'myTasks' => $myTasks,
-            'stats' => [
-                'personnel_total' => Personnel::where('status', 'active')->count(),
-                'departments' => Department::count(),
-                'present_today' => $todayRecords->where('day_type', 'work')->count(),
-                'absent_today' => $todayRecords->where('day_type', 'absence')->count(),
-                'on_leave_today' => $todayRecords->whereIn('day_type', ['daily_leave', 'hourly_leave'])->count(),
-                'month_worked_hours' => round(AttendanceRecord::where('date', '>=', $start)->sum('worked_minutes') / 60),
-                'month_overtime_hours' => round(AttendanceRecord::where('date', '>=', $start)->sum('overtime_minutes') / 60),
-                'payslips_this_month' => Payslip::where('year', $now->getYear())->where('month', $now->getMonth())->count(),
-                'holidays_this_month' => Holiday::whereBetween('date', [$start, (clone $start)->addDays(30)])->count(),
-            ],
+            /* ⚡ (v5.55) آمار سنگین ماهانه با کش کوتاه (dash_cache_minutes) — آمار «امروز»
+             * از $todayRecords همین درخواست است و همیشه تازه می‌ماند */
+            'stats' => array_merge(
+                self::cached('dash:stats:' . $now->format('Y-m'), fn () => [
+                    'personnel_total' => Personnel::where('status', 'active')->count(),
+                    'departments' => Department::count(),
+                    'month_worked_hours' => round(AttendanceRecord::where('date', '>=', $start)->sum('worked_minutes') / 60),
+                    'month_overtime_hours' => round(AttendanceRecord::where('date', '>=', $start)->sum('overtime_minutes') / 60),
+                    'payslips_this_month' => Payslip::where('year', $now->getYear())->where('month', $now->getMonth())->count(),
+                    'holidays_this_month' => Holiday::whereBetween('date', [$start, (clone $start)->addDays(30)])->count(),
+                ]),
+                [
+                    'present_today' => $todayRecords->where('day_type', 'work')->count(),
+                    'absent_today' => $todayRecords->where('day_type', 'absence')->count(),
+                    'on_leave_today' => $todayRecords->whereIn('day_type', ['daily_leave', 'hourly_leave'])->count(),
+                ]
+            ),
             'todayRecords' => $todayRecords->take(10),
             'recentPersonnel' => Personnel::latest()->take(5)->get(),
-            /* ═══ هشدارهای انطباق قانونی (فقط برای نقش‌های دارای مجوز پرسنلی) ═══ */
-            'legalAlerts' => auth()->user()?->hasPermission('personnel.view') ? self::legalAlerts() : [],
+            /* ═══ هشدارهای انطباق قانونی (فقط برای نقش‌های دارای مجوز پرسنلی) — ⚡ کش‌شده ═══ */
+            'legalAlerts' => auth()->user()?->hasPermission('personnel.view')
+                ? self::cached('dash:legal', fn () => self::legalAlerts())
+                : [],
         ]);
     }
 

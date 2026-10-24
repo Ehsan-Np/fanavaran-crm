@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>نقشه ارتقا — چه چیزهایی می‌توان اضافه و بهتر کرد (پایه: نسخه ۵.۵۴)</title>
+<style>
+  body{font-family:Tahoma,'Segoe UI',sans-serif;background:#f4f6fa;color:#1a2233;margin:0;padding:24px;line-height:1.9}
+  .wrap{max-width:1120px;margin:0 auto}
+  h1{color:#0b3d66;font-size:21px;border-bottom:3px solid #0b3d66;padding-bottom:10px}
+  h2{color:#0b3d66;font-size:17px;margin-top:32px;border-right:5px solid #2e86c1;padding-right:10px}
+  table{border-collapse:collapse;width:100%;background:#fff;margin:12px 0;font-size:13px}
+  th{background:#0b3d66;color:#fff;padding:8px 10px;text-align:right}
+  td{border:1px solid #d5dbe3;padding:7px 10px;vertical-align:top}
+  tr:nth-child(even){background:#f6f9fc}
+  .p1{background:#fdedec}
+  .p2{background:#fef9e7}
+  .p3{background:#eafaf1}
+  .ok{color:#1e8449;font-weight:bold}
+  code{background:#eef2f7;border-radius:4px;padding:1px 6px;font-size:12px;direction:ltr;display:inline-block}
+  .box{background:#eafaf1;border:1px solid #82e0aa;border-radius:10px;padding:14px 18px;margin:10px 0}
+  .warn{background:#fef9e7;border:1px solid #f7dc6f;border-radius:10px;padding:12px 16px;margin:10px 0;font-size:13px}
+  .muted{color:#6b7787;font-size:12px}
+  .badge{display:inline-block;border-radius:6px;padding:1px 8px;font-size:11px;font-weight:700}
+  .e1{background:#eafaf1;color:#1e8449}.e2{background:#fef9e7;color:#b9770e}.e3{background:#fdedec;color:#c0392b}
+</style>
+</head>
+<body><div class="wrap">
+
+<h1>🗺 نقشه ارتقا — چه امکاناتی اضافه و چه چیزهایی بهتر شود؟</h1>
+<p class="muted">پایه بررسی: نسخه ۵.۵۴ (۴۹ تست/۱۳۷۴ سنجش سبز) — ۸۲۱ مسیر، ۷۴ کنترلر، ۶۰ سرویس، ۱۶۵ مدل، ۲۳۰ بلید | تاریخ: ۲ مهر ۱۴۰۵ | همه موارد با بررسی «کد واقعی» تایید شده‌اند، نه حدس.</p>
+
+<div class="box">
+<b>وضعیت فعلی در یک نگاه:</b> سامانه از نظر پوشش کارکردی، امنیت (CSP/HSTS/2FA/Idle/گاردهای مالی)، یکپارچگی داده (تراکنش اتمیک/قفل دوره/ضدتکرار) و تست (۱۳۷۴ سنجش + تست بار ۱۲هزارتایی) در سطح «محصول بالغ صنعتی» است. پیشنهادهای زیر آن را به سطح «پلتفرم سازمانی مدرن» می‌برند. راهنمای حجم کار: <span class="badge e1">کم = چند ساعت</span> <span class="badge e2">متوسط = یک چرخه نسخه</span> <span class="badge e3">زیاد = چند چرخه</span>
+</div>
+
+<h2>🔴 اولویت ۱ — بیشترین ارزش فوری برای بهره‌برداری روزانه</h2>
+<table>
+<tr><th>#</th><th>پیشنهاد</th><th>چرا؟ (تاییدشده از کد)</th><th>حجم</th></tr>
+<tr class="p1"><td>۱</td><td><b>📲 ارسال خودکار فیش حقوقی به ربات هر پرسنل</b> — پس از نهایی‌سازی گروهی، فیش هر نفر (متن خلاصه + لینک امن) به بله/تلگرام/روبیکای خودش برود</td><td>زیرساخت ۱۰۰٪ آماده است (bot_registrations + سه کانال + صف) ولی هیچ اتصالی به payroll نیست (بررسی شد: صفر ارجاع). بزرگ‌ترین «وای» برای پرسنل کارخانه با کمترین کار</td><td><span class="badge e1">کم</span></td></tr>
+<tr class="p1"><td>۲</td><td><b>👨‍👦 داشبورد سرپرست «تیم من»</b> — کارت زیرمجموعه‌های چارت: حاضر/غایب/مرخصی امروز، درخواست‌های منتظر من، تاخیرهای هفته تیم</td><td>ستون <code>supervisor_id</code> از v5.54 موجود است ولی هنوز هیچ صفحه‌ای از آن برای «دید سرپرست» استفاده نمی‌کند — تکمیل طبیعی چارت پویا</td><td><span class="badge e2">متوسط</span></td></tr>
+<tr class="p1"><td>۳</td><td><b>📢 ابلاغیه رسمی با «تایید خواندن»</b> — اطلاعیه مدیریت به همه/واحد خاص؛ هر پرسنل باید «خواندم» بزند؛ گزارش چه‌کسی نخوانده + یادآور خودکار</td><td>الان نامه داخلی و اعلان هست ولی «اثبات ابلاغ» نیست (بررسی شد: read_confirm وجود ندارد) — برای بخشنامه‌های HSE/انضباطی کارخانه ارزش حقوقی دارد</td><td><span class="badge e2">متوسط</span></td></tr>
+<tr class="p1"><td>۴</td><td><b>🩺 صفحه «سلامت سامانه» برای مدیر</b> — آخرین اجرای cron، وضعیت صف، حجم دیتابیس، فضای دیسک هاست، آخرین بکاپ موفق، خطاهای ۲۴ ساعت اخیر (شمارش REF های fa500)</td><td>وجود ندارد (بررسی شد)؛ روی هاست اشتراکی، خرابیِ خاموشِ cron یعنی بکاپ/یادآورها بی‌صدا می‌میرند — این صفحه همان «چراغ داشبورد خودرو» است</td><td><span class="badge e2">متوسط</span></td></tr>
+<tr class="p1"><td>۵</td><td><b>☀️ خلاصه صبحگاهی مدیرعامل (Digest)</b> — ساعت ۷: «دیروز: تولید X کیلو، حضور Y/Z، فروش N فاکتور، ورودی باسکول M تن، صندوق‌ها…» در ربات + اعلان</td><td>همه داده‌ها آماده‌اند (ExecutiveController همین‌ها را می‌خواند) — فقط یک schedule + قالب پیام؛ عادت روزانه مدیر به سامانه گره می‌خورد</td><td><span class="badge e1">کم</span></td></tr>
+<tr class="p1"><td>۶</td><td><b>⚡ لایه کش داشبوردها</b> — <code>Cache::remember</code> برای BI/داشبورد تنخواه/مدیرعامل (TTL ۵ دقیقه)</td><td>بررسی شد: صفر استفاده از cache در کل پروژه! الان سریع است، ولی با ۲-۳ سال داده، داشبوردهای تجمیعی اولین گلوگاه می‌شوند — پیشگیری ارزان</td><td><span class="badge e1">کم</span></td></tr>
+</table>
+
+<h2>🟡 اولویت ۲ — ارتقای تجربه و عمق ماژول‌ها (۱ تا ۳ ماه)</h2>
+<table>
+<tr><th>#</th><th>پیشنهاد</th><th>توضیح</th><th>حجم</th></tr>
+<tr class="p2"><td>۷</td><td><b>🌙 حالت تاریک</b></td><td>با Tailwind موجود ارزان شده (<code>dark:</code> + کلاس روی html + سوییچ در پروفایل + ذخیره در dashboard_prefs) — شیفت شب کارخانه واقعاً استفاده می‌کند</td><td><span class="badge e2">متوسط</span></td></tr>
+<tr class="p2"><td>۸</td><td><b>📱 پرتال سلف‌سرویس موبایل پرسنل</b></td><td>بخش «من» موجود (فیش/قرارداد) را کامل کند: ثبت درخواست مرخصی/مساعده از موبایل، مانده مرخصی، کاردکس تردد ماه خودم، مدارک من، تعویض شیفت — همه با PWA موجود</td><td><span class="badge e3">زیاد</span></td></tr>
+<tr class="p2"><td>۹</td><td><b>💵 بهای تمام‌شده انبار (میانگین موزون)</b></td><td>stock_transactions فقط unit_price دارد (بررسی شد) — ارزش‌گذاری خودکار موجودی + بهای مصرف در بچ تولید → بهای تمام‌شده واقعی پودر/روغن به‌جای ورود دستی cost</td><td><span class="badge e3">زیاد</span></td></tr>
+<tr class="p2"><td>۱۰</td><td><b>📊 قیف فروش کانبان + پورتال مشتری</b></td><td>کانبان کشیدنی مراحل سرنخ (الان جدول است) + صفحه عمومی توکن‌دار «تاریخچه سفارش‌های شما» برای مشتریان پودر ماهی (لینک عمومی فاکتور از قبل هست، proforma→invoice هم هست ✓)</td><td><span class="badge e2">متوسط</span></td></tr>
+<tr class="p2"><td>۱۱</td><td><b>📅 خروجی iCal شیفت/مرخصی</b></td><td>وجود ندارد (بررسی شد) — هر پرسنل لینک ics شخصی توکن‌دار بگیرد تا شیفت‌ها در تقویم گوشی‌اش بیفتد؛ روستر چاپی per-نفر هم</td><td><span class="badge e1">کم</span></td></tr>
+<tr class="p2"><td>۱۲</td><td><b>🔐 فهرست نشست‌های فعال + قطع تکی</b></td><td>الان فقط «خروج از همه» هست (بررسی شد) — جدول sessions با IP/دستگاه/آخرین فعالیت + دکمه قطع هر ردیف + هشدار ورود از IP جدید</td><td><span class="badge e2">متوسط</span></td></tr>
+<tr class="p2"><td>۱۳</td><td><b>🧩 ریفکتور PettyCashController</b></td><td>هنوز ~۲۴۰۰ خط — شکستن به ۴ کنترلر بدون تغییر URL، پشت سپر ۱۳۷۴ سنجش (بدهی فنی شناخته‌شده از گزارش v5.49)</td><td><span class="badge e2">متوسط</span></td></tr>
+<tr class="p2"><td>۱۴</td><td><b>📏 تعمیم Rules مشترک + Events</b></td><td>Mobile/NationalCode/JalaliDate ساخته شده ولی فقط ۱ مصرف‌کننده دارد؛ اعلان‌ها هم مستقیم صدا می‌شوند (صفر Event) — رویدادمحوری = افزودن کانال جدید بدون دست‌زدن به ۲۰ کنترلر</td><td><span class="badge e2">متوسط</span></td></tr>
+<tr class="p2"><td>۱۵</td><td><b>🧾 ترازنامه ساده + جریان وجوه</b></td><td>مکمل سود و زیان v5.49: دارایی/بدهی/حقوق صاحبان از تراز آزمایشی + گردش نقد ماهانه (ورودی بانک − خروجی) — بستن حلقه گزارشگری GL</td><td><span class="badge e2">متوسط</span></td></tr>
+</table>
+
+<h2>🟢 اولویت ۳ — افق بلندمدت / وابسته به اقدام کارفرما</h2>
+<table>
+<tr><th>#</th><th>پیشنهاد</th><th>توضیح</th></tr>
+<tr class="p3"><td>۱۶</td><td><b>API رسمی REST + توکن Sanctum</b></td><td>پایه اپ موبایل نیتیو آینده و اتصال سامانه‌های ثالث — مسیرهای api/* الان حداقلی‌اند</td></tr>
+<tr class="p3"><td>۱۷</td><td><b>حالت آفلاین PWA (باسکول/GPS جاسک)</b></td><td>IndexedDB + همگام‌سازی هنگام اتصال — اینترنت بندر ناپایدار است (از نقشه راه قبلی)</td></tr>
+<tr class="p3"><td>۱۸</td><td><b>اتصال مستقیم دستگاه حضورغیاب</b></td><td>خواندن خودکار CSV دستگاه از پوشه/FTP با کران به‌جای آپلود دستی اکسل (import موجود را خودکار می‌کند)</td></tr>
+<tr class="p3"><td>۱۹</td><td><b>درگاه‌های واقعی</b></td><td>کاوه‌نگار/زحل/مودیان/NTSW — کد mock آماده؛ فقط توکن/گواهی کارفرما + Worker ضدفیلتر تلگرام (v5.50)</td></tr>
+<tr class="p3"><td>۲۰</td><td><b>WebAuthn/Passkey برای مدیران + اسکن یکپارچگی فایل‌ها</b></td><td>ورود بدون رمز با اثرانگشت گوشی + hash دوره‌ای فایل‌های core → تشخیص دستکاری روی هاست اشتراکی</td></tr>
+<tr class="p3"><td>۲۱</td><td><b>چنددفتری کامل + BI پیش‌بینانه</b></td><td>تعمیم company_id به همه ماژول‌ها | پیش‌بینی تناژ صید فصلی و نقدینگی از داده تاریخی (از نقشه راه)</td></tr>
+<tr class="p3"><td>۲۲</td><td><b>Push گیت‌هاب</b></td><td>v5.31 تا v5.54 فقط در ZIP — منتظر تجدید کلید Deploy توسط شما</td></tr>
+</table>
+
+<h2>💎 پیشنهاد من برای ۳ چرخه بعدی</h2>
+<div class="warn">
+<b>نسخه 5.55:</b> موارد ۱ + ۵ + ۶ + ۱۱ (چهار مورد «کم‌حجم پرارزش»: فیش به ربات، خلاصه صبحگاهی، کش داشبورد، iCal شیفت)<br>
+<b>نسخه 5.56:</b> موارد ۲ + ۳ (داشبورد سرپرست «تیم من» + ابلاغیه با تایید خواندن — هر دو سوار بر چارت v5.54)<br>
+<b>نسخه 5.57:</b> موارد ۴ + ۱۲ (سلامت سامانه + نشست‌های فعال — بستهٔ «اطمینان بهره‌برداری»)<br>
+سپس بسته به بازخورد کارگاه: پرتال موبایل (۸) یا بهای تمام‌شده انبار (۹).
+</div>
+
+<p class="muted">این گزارش صرفاً تحلیلی است — هیچ کدی تغییر نکرده و نسخه همان ۵.۵۴ است. هر ردیف را که تایید کنی، طبق روال کامل (کد + تست + مستندات + بسته) اجرا می‌کنم.</p>
+</div></body>
+</html>

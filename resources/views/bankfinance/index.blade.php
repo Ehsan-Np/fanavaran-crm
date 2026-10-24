@@ -30,7 +30,18 @@
   </div>
 
   <div class="card">
-    <div class="card-h">صورتحساب‌های درون‌ریزی‌شده</div>
+    <div class="card-h">صورتحساب‌های درون‌ریزی‌شده (حساب‌های شرکت)
+      {{-- (v5.39) صفحه‌بندی انتخابی --}}
+      <form method="GET" style="display:inline-flex;margin-right:auto">
+        <select name="per_page" onchange="this.form.submit()" style="width:auto;font-size:11.5px" title="تعداد در هر صفحه">
+          @foreach($perPageOptions ?? [50,100,250,500,1000] as $pp)<option value="{{ $pp }}" @selected((int)request('per_page', 100) === $pp)>{{ $pp }} در صفحه</option>@endforeach
+        </select>
+      </form>
+      @if(($pettyStatementsCount ?? 0) > 0)
+      <a class="btn btn-sm btn-outline" href="{{ route('pettycash.hub.statements') }}"
+         title="صورتحساب‌های تنخواه در بخش تنخواه‌گردان مدیریت می‌شوند">💼 {{ $pettyStatementsCount }} صورتحساب تنخواه ← بخش تنخواه‌گردان</a>
+      @endif
+    </div>
     <div class="card-b" style="padding:0;overflow-x:auto">
       <table>
         <tr><th>صاحب حساب</th><th>شماره حساب</th><th>بازه</th><th>فرمت</th><th>گردش‌ها</th><th>تطبیق</th><th>درون‌ریز</th><th></th></tr>

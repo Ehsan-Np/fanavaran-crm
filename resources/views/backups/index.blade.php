@@ -126,9 +126,35 @@
                 <input type="hidden" name="channels[]" value="rubika">
                 <button class="btn btn-sm btn-primary">📤 ارسال به ربات‌ها</button>
               </form>
+              <form method="POST" action="{{ route('backups.verify', $b) }}" style="display:inline">
+                @csrf<button class="btn btn-sm btn-outline" title="سلامت فایل و آمار محتوا — بدون هیچ تغییری">🩺 راستی‌آزمایی</button>
+              </form>
+              <button type="button" class="btn btn-sm" style="background:#7b3f00;color:#fff"
+                      onclick="document.getElementById('restore-{{ $b->id }}').style.display='block'">♻️ بازیابی</button>
               <form method="POST" action="{{ route('backups.destroy', $b) }}" style="display:inline" onsubmit="return confirm('حذف فایل بک‌آپ؟')">
                 @csrf @method('DELETE')<button class="btn btn-sm btn-danger">حذف</button>
               </form>
+              {{-- ♻️ (v5.49) پنل بازیابی — تیک تأیید + رمز مدیر + هشدار روشن --}}
+              <div id="restore-{{ $b->id }}" style="display:none;background:#fdf3e7;border:2px solid #d68910;border-radius:8px;padding:12px;margin-top:8px;max-width:520px">
+                <b style="color:#7b3f00">♻️ بازیابی کامل از این بکاپ ({{ $b->filename }})</b>
+                <div style="font-size:12px;color:#7b3f00;margin:6px 0">
+                  ⚠ همه داده‌های فعلی با محتوای این بکاپ <b>جایگزین</b> می‌شود.<br>
+                  🛡 قبل از بازیابی، خودکار یک «بکاپ اضطراری» از وضعیت فعلی ساخته می‌شود — پس برگشت‌پذیر است.
+                </div>
+                <form method="POST" action="{{ route('backups.restore', $b) }}">
+                  @csrf
+                  <label style="display:flex;gap:6px;align-items:center;font-size:12.5px;margin-bottom:8px">
+                    <input type="checkbox" name="confirm_restore" value="1" required style="width:auto">
+                    می‌دانم داده‌های فعلی جایگزین می‌شوند و بکاپ اضطراری ساخته می‌شود
+                  </label>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <input type="password" name="admin_password" placeholder="رمز عبور شما (احراز مجدد)" required style="flex:1;min-width:180px">
+                    <button class="btn btn-sm" style="background:#7b3f00;color:#fff"
+                            onclick="return confirm('بازیابی نهایی انجام شود؟')">♻️ بازیابی نهایی</button>
+                    <button type="button" class="btn btn-sm btn-outline" onclick="document.getElementById('restore-{{ $b->id }}').style.display='none'">انصراف</button>
+                  </div>
+                </form>
+              </div>
             @endif
           </td>
         </tr>

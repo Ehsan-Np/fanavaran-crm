@@ -47,6 +47,27 @@
         <button class="btn btn-danger" style="width:100%">🚪 خروج از همه دستگاه‌های دیگر</button>
       </form>
       <div style="font-size:11.5px;color:var(--muted);margin-top:10px">آخرین ورود: {{ $user->last_login_at ? \Morilog\Jalali\Jalalian::fromDateTime($user->last_login_at)->format('Y/m/d H:i') : '—' }} از IP {{ $user->last_login_ip ?: '—' }}</div>
+
+      {{-- 🖥 (v5.57) نشست‌های من — قطع تکی هر دستگاه --}}
+      @if(($mySessions ?? collect())->count())
+      <hr style="margin:14px 0;border:none;border-top:1px dashed #cbd5e0">
+      <div style="font-weight:700;font-size:13px;margin-bottom:8px">🖥 دستگاه‌های واردشده با حساب شما</div>
+      @foreach($mySessions as $s)
+        @php $isMe = $s->sid === ($currentSid ?? ''); @endphp
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;margin-bottom:6px;{{ $isMe ? 'background:#eef6ff' : '' }}">
+          <div style="font-size:12px;min-width:0">
+            <b>{{ $s->device_label }}</b> {{ $isMe ? '— همین دستگاه' : '' }}<br>
+            <span style="color:var(--muted);direction:ltr;display:inline-block">{{ $s->ip }}</span>
+            <span style="color:var(--muted)"> | آخرین فعالیت: {{ $s->last_seen ? \Morilog\Jalali\Jalalian::fromDateTime($s->last_seen)->format('m/d H:i') : '—' }}</span>
+          </div>
+          @unless($isMe)
+          <form method="POST" action="{{ route('security.kill-session', $s) }}" onsubmit="return confirm('این دستگاه قطع شود؟')">@csrf
+            <button class="btn btn-sm btn-danger">🔌 قطع</button>
+          </form>
+          @endunless
+        </div>
+      @endforeach
+      @endif
     </div>
   </div>
 </div>

@@ -29,11 +29,16 @@ class BankFinanceController extends Controller
 {
     /* ================= فهرست صورتحساب‌ها + آپلود ================= */
 
-    public function index()
+    public function index(Request $r)
     {
         BankTxnTopic::seedDefaults();
         return view('bankfinance.index', [
-            'statements' => BankStatement::with('importer')->withCount('transactions')->orderByDesc('id')->paginate(20),
+            // (v5.36) ضد پراکندگی: صورتحساب‌های تنخواه (fund_id) فقط در بخش «تنخواه‌گردان» مدیریت می‌شوند
+            // (v5.39) صفحه‌بندی انتخابی ۵۰/۱۰۰/۲۵۰/۵۰۰/۱۰۰۰ — پیش‌فرض ۱۰۰
+            'statements' => BankStatement::with('importer')->withCount('transactions')
+                ->whereNull('fund_id')->orderByDesc('id')->paginate(PettyCashController::perPage($r))->withQueryString(),
+            'pettyStatementsCount' => BankStatement::whereNotNull('fund_id')->count(),
+            'perPageOptions' => PettyCashController::PER_PAGE_OPTIONS,
         ]);
     }
 
@@ -78,7 +83,8 @@ class BankFinanceController extends Controller
 
         return view('bankfinance.show', [
             'statement' => $statement,
-            'txns'      => $q->orderBy('row_no')->paginate(50)->withQueryString(),
+            'txns'      => $q->orderBy('row_no')->paginate(PettyCashController::perPage($r))->withQueryString(), // (v5.39)
+            'perPageOptions' => PettyCashController::PER_PAGE_OPTIONS,
             'topics'    => BankTxnTopic::where('active', true)->orderBy('sort')->get(),
             'fishermen' => Fisherman::orderBy('name')->get(['id', 'name', 'code']),
             'drivers'   => Driver::orderBy('name')->get(['id', 'name']),
@@ -317,7 +323,8 @@ class BankFinanceController extends Controller
                 ->orWhere('card_no', 'like', "%$s%")->orWhere('bank_name', 'like', "%$s%")->orWhere('title', 'like', "%$s%"));
         }
         return view('bankfinance.accounts', [
-            'accounts'  => $q->orderByDesc('id')->paginate(30)->withQueryString(),
+            'accounts'  => $q->orderByDesc('id')->paginate(PettyCashController::perPage($r))->withQueryString(), // (v5.39)
+            'perPageOptions' => PettyCashController::PER_PAGE_OPTIONS,
             'fishermen' => Fisherman::orderBy('name')->get(['id', 'name', 'code']),
             'drivers'   => Driver::orderBy('name')->get(['id', 'name']),
             'personnel' => Personnel::where('status', 'active')->orderByRaw('CAST(code AS INTEGER) ASC')->get(['id', 'first_name', 'last_name', 'code']),

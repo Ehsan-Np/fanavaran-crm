@@ -85,6 +85,15 @@ class GpsAttendanceController extends Controller
             $p->update(['gps_consent_at' => now()]);
         }
 
+        /* 🛡 (v5.54) گارد استراحت ماده ۵۳ روی ورود GPS: پرسنل شیفت شب تا پایان
+         * ۱۱ ساعت استراحت قانونی نمی‌تواند ورود جدید بزند (مسدود قطعی — بدون override) */
+        if ($r->kind === 'in') {
+            $violation = \App\Services\AttendanceGuard::restViolation($p, now()->copy(), now()->format('H:i'));
+            if ($violation) {
+                return back()->with('err', $violation['msg']);
+            }
+        }
+
         $checkin = GeoService::checkin(
             $p, $r->kind, (float)$r->latitude, (float)$r->longitude,
             $r->accuracy !== null ? (float)$r->accuracy : null,

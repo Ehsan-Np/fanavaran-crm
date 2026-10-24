@@ -12,261 +12,20 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="CRM دریا">
+{{-- 🎨 (v5.50) استایل سراسری Tailwind — فایل ایستا، بدون CDN، فونت وزیرمتن محلی
+     رنگ‌های برندینگ به‌صورت CSS Variable تزریق می‌شوند تا «تنظیمات ← رنگ‌بندی» بدون rebuild کار کند --}}
 <style>
-  @font-face { font-family: 'Vazir'; src: local('Vazirmatn'), local('Tahoma'); }
   :root {
-    --navy: {{ \App\Services\Branding::get('color_primary') }}; --navy-dark: {{ \App\Services\Branding::get('color_primary_dark') }}; --navy-light: #2c5282;
-    --accent: {{ \App\Services\Branding::get('color_accent') }}; --bg: {{ \App\Services\Branding::get('color_bg') }}; --card: #ffffff; --border: #e2e8f0;
-    --text: #1a202c; --muted: #718096; --green: #276749; --red: #c53030;
-  }
-  * { margin: 0; padding: 0; box-sizing: border-box; font-family: Vazirmatn, Vazir, Tahoma, sans-serif; }
-  body { background: var(--bg); color: var(--text); font-size: 14px; }
-  /* آیکون‌های ایموجی (🗄🗑 و...) با فونت رنگی سیستم و اندازه یکنواخت رندر شوند */
-  .emoji, .icon-emoji { font-family: "Segoe UI Emoji", "Noto Color Emoji", "Apple Color Emoji", sans-serif; font-size: 1.15em; line-height: 1; vertical-align: -0.1em; }
-  button .emoji { font-size: 1.2em; }
-  .layout { display: flex; min-height: 100vh; }
-
-  /* ---------- Sidebar ---------- */
-  .sidebar { width: 250px; background: var(--navy); color: #fff; flex-shrink: 0; display: flex; flex-direction: column; }
-  .brand { padding: 22px 20px; border-bottom: 1px solid rgba(255,255,255,.12); }
-  .brand h1 { font-size: 17px; font-weight: 700; }
-  .brand span { font-size: 11px; color: #a7bcd6; display: block; margin-top: 4px; }
-  .nav { padding: 12px 0; flex: 1; }
-  .nav a { display: flex; align-items: center; gap: 10px; padding: 11px 20px; color: #cbd8e8; text-decoration: none; font-size: 13.5px; border-right: 3px solid transparent; transition: all .15s; }
-  .nav a:hover { background: rgba(255,255,255,.06); color: #fff; }
-  .nav a.active { background: rgba(255,255,255,.1); color: #fff; border-right-color: var(--accent); }
-  .nav .sep { padding: 14px 20px 6px; font-size: 11px; color: #7d93af; letter-spacing: .5px; }
-  /* ═══ منوی آبشاری (آکاردئونی) ═══ */
-  .nav details { border-bottom: 1px solid rgba(255,255,255,.04); }
-  .nav summary { display: flex; align-items: center; gap: 10px; padding: 12px 20px; color: #dbe6f3; font-size: 13.5px; font-weight: 700; cursor: pointer; list-style: none; user-select: none; transition: all .15s; }
-  .nav summary::-webkit-details-marker { display: none; }
-  .nav summary:hover { background: rgba(255,255,255,.06); color: #fff; }
-  .nav summary .chev { margin-right: auto; font-size: 10px; color: #7d93af; transition: transform .2s; }
-  .nav details[open] summary .chev { transform: rotate(90deg); }
-  .nav details[open] summary { color: #fff; background: rgba(255,255,255,.04); }
-  .nav details .sub { background: rgba(0,0,0,.14); }
-  .nav details .sub a { padding: 9px 20px 9px 14px; padding-right: 34px; font-size: 12.5px; }
-  .nav details.has-active summary { color: var(--accent); }
-  .sidebar .foot { padding: 14px 20px; font-size: 11px; color: #7d93af; border-top: 1px solid rgba(255,255,255,.12); }
-
-  /* ---------- Main ---------- */
-  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-  .topbar { background: var(--card); border-bottom: 1px solid var(--border); padding: 14px 26px; display: flex; justify-content: space-between; align-items: center; }
-  .topbar h2 { font-size: 16px; color: var(--navy); }
-  .topbar .date { font-size: 12.5px; color: var(--muted); }
-  .content { padding: 24px 26px; }
-
-  /* ---------- Components ---------- */
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 20px; }
-  .card-h { padding: 14px 18px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 14px; color: var(--navy); display: flex; justify-content: space-between; align-items: center; }
-  .card-b { padding: 18px; }
-  .grid { display: grid; gap: 14px; }
-  .g4 { grid-template-columns: repeat(4, 1fr); } .g3 { grid-template-columns: repeat(3, 1fr); } .g2 { grid-template-columns: repeat(2, 1fr); }
-  @media (max-width: 1100px) { .g4 { grid-template-columns: repeat(2,1fr); } .g3 { grid-template-columns: 1fr; } }
-
-  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 18px; }
-  .stat .num { font-size: 26px; font-weight: 800; color: var(--navy); }
-  .stat .lbl { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
-  .stat.gold { border-top: 3px solid var(--accent); }
-
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th { background: #f8fafc; color: var(--navy); font-weight: 700; padding: 10px 12px; border-bottom: 2px solid var(--border); text-align: right; white-space: nowrap; }
-  td { padding: 9px 12px; border-bottom: 1px solid var(--border); }
-  tr:hover td { background: #fafbfd; }
-
-  .btn { display: inline-block; padding: 8px 18px; border-radius: 6px; border: none; cursor: pointer; font-size: 13px; text-decoration: none; font-family: inherit; }
-  .btn-primary { background: var(--navy); color: #fff; } .btn-primary:hover { background: var(--navy-light); }
-  .btn-gold { background: var(--accent); color: #1a202c; font-weight: 700; }
-  .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--navy); }
-  .btn-danger { background: #fff; border: 1px solid #feb2b2; color: var(--red); }
-  .btn-sm { padding: 5px 12px; font-size: 12px; }
-
-  label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
-  input, select, textarea { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 6px; font-family: inherit; font-size: 13px; background: #fff; }
-  /* (v5.14) راست‌چین کامل selectها و گزینه‌ها در همه مرورگرها — رفع خالی‌ماندن سمت راست منوی آبشاری */
-  select { direction: rtl; text-align: right; text-align-last: right; }
-  select option { direction: rtl; text-align: right; }
-  /* (v5.22) رفع سراسری مشکل نمایش منوهای کشویی:
-     ① ظاهر بومی مرورگر با فلش اختصاصی RTL جایگزین می‌شود (iOS/Safari گاهی متن را می‌بُرید)
-     ② حداقل ارتفاع لمسی و رنگ پس‌زمینه صریح برای حالت تاریک اندروید
-     ③ گزینه‌ها با پس‌زمینه سفید و متن تیره — رفع «گزینه نامرئی» در برخی مرورگرها */
-  select {
-    -webkit-appearance: none; -moz-appearance: none; appearance: none;
-    background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
-    background-repeat: no-repeat; background-position: left 12px center; background-size: 12px 8px;
-    padding-left: 32px; min-height: 38px; color: #0f172a; cursor: pointer;
-  }
-  select option { background: #fff; color: #0f172a; }
-  select:disabled { opacity: .55; cursor: not-allowed; }
-  input:focus, select:focus, textarea:focus { outline: 2px solid rgba(30,58,95,.25); border-color: var(--navy); }
-  .frm { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-  .frm .full { grid-column: 1 / -1; }
-  @media (max-width: 900px) { .frm { grid-template-columns: 1fr; } }
-
-  .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 600; }
-  .b-green { background: #e6f4ea; color: var(--green); } .b-red { background: #fde8e8; color: var(--red); }
-  .b-blue { background: #e8f0fb; color: var(--navy-light); } .b-gray { background: #edf2f7; color: var(--muted); }
-  .b-gold { background: #faf3d9; color: #8a6d0b; }
-
-  .alert { padding: 12px 16px; border-radius: 6px; margin-bottom: 18px; font-size: 13.5px; }
-  .alert-ok { background: #e6f4ea; color: var(--green); border: 1px solid #b7dfc2; }
-  .alert-err { background: #fde8e8; color: var(--red); border: 1px solid #f5b5b5; }
-
-  .money { font-variant-numeric: tabular-nums; direction: ltr; text-align: left; }
-  .pagination { display: flex; gap: 6px; margin-top: 14px; flex-wrap: wrap; } 
-  .pagination a, .pagination span { padding: 6px 12px; border: 1px solid var(--border); border-radius: 5px; text-decoration: none; color: var(--navy); font-size: 13px;}
-  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
-
-  /* ---------- جدول‌های اسکرول‌پذیر (همه جدول‌ها خودکار wrap می‌شوند) ---------- */
-  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
-  .table-wrap table { min-width: max-content; }
-
-  /* ---------- هدر موبایل و دکمه همبرگری ---------- */
-  .mtop { display: none; }
-  .backdrop { display: none; }
-
-  /* ═══════════════════ RESPONSIVE — تبلت ═══════════════════ */
-  @media (max-width: 1280px) {
-    .sidebar { width: 225px; }
-    .content { padding: 18px 16px; }
-    .topbar { padding: 12px 16px; }
-  }
-
-  /* ═══════════════════ RESPONSIVE — موبایل و تبلت کوچک ═══════════════════ */
-  @media (max-width: 1024px) {
-    body { font-size: 13.5px; }
-
-    /* سایدبار → کشویی از راست (off-canvas) */
-    .layout { display: block; }
-    .sidebar {
-      position: fixed; top: 0; right: 0; bottom: 0; z-index: 90;
-      width: min(300px, 85vw); height: 100dvh;
-      transform: translateX(100%); transition: transform .25s ease;
-      overflow-y: auto; overscroll-behavior: contain; box-shadow: -8px 0 32px rgba(0,0,0,.35);
-    }
-    body.menu-open .sidebar { transform: translateX(0); }
-    .sidebar .nav { overflow-y: visible; }
-    .nav a { padding: 13px 20px; font-size: 14px; min-height: 44px; } /* هدف لمسی ≥44px */
-
-    .backdrop {
-      display: block; position: fixed; inset: 0; z-index: 80;
-      background: rgba(10,20,35,.55); opacity: 0; pointer-events: none; transition: opacity .25s;
-    }
-    body.menu-open .backdrop { opacity: 1; pointer-events: auto; }
-    body.menu-open { overflow: hidden; }
-
-    /* هدر موبایل ثابت */
-    .mtop {
-      display: flex; position: sticky; top: 0; z-index: 70;
-      background: var(--navy); color: #fff; padding: 10px 14px;
-      align-items: center; gap: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.18);
-    }
-    .mtop .burger {
-      background: rgba(255,255,255,.12); border: none; color: #fff; border-radius: 8px;
-      width: 42px; height: 42px; font-size: 20px; cursor: pointer; flex-shrink: 0;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .mtop img { width: 34px; height: 34px; object-fit: contain; }
-    .mtop .t { flex: 1; min-width: 0; }
-    .mtop .t b { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .mtop .t small { font-size: 10px; color: #a7bcd6; }
-
-    .topbar { position: static; }
-    .topbar h2 { font-size: 15px; }
-    .topbar .date { display: none; } /* تاریخ در فوتر منو هست */
-
-    .main { min-height: calc(100dvh - 62px); }
-    .content { padding: 12px 10px 32px; }
-
-    /* گرید‌ها و چیدمان دو ستونه ← تک‌ستونه (بازنویسی style های inline) */
-    .grid.g2, .grid.g3 { grid-template-columns: 1fr !important; }
-    .grid.g4, .g4 { grid-template-columns: repeat(2, 1fr) !important; } /* آمار: ۲ در ردیف */
-    .frm { grid-template-columns: 1fr !important; }
-
-    /* (v5.6) پوشش کامل: هر گرید ستون-ثابت px (مثل 380px 1fr یا 1fr 400px)
-       در تبلت/موبایل تک‌ستونه می‌شود — بدون دست‌زدن به گریدهای auto-fill */
-    div[style*="px 1fr"], div[style*="1fr 300px"], div[style*="1fr 320px"],
-    div[style*="1fr 340px"], div[style*="1fr 360px"], div[style*="1fr 380px"],
-    div[style*="1fr 400px"], div[style*="1fr 420px"] { grid-template-columns: 1fr !important; }
-
-    .card { border-radius: 10px; margin-bottom: 14px; }
-    .card-h { padding: 12px 14px; font-size: 13.5px; flex-wrap: wrap; gap: 8px; }
-    .card-b { padding: 13px; }
-
-    /* دکمه‌ها: هدف لمسی بزرگ‌تر */
-    .btn { padding: 10px 16px; min-height: 42px; display: inline-flex; align-items: center; justify-content: center; }
-    .btn-sm { padding: 8px 12px; min-height: 38px; font-size: 12px; }
-    .toolbar { gap: 8px; }
-    .toolbar > * { flex: 1 1 auto; }
-    .toolbar form { width: 100%; }
-
-    /* جلوگیری از زوم خودکار iOS: فونت ورودی ≥16px */
-    input, select, textarea { font-size: 16px; padding: 11px 13px; min-height: 44px; border-radius: 8px; }
-    textarea { min-height: 80px; }
-    label { font-size: 12px; }
-    input[type="checkbox"], input[type="radio"] { min-height: auto; width: 20px; height: 20px; }
-    input[type="color"] { min-height: 44px; }
-    input[type="file"] { min-height: auto; font-size: 13px; }
-
-    th, td { padding: 10px 10px; font-size: 12.5px; }
-
-    /* (v5.6) هر جدول داخل بدنه کارت: اسکرول افقی نرم به‌جای بیرون‌زدگی از صفحه */
-    .card-b { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    .card-b > table { min-width: max-content; }
-
-    .stat { padding: 13px; }
-    .stat .num { font-size: 21px; }
-    .stat .lbl { font-size: 11px; }
-
-    .alert { font-size: 13px; padding: 11px 13px; }
-    .badge { font-size: 11px; }
-
-    /* (v5.6) هر عنصر با width ثابت inline (مودال/کارت/ورودی) در موبایل از صفحه بیرون نمی‌زند */
-    .card[style*="width:"], form[style*="width:"], div[style*="max-width:"] > .card { max-width: 100% !important; }
-    input[style*="width:"], select[style*="width:"] { max-width: 100%; }
-    img { max-width: 100%; height: auto; }
-  }
-
-  /* ═══════════════════ RESPONSIVE — موبایل کوچک ═══════════════════ */
-  @media (max-width: 600px) {
-    .grid.g4, .g4 { grid-template-columns: 1fr 1fr !important; gap: 8px !important; }
-
-    /* ردیف‌های فرم دوستونه inline ← تک‌ستونه (فقط الگوهای فرم، نه تقویم‌ها) */
-    div[style*="1fr 1fr"], div[style*="2fr 1fr"], div[style*="1fr 2fr"],
-    div[style*="360px 1fr"], div[style*="380px 1fr"], div[style*="400px 1fr"],
-    div[style*="420px 1fr"], div[style*="430px 1fr"], div[style*="440px 1fr"], div[style*="460px 1fr"],
-    div[style*="1fr 300px"], div[style*="1fr 360px"], div[style*="1fr 380px"],
-    div[style*="1fr 400px"], div[style*="1fr 420px"], div[style*="30px 2fr"] {
-      grid-template-columns: 1fr !important;
-    }
-    div[style*="repeat(3"], div[style*="repeat(4"], div[style*="repeat(5"] {
-      grid-template-columns: repeat(2, 1fr) !important;
-    }
-
-    /* مودال‌ها: تمام‌عرض با اسکرول داخلی */
-    div[id$="Modal"] { align-items: flex-start !important; padding: 12px 0; overflow-y: auto !important; }
-    div[id$="Modal"] > .card { width: 94vw !important; max-width: 94vw !important; margin: 8px auto !important; max-height: none; }
-
-    /* جدول‌ها فشرده‌تر */
-    th, td { padding: 8px 8px; font-size: 12px; }
-    .btn-sm { padding: 7px 10px; min-height: 36px; font-size: 11.5px; }
-
-    /* فرم‌های جستجوی card-h در موبایل تمام‌عرض */
-    .card-h form { display: flex !important; flex-wrap: wrap; gap: 6px; width: 100%; }
-    .card-h form input, .card-h form select { width: 100% !important; min-width: 0 !important; }
-    .card-h form button { flex: 1; }
-
-    /* iframe و تصاویر */
-    img, video, iframe { max-width: 100%; height: auto; }
-    pre { max-width: 100%; overflow-x: auto; }
-  }
-
-  /* چاپ: هدر موبایل و سایدبار حذف */
-  @media print {
-    .mtop, .sidebar, .backdrop, .topbar { display: none !important; }
-    .content { padding: 0; }
+    --navy: {{ \App\Services\Branding::get('color_primary') }};
+    --navy-dark: {{ \App\Services\Branding::get('color_primary_dark') }};
+    --navy-light: #2c5282;
+    --accent: {{ \App\Services\Branding::get('color_accent') }};
+    --bg: {{ \App\Services\Branding::get('color_bg') }};
+    --card: #ffffff; --border: #e2e8f0; --text: #1a202c; --muted: #718096;
+    --green: #276749; --red: #c53030;
   }
 </style>
+<link rel="stylesheet" href="{{ asset('assets/css/app.css') }}?v={{ \App\Services\Version::current() }}">
 </head>
 <body>
 {{-- هدر موبایل (فقط زیر 1024px دیده می‌شود) --}}
@@ -298,6 +57,18 @@
       <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">📊 داشبورد</a>
       <a href="{{ route('chat.index') }}" class="{{ request()->routeIs('chat.index') || request()->routeIs('chat.show') ? 'active' : '' }}" style="background:linear-gradient(90deg,rgba(201,162,39,.14),transparent);border-radius:8px">💬 گفتگوی آنلاین (چت)</a>
       <a href="{{ route('notes.index') }}" class="{{ request()->routeIs('notes.*') ? 'active' : '' }}">📝 کارهای روزانه و یادداشت‌ها</a>
+      <a href="{{ route('alerts.index') }}" class="{{ request()->routeIs('alerts.*') ? 'active' : '' }}">🔔 اعلان‌های من</a>
+      <a href="{{ route('announcements.index') }}" class="{{ request()->routeIs('announcements.*') ? 'active' : '' }}">📢 ابلاغیه‌ها</a>
+      @php
+        /* 👥 (v5.56) «تیم من» فقط برای سرپرست‌ها — یک exists ایندکس‌دار ارزان */
+        try {
+          $hasTeam = auth()->user()?->personnel_id
+            && \App\Models\Personnel::where('supervisor_id', auth()->user()->personnel_id)->where('status', 'active')->exists();
+        } catch (\Throwable $e) { $hasTeam = false; }
+      @endphp
+      @if($hasTeam)
+      <a href="{{ route('team.index') }}" class="{{ request()->routeIs('team.*') ? 'active' : '' }}">👥 تیم من (سرپرستی)</a>
+      @endif
       <a href="{{ route('my.contracts') }}" class="{{ request()->routeIs('my.contracts*') ? 'active' : '' }}">📄 قراردادهای من</a>
       <a href="{{ route('my.payslips') }}" class="{{ request()->routeIs('my.payslips*') ? 'active' : '' }}">💵 فیش‌های حقوقی من</a>
       <a href="{{ route('certificates.index') }}" class="{{ request()->routeIs('certificates.*') ? 'active' : '' }}">📜 گواهی اشتغال به کار</a>
@@ -313,48 +84,64 @@
             ['hrpro.reviews', 'hrpro.reviews*', '⭐ ارزیابی عملکرد', 'personnel.view'],
             ['hrpro.trainings', 'hrpro.trainings', '🎓 آموزش و گواهینامه‌ها', 'personnel.view'],
             ['hrpro.orgchart', 'hrpro.orgchart', '🗂 چارت سازمانی', 'personnel.view'],
+            ['hrpro.hse', 'hrpro.hse', '🦺 HSE — ایمنی و حوادث', 'personnel.view'],
             ['shifts.index', 'shifts.*', '🕐 الگوهای شیفت', 'attendance.view'],
             ['roster.index', 'roster.*', '📆 جدول شیفت‌بندی ماهانه', 'attendance.view'],
             ['attendance.index', 'attendance.*', '📋 حضور و غیاب', 'attendance.view'],
             ['holidays.index', 'holidays.*', '📅 تقویم و تعطیلات', 'attendance.view'],
             ['insurance-enrollment.index', 'insurance-enrollment.*', '🪪 فرم نامنویسی بیمه ت.اجتماعی', 'personnel.view'],
+            ['contracts.index', 'contracts.index|contracts.show', '📝 قراردادهای کار و امضا', 'contracts.view'],
+            ['contracts.templates', 'contracts.templates', '📑 قالب‌های قرارداد', 'contracts.manage'],
             ['gps.checkin', 'gps.checkin', '📍 ثبت حضور GPS', 'gps.checkin'],
             ['gps.sites', 'gps.sites', '🗺 سایت‌های کاری (ژئوفنس)', 'attendance.view'],
             ['gps.log', 'gps.log', '🛰 گزارش ترددهای GPS', 'attendance.view'],
             ['recruitment.positions', 'recruitment.positions*', '💼 استخدام — موقعیت‌ها', 'personnel.manage'],
             ['recruitment.applications', 'recruitment.applications*', '📋 بانک رزومه‌ها', 'personnel.manage'],
           ]],
-          ['id' => 'fin', 'icon' => '💰', 'title' => 'حقوق و مالی', 'items' => [
+          /* (v5.36) تفکیک «حقوق و مالی» شلوغ به دو گروه تخصصی: حقوق و دستمزد | حسابداری و مالی */
+          ['id' => 'fin', 'icon' => '💰', 'title' => 'حقوق و دستمزد', 'items' => [
             ['payroll.index', 'payroll.index|payroll.show', '💰 حقوق و دستمزد', 'payroll.view'],
             ['payroll.settings', 'payroll.settings', '⚙️ تنظیمات حقوق', 'payroll.manage'],
             ['personnel.allowance-types', 'personnel.allowance-types', '🗂 بانک انواع مزایای مزدی', 'payroll.manage'],
             ['payroll.child-allowance', 'payroll.child-allowance', '👶 کنترل حق اولاد (ماده ۸۶)', 'payroll.view'],
             ['payroll.legal', 'payroll.legal', '🏛 گزارش‌های قانونی (بیمه/مالیات)', 'payroll.view'],
-            ['payroll.legal.quarterly', 'payroll.legal.quarterly', '🧾 معاملات فصلی م۱۶۹ + VAT', 'payroll.view'],
-            ['gl.index', 'gl.*', '📒 حسابداری (دفتر روزنامه/کل)', 'finance.view'],
-            ['bankfinance.index', 'bankfinance.*', '🏦 درون‌ریزی صورتحساب بانکی', 'finance.view'],
-            ['cheques.index', 'cheques.*', '🧾 مدیریت چک‌ها', 'finance.view'],
-            ['financepro.reconcile', 'financepro.reconcile', '🔄 تطبیق بانکی (مغایرت‌گیری)', 'finance.view'],
-            ['financepro.statements', 'financepro.statements', '📈 سود و زیان + ترازنامه', 'finance.view'],
-            ['financepro.assets', 'financepro.assets', '🏗 اموال و استهلاک (م۱۴۹)', 'finance.view'],
-            ['financepro.budgets', 'financepro.budgets', '💰 بودجه‌بندی سرفصل‌ها', 'finance.view'],
-            ['bi.index', 'bi.*', '📈 هوش تجاری و پیش‌بینی', 'finance.view'],
             ['bankletter.index', 'bankletter.*', '🏦 نامه بانکی واریز حقوق', 'payroll.view'],
             ['payroll.integrity', 'payroll.integrity', '🛡 سلامت مالی (یکپارچگی)', 'payroll.view'],
             ['eydi.index', 'eydi.*', '🎁 عیدی و حق سنوات', 'payroll.view'],
             ['seniority.index', 'seniority.*', '💼 سنوات (سوابق بیمه)', 'payroll.view'],
             ['settlements.index', 'settlements.*', '🧾 فیش تسویه حساب', 'payroll.view'],
-            ['contracts.index', 'contracts.index|contracts.show', '📝 قراردادها و امضا', 'contracts.view'],
-            ['contracts.templates', 'contracts.templates', '📑 قالب‌های قرارداد', 'contracts.manage'],
-            ['missions.index', 'missions.*', '🚗 ماموریت‌های کاری', 'missions.view'],
+          ]],
+          ['id' => 'acc', 'icon' => '📒', 'title' => 'حسابداری و مالی', 'items' => [
+            ['gl.index', 'gl.*', '📒 دفتر روزنامه و کل', 'finance.view'],
+            ['finance.queue', 'finance.*', '🧾 صف واریز حسابداری', 'finance.view'],
+            ['bankfinance.index', 'bankfinance.*', '🏦 صورتحساب بانکی شرکت', 'finance.view'],
+            ['cheques.index', 'cheques.*', '🧾 مدیریت چک‌ها', 'finance.view'],
+            ['financepro.reconcile', 'financepro.reconcile', '🔄 تطبیق بانکی (مغایرت‌گیری)', 'finance.view'],
+            ['financepro.statements', 'financepro.statements', '📈 سود و زیان + ترازنامه', 'finance.view'],
+            ['financepro.assets', 'financepro.assets', '🏗 اموال و استهلاک (م۱۴۹)', 'finance.view'],
+            ['financepro.budgets', 'financepro.budgets', '💰 بودجه‌بندی سرفصل‌ها', 'finance.view'],
+            ['executive.index', 'executive.*', '🏛 داشبورد مدیرعامل', 'finance.view'],
+            ['bi.index', 'bi.*', '📈 هوش تجاری و پیش‌بینی', 'finance.view'],
           ]],
           ['id' => 'req', 'icon' => '🔀', 'title' => 'درخواست‌ها و گردش کار', 'items' => [
             ['requests.leaves', 'requests.leaves', '🏖 درخواست مرخصی', 'requests.own'],
             ['requests.advances', 'requests.advances', '💵 درخواست مساعده', 'requests.own'],
             ['requests.loans', 'requests.loans', '🏦 درخواست وام', 'requests.own'],
             ['requests.flows', 'requests.flows', '🔀 گردش‌های تایید', 'requests.manage'],
-            ['finance.queue', 'finance.*', '🧾 صف واریز حسابداری', 'finance.view'],
-            ['pettycash.index', 'pettycash.*', '💼 تنخواه‌گردان', 'pettycash.own'],
+            ['missions.index', 'missions.*', '🚗 ماموریت‌های کاری', 'missions.view'],
+          ]],
+          /* (v5.35) تنخواه‌گردان — گروه مستقل با همه زیربخش‌ها */
+          ['id' => 'petty', 'icon' => '💼', 'title' => 'تنخواه‌گردان', 'items' => [
+            ['pettycash.dashboard', 'pettycash.dashboard', '📊 داشبورد تنخواه', 'pettycash.own'],
+            ['pettycash.index', 'pettycash.index', '💼 تنخواه‌های ثبت‌شده', 'pettycash.own'],
+            ['pettycash.hub.import', 'pettycash.hub.import', '📥 درون‌ریزی صورتحساب بانکی', 'pettycash.own'],
+            ['pettycash.hub.statements', 'pettycash.hub.statements|pettycash.statement', '🏦 صورتحساب‌های بانکی', 'pettycash.own'],
+            ['pettycash.ledger', 'pettycash.ledger|pettycash.ledger.month', '🗂 آرشیو تفکیکی سال / حساب / ماه', 'pettycash.own'],
+            ['pettycash.hub.expenses', 'pettycash.hub.expenses', '💸 هزینه‌های تنخواه', 'pettycash.own'],
+            ['pettycash.hub.contacts', 'pettycash.hub.contacts|pettycash.contacts', '👥 دفترچه مخاطبین', 'pettycash.own'],
+            ['pettycash.hub.reports', 'pettycash.hub.reports|pettycash.report', '📊 گزارش‌های دوره‌ای', 'pettycash.own'],
+            ['pettycash.hub.exports', 'pettycash.hub.exports', '📤 خروجی PDF / Excel', 'pettycash.own'],
+            ['pettycash.bot-settings', 'pettycash.bot-settings', '🤖 ربات ثبت هزینه (پیام‌رسان)', 'pettycash.manage'],
           ]],
           /* نسخه ۵.۵: تفکیک «باسکول و بازرگانی» به ۳ گروه مستقل و خلوت */
           ['id' => 'scale', 'icon' => '⚖️', 'title' => 'باسکول و توزین', 'items' => [
@@ -364,7 +151,6 @@
           ]],
           ['id' => 'prod', 'icon' => '🏭', 'title' => 'تولید کارخانه', 'items' => [
             ['production.index', 'production.*', '🏭 بچ‌های تولید و راندمان', 'production.view'],
-            ['hrpro.hse', 'hrpro.hse', '🦺 HSE — ایمنی و حوادث', 'personnel.view'],
             ['tv.index', 'tv.*', '📺 داشبورد TV سالن', null],
           ]],
           ['id' => 'fisher', 'icon' => '🎣', 'title' => 'صیادان و پرداخت‌ها', 'items' => [
@@ -398,6 +184,7 @@
           ['id' => 'moadian', 'icon' => '🧾', 'title' => 'فاکتور و سامانه مودیان', 'items' => [
             ['invoices.index', 'invoices.*', '🧾 فاکتورهای فروش (معمولی/رسمی)', 'invoices.view'],
             ['moadian.index', 'moadian.index|moadian.show', '📡 صورتحساب‌های الکترونیکی مودیان', 'moadian.view'],
+            ['payroll.legal.quarterly', 'payroll.legal.quarterly', '🧾 معاملات فصلی م۱۶۹ + VAT', 'payroll.view'],
             ['moadian.settings', 'moadian.settings', '🔐 تنظیمات اتصال و کلیدها', 'moadian.manage'],
           ]],
           ['id' => 'tech', 'icon' => '🏭', 'title' => 'فنی و انبار', 'items' => [
@@ -424,6 +211,7 @@
             ['roles.index', 'roles.*', '🔐 نقش‌ها و سطوح دسترسی', 'users.manage'],
             ['settings.index', 'settings.*', '🎨 تنظیمات و شخصی‌سازی', 'system.manage'],
             ['backups.index', 'backups.*', '🗄️ بک‌آپ‌گیری', 'system.manage'],
+            ['health.index', 'health.*', '🩺 سلامت سامانه و نشست‌ها', 'system.manage'],
             ['updates.index', 'updates.*', '⬆ بروزرسانی سامانه', 'system.manage'],
             ['reports.builder', 'reports.*', '📊 گزارش‌ساز دلخواه', null],
             ['security.index', 'security.*', '🔐 امنیت حساب (2FA)', null],
@@ -489,6 +277,12 @@
         @endif
       </h2>
       <span style="display:flex;gap:10px;align-items:center">
+        {{-- 🔔 (v5.49) زنگوله اعلان داخلی — شمارنده نخوانده + polling سبک ۹۰ ثانیه‌ای --}}
+        @php $__alertUnread = \App\Services\AlertCenter::unreadCount(auth()->id()); @endphp
+        <a href="{{ route('alerts.index') }}" id="bellLink" title="اعلان‌های من"
+           style="position:relative;text-decoration:none;font-size:19px;line-height:1">🔔
+          <span id="bellCount" style="{{ $__alertUnread ? '' : 'display:none;' }}position:absolute;top:-7px;left:-9px;background:#c0392b;color:#fff;border-radius:10px;font-size:10.5px;padding:0 5px;min-width:16px;text-align:center">{{ $__alertUnread > 99 ? '99+' : $__alertUnread }}</span>
+        </a>
         {{-- 🔍 جستجوی سراسری --}}
         <form method="GET" action="{{ route('global.search') }}" style="display:flex;gap:4px" class="global-search">
           <input name="q" value="{{ request()->routeIs('global.search') ? request('q') : '' }}" placeholder="🔍 جستجوی سراسری..." style="width:180px;padding:7px 10px;font-size:12px">
@@ -506,6 +300,16 @@
         <div class="alert alert-err"><strong>خطاهای ایمپورت:</strong>
           @foreach(session('import_errors') as $e)<div>• {{ $e }}</div>@endforeach
         </div>
+      @endif
+      {{-- 📢 (v5.56) بنر ابلاغیه‌های تاییدنشده — تا وقتی «خواندم» نزده، بالای همه صفحه‌ها می‌ماند --}}
+      @if(!request()->routeIs('announcements.*'))
+        @php $pendingAnn = \App\Models\Announcement::pendingConfirmCount(auth()->user()?->personnel); @endphp
+        @if($pendingAnn > 0)
+        <div class="alert" style="background:#fdf3e3;border:1px solid #e9c46a;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <span>📢 <b>{{ $pendingAnn }}</b> ابلاغیه رسمی در انتظار تایید «خواندم و مطلع شدم» شماست.</span>
+          <a href="{{ route('announcements.index') }}" class="btn btn-sm btn-gold">مطالعه و تایید</a>
+        </div>
+        @endif
       @endif
       @yield('content')
     </main>
@@ -578,6 +382,79 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(function () {});
   });
 }
+
+/* 🔔 (v5.49) بروزرسانی شمارنده اعلان — polling سبک ۹۰ ثانیه‌ای (فقط یک JSON چند بایتی) */
+(function () {
+  var bell = document.getElementById('bellCount');
+  var link = document.getElementById('bellLink');
+  if (!bell || !link) return;
+  function refresh() {
+    fetch('{{ route('alerts.count') }}', { headers: { 'Accept': 'application/json' } })
+      .then(function (r) {
+        // ⏱ (v5.53) نشست منقضی (میدل‌ور بیکاری 401 می‌دهد) → هدایت به ورود
+        if (r.status === 401 || r.status === 419) { window.location.href = '{{ route('login') }}'; return null; }
+        return r.ok ? r.json() : null;
+      })
+      .then(function (d) {
+        if (!d) return;
+        if (d.n > 0) { bell.textContent = d.n > 99 ? '99+' : d.n; bell.style.display = ''; }
+        else { bell.style.display = 'none'; }
+      }).catch(function () {});
+  }
+  setInterval(refresh, 90000);
+})();
+
+/* ⏱ (v5.53) بنر هشدار مهلت بیکاری نشست — هماهنگ با میدل‌ور سرور:
+ *  ▸ سرور فقط «درخواست‌های واقعی» را تمدید می‌کند؛ این تایمر سمت کاربر از لحظه
+ *    بارگذاری صفحه می‌شمارد (= آخرین درخواست واقعی همین صفحه است).
+ *  ▸ ۲ دقیقه مانده به انقضا: بنر «تمدید نشست» — کلیک روی آن keepalive می‌زند
+ *    (درخواست واقعی → سرور تمدید می‌کند) و شمارش از نو شروع می‌شود.
+ *  ▸ پس از انقضا: هدایت خودکار به صفحه ورود (سرور هم نشست را باطل کرده است). */
+@auth
+(function () {
+  var idleMin = {{ (int) \App\Http\Controllers\SettingsController::adv('sec_idle_minutes') }};
+  if (idleMin <= 0) return;
+  var startTs = Date.now();
+  var warnAt = Math.max(30, idleMin * 60 - 120) * 1000; // ۲ دقیقه قبل (حداقل ۳۰ ثانیه بعد از لود)
+  var dieAt = idleMin * 60 * 1000;
+  var banner = null, timerEl = null;
+
+  function makeBanner() {
+    banner = document.createElement('div');
+    banner.setAttribute('dir', 'rtl');
+    banner.style.cssText = 'position:fixed;bottom:16px;right:16px;left:16px;max-width:480px;margin-inline-start:auto;z-index:9999;' +
+      'background:#7b3f00;color:#fff;border-radius:12px;padding:14px 18px;box-shadow:0 10px 30px rgba(0,0,0,.35);' +
+      'display:flex;gap:12px;align-items:center;font-size:13.5px;line-height:1.8';
+    banner.innerHTML = '<span style="font-size:22px">⏱</span><div style="flex:1">نشست شما به دلیل بی‌فعالیتی تا <b id="idleCountdown">۲:۰۰</b> دیگر بسته می‌شود.' +
+      '<div style="font-size:11.5px;opacity:.85">با «تمدید نشست» یا باز کردن هر صفحه، زمان از نو شروع می‌شود.</div></div>' +
+      '<button type="button" id="idleExtendBtn" style="background:#fff;color:#7b3f00;border:0;border-radius:8px;padding:10px 16px;font-weight:800;cursor:pointer;font-family:inherit;min-height:42px">تمدید نشست</button>';
+    document.body.appendChild(banner);
+    timerEl = document.getElementById('idleCountdown');
+    document.getElementById('idleExtendBtn').onclick = function () {
+      fetch('{{ route('session.keepalive') }}', {
+        method: 'POST',
+        headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' }
+      }).then(function (r) {
+        if (r.ok) { startTs = Date.now(); banner.remove(); banner = null; }
+        else { window.location.href = '{{ route('login') }}'; }
+      }).catch(function () {});
+    };
+  }
+
+  setInterval(function () {
+    var elapsed = Date.now() - startTs;
+    if (elapsed >= dieAt) {
+      window.location.href = '{{ route('login') }}'; // سرور هم نشست را باطل کرده — پیام در صفحه ورود
+      return;
+    }
+    if (elapsed >= warnAt) {
+      if (!banner) makeBanner();
+      var left = Math.max(0, Math.round((dieAt - elapsed) / 1000));
+      if (timerEl) timerEl.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+    }
+  }, 5000);
+})();
+@endauth
 </script>
 </body>
 </html>

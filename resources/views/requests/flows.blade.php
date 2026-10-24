@@ -31,6 +31,10 @@
             <select name="steps[{{ $i }}][approver_id]" style="flex:1" required>
               @foreach($personnel as $p)<option value="{{ $p->id }}" @selected($step->approver_id == $p->id)>{{ $p->full_name }}</option>@endforeach
             </select>
+            {{-- 🌳 (v5.54) سرپرست پویا از چارت --}}
+            <label style="display:flex;gap:4px;align-items:center;font-size:11px;white-space:nowrap;margin:0;font-weight:400" title="تاییدکننده = سرپرست مستقیم درخواست‌دهنده از چارت سازمانی؛ شخص انتخابی فقط جایگزین (وقتی سرپرست تعریف نشده) است">
+              <input type="checkbox" name="steps[{{ $i }}][dynamic_supervisor]" value="1" @checked(!empty($step->dynamic_supervisor)) style="width:14px;height:14px">🌳 سرپرست چارت
+            </label>
             <button type="button" class="btn btn-sm btn-danger" onclick="this.closest('.steprow').remove()">✕</button>
           </div>
           @empty

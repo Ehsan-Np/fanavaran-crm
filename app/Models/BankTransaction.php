@@ -20,6 +20,22 @@ class BankTransaction extends Model
     public function statement() { return $this->belongsTo(BankStatement::class, 'statement_id'); }
     public function topic() { return $this->belongsTo(BankTxnTopic::class, 'topic_id'); }
     public function glEntry() { return $this->belongsTo(GlEntry::class, 'gl_entry_id'); }
+    /** (v5.31) هزینه سرجمع تنخواه که این گردش عضو آن است */
+    public function expense() { return $this->belongsTo(PettyCashExpense::class, 'expense_id'); }
+    /** (v5.39) مخاطب دفترچه تنخواه (واریزکننده به حساب من / دریافت‌کننده از من) */
+    public function contact() { return $this->belongsTo(PettyCashContact::class, 'contact_id'); }
+
+    /** (v5.39) برچسب دسته‌بندی دلیل واریز (حقوق/تنخواه/مساعده/قرض/...) */
+    public function depositCategoryLabel(): ?string
+    {
+        return $this->deposit_category ? \App\Services\ZohalService::depositCategoryLabel($this->deposit_category) : null;
+    }
+
+    /** (v5.31) برچسب نوع تراکنش (پوز/اینترنتی/کارت‌به‌کارت/...) */
+    public function kindLabel(): string
+    {
+        return \App\Services\BankTxnClassifier::label($this->txn_kind);
+    }
 
     /** طرف متصل (صیاد/راننده/پرسنل/تنخواه‌دار) */
     public function linked()

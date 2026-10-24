@@ -27,7 +27,15 @@ class SecurityController extends Controller
             $qr = (new \chillerlan\QRCode\QRCode($options))->render(TotpService::uri($secret, $u->mobile));
         }
 
-        return view('security.index', ['user' => $u, 'secret' => $secret, 'qr' => $qr]);
+        /* 🖥 (v5.57) نشست‌های فعال «خود» کاربر — قطع تکی هر دستگاه */
+        $mySessions = collect();
+        try {
+            $mySessions = \App\Models\UserSession::where('user_id', $u->id)->orderByDesc('last_seen')->limit(20)->get();
+        } catch (\Throwable) {
+        }
+
+        return view('security.index', ['user' => $u, 'secret' => $secret, 'qr' => $qr,
+            'mySessions' => $mySessions, 'currentSid' => session()->getId()]);
     }
 
     /** فعال‌سازی 2FA: تایید اولین کد از اپ Authenticator */

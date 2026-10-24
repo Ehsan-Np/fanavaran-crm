@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>گزارش اجرای اولویت‌های ۱، ۲ و ۳ — نسخه‌های ۵.۵۵ تا ۵.۵۷</title>
+<style>
+  body{font-family:Tahoma,'Vazirmatn',sans-serif;background:#f1f5f9;color:#1e293b;margin:0;padding:24px;line-height:2}
+  .wrap{max-width:1000px;margin:0 auto}
+  header{background:linear-gradient(135deg,#1e3a5f,#0f2440);color:#fff;border-radius:14px;padding:26px 30px;margin-bottom:18px}
+  header h1{margin:0 0 6px;font-size:21px}
+  header p{margin:0;color:#cbd5e1;font-size:13px}
+  .card{background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+  h2{color:#1e3a5f;font-size:16px;border-bottom:2px solid #c9a227;padding-bottom:6px;margin:0 0 12px}
+  h3{color:#166534;font-size:14px;margin:14px 0 6px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{background:#f0fdf4;border:1px solid #cbd5e1;padding:7px 10px;text-align:right}
+  td{border:1px solid #cbd5e1;padding:7px 10px;vertical-align:top}
+  .ok{color:#166534;font-weight:700;white-space:nowrap}
+  .tag{display:inline-block;background:#1e3a5f;color:#fff;border-radius:8px;padding:1px 10px;font-size:11px;margin-left:6px}
+  .warn{background:#fdf3e3;border:1px solid #e9c46a;border-radius:10px;padding:10px 14px;font-size:12.5px}
+  code{background:#f1f5f9;border-radius:5px;padding:1px 6px;font-size:11.5px;direction:ltr;display:inline-block}
+  footer{text-align:center;color:#64748b;font-size:11.5px;padding:14px}
+  ul{margin:6px 0;padding-right:22px}
+  li{margin-bottom:4px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>✅ گزارش اجرای هر سه اولویت نقشه ارتقا — نسخه‌های ۵.۵۵، ۵.۵۶ و ۵.۵۷</h1>
+  <p>سامانه CRM شرکت فن آوران دریا | تاریخ: ۱۴۰۵/۰۷/۰۲ | نسخه نهایی بسته: <b>5.57</b> | ۵۲ تست / ۱٬۴۸۱ سنجش سبز | نصب از صفر SQLite + MySQL از ZIP نهایی ✓</p>
+</header>
+
+<div class="card">
+  <h2>📋 خلاصه اجرایی</h2>
+  <table>
+    <tr><th>اولویت</th><th>نسخه</th><th>تحویل شد</th><th>نتیجه</th></tr>
+    <tr><td>۱ — رسانش و سرعت</td><td>5.55</td><td>🤖 فیش حقوقی به ربات هر پرسنل (تکی/گروهی/خودکار) + ☀️ خلاصه صبحگاهی مدیرعامل ساعت ۷ + ⚡ کش کوتاه داشبوردها + 📅 تقویم iCal شیفت با لینک توکن‌دار شخصی</td><td class="ok">✓ کامل</td></tr>
+    <tr><td>۲ — سرپرستی و ابلاغ</td><td>5.56</td><td>👥 داشبورد سرپرست «تیم من» روی چارت پویا + 📢 ابلاغیه رسمی با تایید خواندن (رسید تاریخ/ساعت/IP + ماتریس + یادآوری + بنر سراسری)</td><td class="ok">✓ کامل</td></tr>
+    <tr><td>۳ — پایش و کنترل</td><td>5.57</td><td>🩺 صفحه سلامت سامانه (۱۰ بررسی زنده) + 🖥 نشست‌های فعال با قطع تکی هر دستگاه (مدیر + شخصی)</td><td class="ok">✓ کامل</td></tr>
+  </table>
+  <p style="font-size:12.5px;margin:10px 0 0">📦 بسته نهایی: <code>release-package/fanavaran-crm-v5.57.zip</code> (۲۵MB — سورس + vendor + ۶ راهنمای HTML) | مایگریشن واحد: <code>2027_09_19_000001</code> | مستندات ۶گانه + تاریخچه + README همگام شدند.</p>
+</div>
+
+<div class="card">
+  <h2>🤖 اولویت ۱ (v5.55) — فیش به ربات، خلاصه صبحگاهی، کش، iCal</h2>
+  <h3>۱) فیش حقوقی به ربات پیام‌رسان خود پرسنل</h3>
+  <ul>
+    <li>سرویس جدید <code>PayslipNotifier</code>: خلاصه امن فیش (کارکرد، اضافه‌کاری، معوقات، جمع مزایا/کسور با ریز بیمه/مالیات/قسط/مساعده، خالص، برچسب 🔒 محرمانه) فقط برای فیش <b>نهایی/پرداخت‌شده</b> — پیش‌نویس با پیام روشن رد می‌شود.</li>
+    <li>فقط به کانال‌هایی که خود پرسنل فعال کرده (BotRegistration ثبت‌شده با chat_id) — تلگرام/بله/روبیکا؛ ارسال صف‌شده (کاربر معطل درگاه نمی‌ماند).</li>
+    <li>سه مسیر: دکمه تکی در صفحه فیش (ارسال مجدد آزاد) + گروهی در فهرست ماه با ضدتکرار <code>bot_sent_at</code> و تیک «ارسال مجدد به همه» + خودکار پس از «نهایی‌سازی گروهی» با کلید <code>payslip_bot_auto</code> در تنظیمات پیشرفته.</li>
+  </ul>
+  <h3>۲) خلاصه صبحگاهی مدیرعامل — ۰۷:۰۰</h3>
+  <ul>
+    <li>سرویس <code>DailyDigest</code>: نقدینگی (تنخواه‌ها + حساب‌های نقد گروه ۱۱ دفتر کل)، چک‌های ۷ روز (تعداد+جمع)، در انتظار اقدام (مساعده/وام، مرخصی، هزینه تنخواه، کاربر جدید)، حضور دیروز، تولید و باسکول دیروز.</li>
+    <li>گیرندگان همان تنظیمات اطلاع‌رسانی مدیریت + اعلان داخلی 🔔 مدیران؛ کلید <code>digest_enabled</code>؛ ضدتکرار روزانه <code>digest_last_jdate</code>؛ دکمه «ارسال آزمایشی» در داشبورد مدیرعامل ضدتکرار را دور می‌زند.</li>
+  </ul>
+  <h3>۳) کش کوتاه داشبوردها</h3>
+  <ul>
+    <li><code>DashboardController::cached()</code> با کلید قابل تنظیم <code>dash_cache_minutes</code> (پیش‌فرض ۵ دقیقه؛ ۰=خاموش): آمار سنگین ماهانه داشبورد + هشدارهای انطباق قانونی + کل ۱۵+ کوئری تجمیعی داشبورد مدیرعامل.</li>
+    <li>آمار «امروز» (حاضر/غایب/مرخصی) عمداً بیرون کش ماند تا همیشه تازه باشد؛ دکمه «🔄 بروزرسانی آمار» (<code>?fresh=1</code>) کش را دور می‌زند؛ خطای درایور کش هرگز صفحه را نمی‌شکند.</li>
+  </ul>
+  <h3>۴) تقویم iCal شیفت‌ها</h3>
+  <ul>
+    <li>سرویس <code>ShiftIcal</code> + مسیر عمومی <code>/ical/{token}</code> (توکن ۴۰ کاراکتری در <code>personnel.ical_token</code> — الگوی «آدرس مخفی» Google Calendar، چون تقویم گوشی کوکی/لاگین ندارد).</li>
+    <li>بازه ۷ روز گذشته تا ۴۵ روز آینده با همان منطق سامانه: اول override روز (ویرایش دستی/تعویض شیفت تاییدشده — «استراحت/مرخصی» بدون رویداد)، بعد الگوی چرخشی تخصیص فعال؛ شیفت شب (۱۹ تا ۰۷) با DTEND روز بعد؛ TZID تهران.</li>
+    <li>کارت «📅 شیفت‌های من در تقویم گوشی» در پروفایل: کپی لینک، دانلود ics، «🔄 لینک نو» برای ابطال لینک لوشده — خروجی هیچ داده مالی ندارد.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>👥 اولویت ۲ (v5.56) — تیم من + ابلاغیه با تایید خواندن</h2>
+  <h3>۱) داشبورد سرپرست «تیم من» (مسیر /team — لینک منو فقط برای دارندگان تیم)</h3>
+  <ul>
+    <li>سوار بر چارت پویای v5.54 (<code>personnel.supervisor_id</code>): هر سرپرست بدون هیچ مجوز اداری فقط زیرمجموعه‌های <b>مستقیم</b> خودش را می‌بیند.</li>
+    <li>هر نفر: وضعیت امروز (حاضر با ساعت ورود/غایب/مرخصی/ثبت‌نشده)، شیفت موردانتظار امروز (override یا الگو)، مانده مرخصی استحقاقی سال (همان موتور فیش)، تاخیر خام + کسرکار ماه (کاردکس v5.54)، کارکرد و اضافه‌کار ماه، درخواست‌ها و تسک‌های باز — همه با کوئری تجمیعی (بدون N+1).</li>
+    <li>شمارنده «⏳ منتظر تایید من»: مرحله جاری هر درخواست در گردش با <code>ApprovalEngine::approverFor</code> (زنجیره پویا/ثابت) حل و شمرده می‌شود + لینک صفحه‌های تایید.</li>
+    <li>🔒 هیچ داده مزدی نمایش داده نمی‌شود — حریم حقوق فقط با مجوز payroll.</li>
+  </ul>
+  <h3>۲) ابلاغیه رسمی با تایید خواندن (Read-Confirm)</h3>
+  <ul>
+    <li>صدور (مجوز personnel.manage) خطاب به «همه / یک واحد / فهرست انتخابی» + مهلت تایید اختیاری + اعلان داخلی 🔔 برای همه مخاطبان + تیک ارسال به ربات پیام‌رسان.</li>
+    <li>باز کردن ابلاغیه = مهر «رویت» (read_at)؛ دکمه «✍️ خواندم و مطلع شدم» = رسید رسمی با <b>تاریخ، ساعت و IP</b> — معادل امضای ذیل نسخه کاغذی؛ اثبات ابلاغ نزد هیئت تشخیص اداره کار.</li>
+    <li>صادرکننده: ماتریس زنده (رویت/تایید/تاییدنشده + IP) + «⏰ یادآوری به تاییدنکرده‌ها» (اعلان ضدتکرار روزانه) + بایگانی با حفظ کامل رسیدها.</li>
+    <li>بنر سراسری زرد بالای همه صفحه‌ها تا وقتی ابلاغیه تاییدنشده دارد؛ غیرمخاطب بدون مجوز مدیریتی به ابلاغیه دسترسی ندارد (403).</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>🩺 اولویت ۳ (v5.57) — سلامت سامانه + نشست‌های فعال</h2>
+  <h3>۱) صفحه سلامت سامانه (سیستم ← 🩺 سلامت سامانه — مجوز system.manage)</h3>
+  <table>
+    <tr><th>بررسی</th><th>منطق</th></tr>
+    <tr><td>⏰ کران زمان‌بند</td><td>ضربان دقیقه‌ای <code>health_last_schedule</code> از scheduler — تاخیر > ۵ دقیقه = هشدار «کرون cPanel تنظیم نیست» (بک‌آپ شبانه/یادآورها/خلاصه صبحگاهی وابسته‌اند)</td></tr>
+    <tr><td>📤 صف پیام‌ها</td><td>تعداد در صف + Jobهای شکست‌خورده (هشدار = بررسی توکن درگاه‌ها)</td></tr>
+    <tr><td>🗄 دیتابیس</td><td>حجم (SQLite=فایل، MySQL=information_schema) + ردیف‌های لاگ ممیزی</td></tr>
+    <tr><td>💽 دیسک / 📦 storage</td><td>فضای آزاد هاست (کمتر از ۲۰۰MB = خطر شکست بک‌آپ) + حجم پیوست‌ها</td></tr>
+    <tr><td>🗄️ بک‌آپ / 🧾 لاگ</td><td>آخرین بک‌آپ (کهنه‌تر از ۴۸ ساعت = هشدار) + خطاهای امروز از انتهای لاگ (۲۵۶KB خوانده می‌شود، نه کل فایل چندصدمگی) + نمایش آخرین ERRORها</td></tr>
+    <tr><td>⚡ کش / 📂 مجوزها / 🧩 PHP</td><td>راستی‌آزمایی نوشتن-خواندن کش + ۵ پوشه حیاتی قابل‌نوشتن + افزونه‌های لازم و memory_limit/upload_max_filesize</td></tr>
+  </table>
+  <h3>۲) نشست‌های فعال با قطع تکی</h3>
+  <ul>
+    <li>میدل‌ور سبک <code>TrackActiveSession</code>: آینه هر نشست لاگین‌شده در جدول <code>user_sessions</code> (کاربر/IP/مرورگر-سیستم‌عامل خوانا/ورود/آخرین فعالیت) — حداکثر یک UPDATE در دقیقه برای هر نشست + هرس خودکار ردیف‌های ۲ روز بی‌فعالیت.</li>
+    <li>مدیر در صفحه سلامت: نقطه سبز «آنلاین ۳۰ دقیقه اخیر» + دکمه «🔌 قطع» هر نشست (نشست جاری خودش قابل قطع نیست — پیام راهنما).</li>
+    <li>هر کاربر در «امنیت حساب»: فهرست دستگاه‌های خودش با قطع تکی — مکمل «خروج از همه دستگاه‌ها»؛ قطع نشست دیگران از مسیر شخصی 403.</li>
+  </ul>
+  <div class="warn">🔍 <b>کشف مهم تست زنده:</b> حذف فایل نشست به‌تنهایی کافی نبود — دستگاه قطع‌شده با کوکی «مرا به خاطر بسپار» (remember-me که در ورود پیش‌فرض فعال است) در اولین درخواست <b>بی‌صدا دوباره وارد می‌شد</b>. رفع: هنگام قطع، توکن remember آن کاربر هم می‌چرخد؛ در آزمون مجدد زنده، دستگاه قطع‌شده 302 به صفحه ورود گرفت و نشست‌های باز دیگر همان کاربر دست‌نخورده ماندند.</div>
+</div>
+
+<div class="card">
+  <h2>🧪 راستی‌آزمایی</h2>
+  <table>
+    <tr><th>سنجه</th><th>نتیجه</th></tr>
+    <tr><td>تست خودکار: ۳ تست جدید (v555 با ۴۷ سنجش، v556 با ۳۴، v557 با ۲۶) + کل مجموعه</td><td class="ok">۵۲ تست / ۱٬۴۸۱ سنجش سبز ✓</td></tr>
+    <tr><td>تست زنده HTTP: لاگین دمو → ۹ صفحه (داشبورد/تیم من/ابلاغیه‌ها/سلامت/پروفایل/مدیرعامل/حقوق/امنیت) بدون خطا</td><td class="ok">همه 200 ✓</td></tr>
+    <tr><td>چرخه زنده ابلاغیه: صدور به ۲۶ پرسنل → ۲۶ اعلان 🔔 → رویت → تایید با IP → حذف بنر</td><td class="ok">✓</td></tr>
+    <tr><td>iCal زنده: ۱۸ رویداد cycle_12_24 با TZID تهران + توکن نامعتبر 404 + Content-Type: text/calendar</td><td class="ok">✓</td></tr>
+    <tr><td>قطع نشست زنده: دستگاه دوم واقعی → قطع توسط مدیر → دستگاه دوم 302 به ورود، نشست مدیر سالم</td><td class="ok">✓</td></tr>
+    <tr><td>نصب از صفر از ZIP نهایی: SQLite (پورت 8281) و MySQL (پورت 8282) + جداول/ستون‌های جدید + چرخه ابلاغیه/iCal روی MySQL</td><td class="ok">هر دو «ورود به سامانه» ✓</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>🗂 تغییرات فنی (برای توسعه‌دهنده بعدی)</h2>
+  <ul>
+    <li><b>مایگریشن:</b> <code>2027_09_19_000001_unified_crm_schema.php</code> — بخش <code>upV555Suite</code>: <code>payslips.bot_sent_at</code>، <code>personnel.ical_token</code>، جداول <code>announcements</code>، <code>announcement_reads</code>، <code>user_sessions</code> (همگی گاردشده/idempotent + down کامل).</li>
+    <li><b>سرویس‌های جدید:</b> PayslipNotifier، DailyDigest، ShiftIcal | <b>کنترلرهای جدید:</b> TeamController، AnnouncementController، HealthController، IcalController | <b>میدل‌ور جدید:</b> TrackActiveSession (پس از EnforceIdleTimeout در گروه web).</li>
+    <li><b>کلیدهای تنظیمات پیشرفته:</b> <code>digest_enabled</code>، <code>payslip_bot_auto</code> (بولین) و <code>dash_cache_minutes</code> (عدد، nullable در اعتبارسنجی تا فرم‌های قدیمی نشکنند).</li>
+    <li><b>زمان‌بند:</b> ضربان <code>health-heartbeat</code> (هر دقیقه) + <code>morning-digest</code> (۰۷:۰۰) — هر دو به همان کرون دقیقه‌ای cPanel وابسته‌اند.</li>
+    <li><b>مسیر عمومی جدید:</b> <code>ical/*</code> در PUBLIC_PATTERNS (توکن‌محور، بدون داده مالی).</li>
+  </ul>
+</div>
+
+<footer>گزارش اجرای اولویت‌های ۱، ۲ و ۳ — سامانه CRM فن آوران دریا | نسخه ۵.۵۷ | ۱۴۰۵/۰۷/۰۲</footer>
+</div>
+</body>
+</html>

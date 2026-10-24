@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>گزارش بازبینی جامع ۰ تا ۱۰۰ و پیشنهادهای توسعه — سامانه فن آوران دریا v5.48</title>
+<style>
+  body{font-family:Tahoma,'Segoe UI',sans-serif;background:#f4f6fa;color:#1a2233;margin:0;padding:24px;line-height:1.9}
+  .wrap{max-width:1060px;margin:0 auto}
+  h1{color:#0b3d66;font-size:22px;border-bottom:3px solid #0b3d66;padding-bottom:10px}
+  h2{color:#0b3d66;font-size:18px;margin-top:34px;border-right:5px solid #2e86c1;padding-right:10px}
+  h3{color:#154360;font-size:15px}
+  table{border-collapse:collapse;width:100%;background:#fff;margin:12px 0;font-size:13px}
+  th{background:#0b3d66;color:#fff;padding:8px 10px;text-align:right}
+  td{border:1px solid #d5dbe3;padding:7px 10px;vertical-align:top}
+  tr:nth-child(even){background:#f6f9fc}
+  .ok{color:#1e8449;font-weight:bold}
+  .warn{color:#b9770e;font-weight:bold}
+  .bad{color:#c0392b;font-weight:bold}
+  .badge{display:inline-block;background:#eaf2f8;border:1px solid #aed6f1;border-radius:6px;padding:1px 8px;font-size:12px;margin:1px}
+  .p1{background:#fdedec;border:1px solid #f1948a}
+  .p2{background:#fef9e7;border:1px solid #f7dc6f}
+  .p3{background:#eafaf1;border:1px solid #82e0aa}
+  code{background:#eef2f7;border-radius:4px;padding:1px 6px;font-size:12px;direction:ltr;display:inline-block}
+  .box{background:#fff;border:1px solid #d5dbe3;border-radius:10px;padding:14px 18px;margin:10px 0}
+  .muted{color:#6b7787;font-size:12px}
+</style>
+</head>
+<body><div class="wrap">
+
+<h1>🔍 گزارش بازبینی جامع «۰ تا ۱۰۰» + پیشنهادهای توسعه</h1>
+<p class="muted">سامانه جامع CRM/ERP شرکت فن آوران دریا — نسخه بررسی‌شده: <b>5.48</b> — تاریخ بازبینی: ۲۹ شهریور ۱۴۰۵ (2026-09-20)</p>
+
+<h2>۱) خلاصه اجرایی</h2>
+<div class="box">
+سامانه در نسخه 5.48 از نظر <b>عملکرد، پایداری و پوشش تست</b> در وضعیت بسیار خوبی است: تمام ۴۳ تست رگرسیون (۱۰۲۸ سنجش) سبز، تمام ۱۶۰ مسیر GET بدون خطای 5xx، نصب از صفر از ZIP انتشار موفق، و بسته انتشار سالم و کامل است. نقاط قوت اصلی: پوشش کارکردی فوق‌العاده گسترده (۱۵ گروه منو، ~۱۲۰ صفحه، ۷۹۶ مسیر، ۱۷۰ جدول)، معماری سرویس‌محور تمیز (۵۷ سرویس)، ممیزی و قفل دوره مالی، و مستندسازی نمونه‌وار. مهم‌ترین حوزه‌های بهبود: <b>تراکنش‌های اتمیک دیتابیس (هیچ DB::transaction در کد نیست)</b>، شکستن کنترلر غول‌پیکر تنخواه (۲۳۶۳ خط)، مرکز اعلان داخلی (زنگوله)، بازیابی بکاپ از داخل پنل، و CSP در هدرهای امنیتی.
+</div>
+
+<h2>۲) نتایج راستی‌آزمایی این بازبینی (تست زنده)</h2>
+<table>
+<tr><th>سنجه</th><th>نتیجه</th><th>جزئیات</th></tr>
+<tr><td>تست رگرسیون کامل</td><td class="ok">✓ سبز</td><td>43 passed — 1028 assertions — 145s</td></tr>
+<tr><td>اسکن سراسری صفحات</td><td class="ok">✓ سالم</td><td>۱۶۰ مسیر GET بدون پارامتر با لاگین مدیر: هیچ 5xx</td></tr>
+<tr><td>نصب از صفر از ZIP انتشار</td><td class="ok">✓ موفق</td><td>SQLite + دمو → «ورود به سامانه» (پورت 8250)</td></tr>
+<tr><td>سلامت ZIP انتشار</td><td class="ok">✓ سالم</td><td>unzip -t بدون خطا؛ ۶ راهنمای HTML + vendor داخل بسته</td></tr>
+<tr><td>سینتکس PHP5-parseable</td><td class="ok">✓</td><td>index.php و install.php — php -l بدون خطا</td></tr>
+<tr><td>Push گیت‌هاب</td><td class="bad">✗ مسدود</td><td>کلید Deploy همچنان Permission denied — v5.31..v5.48 فقط در ZIP</td></tr>
+</table>
+
+<h2>۳) نمای کلان ساختار پروژه</h2>
+<table>
+<tr><th>مؤلفه</th><th>مقدار</th><th>ارزیابی</th></tr>
+<tr><td>فریم‌ورک</td><td>Laravel 10.50.3 / PHP ≥ 8.1</td><td class="ok">مناسب هاست اشتراکی ایرانی</td></tr>
+<tr><td>مسیرها (Routes)</td><td>۷۹۶ (تنخواه ۸۰، حقوق ۳۹، ماشین‌آلات ۲۸، پرسنل ۲۸، …)</td><td class="ok">همه POST/DELETE پشت میدل‌ور perm (۴۴۸/۴۴۸)</td></tr>
+<tr><td>کنترلرها</td><td>۷۱ فایل / ۱۸,۶۶۱ خط</td><td class="warn">PettyCashController با ۲۳۶۳ خط بیش‌ازحد بزرگ</td></tr>
+<tr><td>سرویس‌ها</td><td>۵۷ سرویس / ۱۰,۵۴۲ خط</td><td class="ok">تفکیک منطق تجاری خوب</td></tr>
+<tr><td>مدل‌ها / جداول</td><td>۱۶۳ مدل / ۱۷۰ جدول (مایگریشن واحد idempotent)</td><td class="ok">۶۲ ایندکس + ۷۷ یونیک</td></tr>
+<tr><td>ویوها</td><td>۲۲۶ بلید / ۶۶ پوشه — تمام RTL بدون CDN خارجی</td><td class="ok">—</td></tr>
+<tr><td>تست</td><td>۴۳ تست / ۱۰۲۸ سنجش روی دیتابیس دمو</td><td class="ok">پوشش رگرسیون نسخه‌به‌نسخه</td></tr>
+<tr><td>مستندات</td><td>README دو‌زبانه + ۶ راهنمای HTML + تاریخچه توسعه</td><td class="ok">همگام با 5.48</td></tr>
+</table>
+
+<h2>۴) ارزیابی امنیتی</h2>
+<table>
+<tr><th>حوزه</th><th>وضعیت</th><th>یافته</th></tr>
+<tr><td>احراز هویت</td><td class="ok">قوی</td><td>قفل ۵ تلاش/۵ دقیقه + RateLimiter ثبت‌نام + 2FA (TOTP) + خروج همه دستگاه‌ها (Session Epoch)</td></tr>
+<tr><td>مجوزدهی</td><td class="ok">قوی</td><td>میدل‌ور perm روی ۱۰۰٪ مسیرهای نوشتنی + حفاظ سراسری RequireLoginExceptPublic + act (ویرایش/حذف ماژولی)</td></tr>
+<tr><td>SQL Injection</td><td class="ok">پاک</td><td>تمام orderByRaw/whereRaw بررسی شد — همگی رشته ثابت بدون ورودی کاربر</td></tr>
+<tr><td>XSS</td><td class="ok">قابل قبول</td><td>موارد <code>{!!</code> بررسی شد — عمدتاً SVG/HTML تولیدی داخلی (فرم بیمه، QR)؛ ورودی کاربر escape می‌شود</td></tr>
+<tr><td>آپلود فایل</td><td class="ok">خوب</td><td>mimes + max روی همه آپلودها؛ فقط ۲ مورد <code>nullable|file</code> بدون mimes (کم‌ریسک)</td></tr>
+<tr><td>هدرهای امنیتی</td><td class="warn">ناقص</td><td>X-Frame-Options / nosniff / Referrer-Policy / Permissions-Policy ✓ — اما <b>CSP و HSTS</b> نیست</td></tr>
+<tr><td>htaccess</td><td class="ok">خوب</td><td>بلاک .env و پوشه‌های حساس؛ بدون Options (سازگار هاست ایرانی)</td></tr>
+<tr><td>ممیزی (Audit)</td><td class="ok">خوب</td><td>AuditLogger در ۲۴ کنترلر + audit.history با ۱۳ نوع + LogDataExports برای خروج داده</td></tr>
+</table>
+
+<h2>۵) نقاط ضعف ساختاری یافت‌شده (به‌ترتیب اهمیت)</h2>
+<table>
+<tr><th>#</th><th>یافته</th><th>ریسک</th><th>راهکار پیشنهادی</th></tr>
+<tr class="p1"><td>۱</td><td><b>هیچ DB::transaction در کل پروژه نیست.</b> عملیات چندمرحله‌ای (سند GL = سربرگ + سطرها، بستن دوره تنخواه، import صورتحساب، ثبت حقوق) در صورت قطع اتصال وسط کار، داده نیمه‌کاره می‌گذارد. روی هاست اشتراکی با MySQL این ریسک واقعی است.</td><td class="bad">بالا</td><td>پیچیدن نقاط بحرانی در <code>DB::transaction(fn()=>...)</code>: GlService::post، closePeriod/reopenPeriod، importStatement، resyncGroupedExpense، payroll finalize، تسویه صیادان</td></tr>
+<tr class="p1"><td>۲</td><td><b>PettyCashController = ۲۳۶۳ خط</b> (۱۲.۵٪ کل کنترلرها). نگهداری و ریسک رگرسیون بالا؛ منطق تجاری با HTTP مخلوط است.</td><td class="warn">متوسط</td><td>شکستن به ۴–۵ کنترلر (Funds/Statements/Expenses/Contacts/Periods) یا انتقال منطق باقی‌مانده به PettyCashSuiteService — بدون تغییر URL</td></tr>
+<tr class="p2"><td>۳</td><td><b>بازیابی بکاپ از پنل وجود ندارد</b> — بکاپ ساخته/دانلود می‌شود اما restore فقط دستی (phpMyAdmin) ممکن است. در بحران، مدیر غیر فنی گیر می‌کند.</td><td class="warn">متوسط</td><td>دکمه «بازیابی از این بکاپ» با تأیید دومرحله‌ای + رمز مدیر + بکاپ خودکار قبل از بازیابی</td></tr>
+<tr class="p2"><td>۴</td><td><b>مرکز اعلان داخلی (زنگوله) نیست</b> — اطلاع‌رسانی فقط پیامک/ربات است؛ اگر پنل کاوه‌نگار نباشد کاربر داخل سامانه هیچ اعلانی نمی‌بیند (درخواست در انتظار، شارژ تأییدشده، مأموریت جدید…).</td><td class="warn">متوسط</td><td>جدول <code>user_alerts</code> + آیکن 🔔 با شمارنده در هدر + polling سبک مثل چت — بدون نیاز به WebSocket</td></tr>
+<tr class="p2"><td>۵</td><td><b>CSP و HSTS در SecurityHeaders نیست</b> — چون هیچ CDN خارجی ندارید، CSP سخت‌گیرانه ارزان و بی‌دردسر است.</td><td class="warn">متوسط</td><td><code>Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'</code> + HSTS فقط وقتی HTTPS فعال است (سوییچ در تنظیمات)</td></tr>
+<tr class="p3"><td>۶</td><td><b>FormRequest ندارید</b> — تمام ولیدیشن‌ها inline داخل کنترلر است. کار می‌کند اما قواعد تکراری (موبایل، کد ملی، تاریخ شمسی) در ده‌ها جا کپی شده.</td><td class="p3">پایین</td><td>حداقل: کلاس <code>Rules/</code> مشترک (Mobile، NationalCode، JalaliDate) و استفاده در validateهای موجود</td></tr>
+<tr class="p3"><td>۷</td><td><b>صف (Queue) sync است</b> — ارسال پیامک/ربات حین درخواست وب انجام می‌شود؛ اگر API کند باشد (timeout 15s × چند کانال) کاربر منتظر می‌ماند.</td><td class="p3">پایین</td><td>روی هاست اشتراکی: <code>QUEUE_CONNECTION=database</code> + کران <code>queue:work --stop-when-empty</code> هر دقیقه کنار schedule:run</td></tr>
+<tr class="p3"><td>۸</td><td>مقداری N+1 پنهان در صفحات پرترافیک محتمل است (بلیدهای بزرگ)؛ فعلاً با حجم داده دمو مشکلی دیده نشد.</td><td class="p3">پایین</td><td>فعال‌سازی <code>Model::preventLazyLoading(!app()->isProduction())</code> در AppServiceProvider برای شکار در توسعه</td></tr>
+</table>
+
+<h2>۶) امکانات موجود — نقشه پوشش کارکردی (۱۵ حوزه)</h2>
+<table>
+<tr><th>حوزه</th><th>پوشش فعلی</th><th>کامل؟</th></tr>
+<tr><td>👥 منابع انسانی</td><td>پرسنل، شرح وظایف، ارزیابی، آموزش، چارت، HSE، شیفت/روستر، حضورغیاب، تقویم، بیمه، قراردادها+امضا، GPS، استخدام</td><td class="ok">بسیار کامل</td></tr>
+<tr><td>💰 حقوق و دستمزد</td><td>موتور حقوق، حق اولاد م۸۶، گزارش‌های قانونی بیمه/مالیات، دیسکت بیمه، نامه بانکی، عیدی/سنوات، سلامت مالی</td><td class="ok">بسیار کامل</td></tr>
+<tr><td>🏦 حسابداری و مالی</td><td>GL دوبل، چک، صورت مالی بانکی، مالی طرف‌ها، دارایی ثابت/استهلاک، بودجه، اقساط</td><td class="ok">خوب — گزارش‌های مالی نهایی (تراز/سود‌وزیان) جای رشد دارد</td></tr>
+<tr><td>💵 تنخواه‌گردان</td><td>۸۰ مسیر: صندوق/شارژ/هزینه، import سه‌فرمت بانکی، استعلام زحل، دفترچه مخاطبین، تطبیق، دوره‌ها+قفل، سند GL، داشبورد، ربات، OCR</td><td class="ok">ممتاز — کامل‌ترین ماژول</td></tr>
+<tr><td>⚖️ باسکول / 🏭 تولید / 🐟 صیادان</td><td>توزین، تولید، پرداخت صیادان + تطبیق</td><td class="ok">کامل برای نیاز کارخانه</td></tr>
+<tr><td>🛒 بازرگانی و فروش</td><td>مشتریان، قیف فروش، فاکتور، مودیان (mock)، NTSW (mock)، بازدید نمایشگاه</td><td class="warn">وابسته به فعال‌سازی درگاه‌های واقعی</td></tr>
+<tr><td>📨 اداری</td><td>نامه‌نگاری داخلی/وارده‌صادره، امضای فیزیکی/مطمئن، دفتر شرکت‌ها</td><td class="ok">کامل</td></tr>
+<tr><td>🔧 فنی و انبار</td><td>انبار+انبارگردانی، ماشین‌آلات (۲۸ مسیر)، حمل</td><td class="ok">کامل</td></tr>
+<tr><td>📢 اطلاع‌رسانی / 🤝 همکاری</td><td>پیامک ۲پنل، ۳ ربات، چت (polling)، تسک، یادداشت، درخواست‌ها+گردش تأیید</td><td class="ok">خوب</td></tr>
+<tr><td>⚙️ سیستم</td><td>نقش‌ها، ممیزی، بکاپ+ابری، بروزرسانی، جستجوی سراسری، گزارش‌ساز، BI، PWA، TV کارخانه</td><td class="ok">خوب</td></tr>
+</table>
+
+<h2>۷) پیشنهادهای افزایش امکانات — اولویت‌بندی‌شده</h2>
+
+<h3>🔴 اولویت ۱ — ارزش فوری برای بهره‌برداری (۱ تا ۲ نسخه آینده)</h3>
+<table>
+<tr><th>#</th><th>پیشنهاد</th><th>چرا</th><th>حجم کار</th></tr>
+<tr><td>۱</td><td><b>اتمیک‌سازی تراکنش‌های مالی</b> (DB::transaction در ~۱۲ نقطه بحرانی)</td><td>تنها ریسک یکپارچگی داده باقی‌مانده؛ بی‌اثر بر UI</td><td>کم</td></tr>
+<tr><td>۲</td><td><b>مرکز اعلان داخلی 🔔</b> — زنگوله در هدر + صفحه «اعلان‌های من» + تیک خوانده‌شد؛ تولید اعلان از رویدادهای موجود (درخواست جدید، تأیید ثبت‌نام، شارژ تنخواه، سررسید چک، مأموریت)</td><td>وقتی پیامک قطع/تمام است سامانه لال نمی‌شود؛ کاهش هزینه پیامک</td><td>متوسط</td></tr>
+<tr><td>۳</td><td><b>بازیابی بکاپ از پنل</b> + تست دوره‌ای سلامت بکاپ (باز کردن ZIP و شمارش جداول)</td><td>تکمیل چرخه Disaster Recovery برای مدیر غیر فنی</td><td>متوسط</td></tr>
+<tr><td>۴</td><td><b>گزارش‌های مالی نهایی GL</b>: تراز آزمایشی، سود و زیان ساده، دفتر معین با فیلتر حساب/بازه شمسی + خروجی اکسل/PDF</td><td>GL دوبل هست اما خروجی مدیریتی استاندارد آن هنوز کم است؛ حسابدار شیراز مستقیم استفاده می‌کند</td><td>متوسط</td></tr>
+<tr><td>۵</td><td><b>CSP + HSTS اختیاری</b> در SecurityHeaders + سوییچ در تنظیمات امنیت</td><td>ارتقای امنیتی ارزان؛ بدون CDN خارجی ریسک شکستن صفحه تقریباً صفر</td><td>کم</td></tr>
+<tr><td>۶</td><td><b>داشبورد مدیرعامل یکپارچه</b>: کارت‌های نقدینگی (بانک+تنخواه)، چک‌های سررسید ۷ روز، تولید هفته، حقوق ماه، درخواست‌های معطل — با درایل‌داون</td><td>الان داده در ۱۵ ماژول پخش است؛ مدیر یک صفحه «وضعیت امروز شرکت» می‌خواهد</td><td>متوسط</td></tr>
+</table>
+
+<h3>🟡 اولویت ۲ — میان‌مدت (۳ تا ۶ ماه)</h3>
+<table>
+<tr><td>۷</td><td><b>صف database برای پیامک/ربات</b> — ارسال‌های گروهی (دعوت ربات، حقوق) غیرمسدودکننده شود؛ سازگار cPanel با کران موجود</td><td>کم</td></tr>
+<tr><td>۸</td><td><b>ریفکتور PettyCashController</b> به ۴–۵ کنترلر با همان مسیرها + انتقال منطق به سرویس — پشت سپر تست ۱۰۲۸ سنجشی موجود</td><td>متوسط</td></tr>
+<tr><td>۹</td><td><b>یادآور خودکار سررسیدها</b> در scheduler: چک‌ها (۳ روز قبل)، پایان قرارداد کار، اتمام اعتبار گواهینامه/بیمه‌نامه ماشین‌آلات، پیگیری سرنخ فروش — پیامک/ربات/اعلان داخلی</td><td>متوسط</td></tr>
+<tr><td>۱۰</td><td><b>حالت آفلاین PWA برای GPS و باسکول</b> — ثبت در IndexedDB و sync هنگام اتصال (اینترنت بندرجاسک ناپایدار است)</td><td>زیاد</td></tr>
+<tr><td>۱۱</td><td><b>گزارش‌ساز: افزودن ماژول‌های جا‌مانده</b> (تنخواه، GL، تولید، انبار، صیادان) + نمودار + ذخیره گزارش‌های پرکاربرد</td><td>متوسط</td></tr>
+<tr><td>۱۲</td><td><b>آرشیو اسناد پرسنلی</b> — پوشه مدارک هر پرسنل (شناسنامه، مدرک، گواهی) با کنترل دسترسی و انقضا</td><td>کم</td></tr>
+</table>
+
+<h3>🟢 اولویت ۳ — بلندمدت / وابسته به اقدام کارفرما</h3>
+<table>
+<tr><td>۱۳</td><td>فعال‌سازی درگاه‌های واقعی: کاوه‌نگار، زحل، مودیان (گواهی)، NTSW — کد mock آماده است، فقط توکن/گواهی می‌خواهد</td></tr>
+<tr><td>۱۴</td><td>چنددفتری/چندشرکتی کامل (company_id در GL موجود است — تعمیم به سایر ماژول‌ها)</td></tr>
+<tr><td>۱۵</td><td>BI پیش‌بینانه: تناژ صید فصلی از تاریخچه باسکول، پیش‌بینی نقدینگی از چک+حقوق+تنخواه</td></tr>
+<tr><td>۱۶</td><td>چت WebSocket واقعی (نیاز به هاست VPS) — polling فعلی برای هاست اشتراکی انتخاب درستی است</td></tr>
+<tr><td>۱۷</td><td>رفع کلید Deploy گیت‌هاب و push کامل v5.31..v5.48 (اقدام کارفرما: ثبت کلید عمومی جدید)</td></tr>
+</table>
+
+<h2>۸) جمع‌بندی نمره‌ای</h2>
+<table>
+<tr><th>محور</th><th>نمره (از ۱۰)</th><th>توضیح</th></tr>
+<tr><td>پوشش کارکردی</td><td class="ok">۹.۵</td><td>عملاً ERP کامل کارخانه؛ فقط گزارش‌های مالی نهایی GL کم است</td></tr>
+<tr><td>امنیت</td><td class="ok">۸.۵</td><td>perm سراسری + 2FA + ممیزی؛ کسری: CSP/HSTS</td></tr>
+<tr><td>یکپارچگی داده</td><td class="warn">۷</td><td>قفل دوره و ضدتکرار عالی؛ کسری: تراکنش اتمیک DB</td></tr>
+<tr><td>کیفیت کد و معماری</td><td class="ok">۸</td><td>سرویس‌محور تمیز؛ کسری: کنترلر تنخواه غول‌پیکر، ولیدیشن تکراری</td></tr>
+<tr><td>تست و پایداری</td><td class="ok">۹</td><td>۱۰۲۸ سنجش + تست نصب از صفر هر نسخه</td></tr>
+<tr><td>مستندسازی</td><td class="ok">۱۰</td><td>۶ راهنمای HTML + تاریخچه + README دوزبانه، همگام</td></tr>
+<tr><td>تجربه کاربری</td><td class="ok">۸</td><td>RTL تمیز، PWA، منوی مجوزمحور؛ کسری: اعلان داخلی، داشبورد مدیریتی یکپارچه</td></tr>
+</table>
+
+<p class="muted">این گزارش نتیجه بازبینی زنده کد، اجرای کامل تست‌ها، اسکن ۱۶۰ صفحه با کاربر مدیر، بررسی خط‌به‌خط میدل‌ورها/کوئری‌های خام/آپلودها و نصب آزمایشی از بسته انتشار v5.48 است.</p>
+
+</div></body>
+</html>

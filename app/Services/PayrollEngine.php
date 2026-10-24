@@ -336,6 +336,29 @@ class PayrollEngine
         // ---------- ورودی‌های دستی ----------
         $productionBonus = (float)($manual['production_bonus'] ?? 0);
         $reward          = (float)($manual['reward'] ?? 0);
+
+        /* 📊 (v5.54) ضریب KPI روی پاداش تولید: امتیاز آخرین ارزیابی عملکرد سال
+         * (hrpro.reviews — total_score از ۱۰۰) به‌صورت ضریب ۰..۱ روی production_bonus
+         * اثر می‌گذارد — فعال‌سازی با کلید kpi_bonus_enabled در تنظیمات پیشرفته. */
+        $kpiFactor = null;
+        try {
+            if ($productionBonus > 0 && \App\Models\AppSetting::get('kpi_bonus_enabled') === '1') {
+                $score = \App\Models\PerformanceReview::where('personnel_id', $p->id)
+                    ->where('year', $jYear)->orderByDesc('id')->value('total_score');
+                if ($score !== null) {
+                    $kpiFactor = round(min(100, max(0, (float) $score)) / 100, 2);
+                    $productionBonus = round($productionBonus * $kpiFactor);
+                }
+            }
+        } catch (\Throwable) {}
+
+        /* 💰 (v5.54) معوقات حقوقی (Retroactive) — تفاوت ماه‌های نهایی‌شده قبلی که
+         * به‌جای بازکردن دوره بسته، در فیش «ماه جاری» با ردیف شفاف درج می‌شود.
+         * در محاسبه مجدد گروهی، مقدار قبلاً درج‌شده فیش حفظ می‌شود؛ مالیات: مشمول
+         * (مانند پاداش موردی — ماهیت مزدی م۸۳ ق.م.م). */
+        $prevSlip = Payslip::where('personnel_id', $p->id)->where('year', $jYear)->where('month', $jMonth)->first();
+        $retroPay  = array_key_exists('retro_pay', $manual) ? (float) $manual['retro_pay'] : (float) ($prevSlip->retro_pay ?? 0);
+        $retroNote = array_key_exists('retro_pay', $manual) ? ($manual['retro_note'] ?? null) : ($prevSlip->retro_note ?? null);
         $attraction      = (float)($manual['attraction_allowance'] ?? $p->attraction_allowance ?? 0);
         $loan            = (float)($manual['loan_installment'] ?? 0);
         $advance         = (float)($manual['advance'] ?? 0);
@@ -400,6 +423,7 @@ class PayrollEngine
             + $otAmount + $fridayAmount + $nightAmount + $holidayAmount + $shiftAmount
             + $unusedLeaveAmount + $productionBonus + $reward + $attraction + $foodAllowance
             + $sickPayAmount  // کمک‌هزینه استعلاجی تکمیلی کارفرما (سیاست کارگاه — برچسب شفاف در فیش)
+            + $retroPay       // 💰 (v5.54) معوقات حقوقی ماه‌های نهایی‌شده قبل
             + $extraAllowances; // (v5.23) سایر سطوح مزدی اختصاصی پرسنل
 
         /* ═══ (v5.23) مالیات — موتور متمرکز TaxEngine منطبق با آرای دیوان عدالت اداری ═══
@@ -418,7 +442,7 @@ class PayrollEngine
             'holiday'            => $holidayAmount,
             'shift'              => $shiftAmount,
             'unused_leave'       => $unusedLeaveAmount,
-            'reward'             => $reward,
+            'reward'             => $reward + $retroPay, // (v5.54) معوقات مزدی مشمول مالیات مانند پاداش موردی
             'attraction'         => $attraction,
             'job_allowances'     => $extraJob,
             // رفاهی/انگیزشی به تبع شاغل (معاف در حالت قانونی)
@@ -470,6 +494,7 @@ class PayrollEngine
                 'shift_type' => $shiftType, 'shift_amount' => $shiftAmount,
                 'unused_leave_days' => $unusedLeaveDays, 'unused_leave_amount' => $unusedLeaveAmount,
                 'production_bonus' => $productionBonus, 'reward' => $reward,
+                'retro_pay' => $retroPay, 'retro_note' => $retroNote, 'kpi_factor' => $kpiFactor, // (v5.54)
                 'attraction_allowance' => $attraction,
                 'food_allowance' => $foodAllowance,
                 // (v5.23) سایر سطوح مزدی + تفکیک شفاف مالیاتی

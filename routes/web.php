@@ -39,6 +39,10 @@ Route::prefix('personnel')->name('personnel.')->middleware('perm:personnel.view'
     Route::post('/{person}/signature', [PersonnelController::class, 'uploadSignature'])->name('signature');
     Route::post('/{person}/photo', [PersonnelController::class, 'uploadPhoto'])->name('photo');            // (v5.24) عکس ۳×۴
     Route::delete('/{person}/photo', [PersonnelController::class, 'deletePhoto'])->name('photo.delete');
+    // 🗂 (v5.49) آرشیو مدارک پرسنلی — فایل خارج از public، دانلود فقط با مجوز
+    Route::post('/{person}/documents', [PersonnelController::class, 'storeDocument'])->name('documents.store');
+    Route::get('/{person}/documents/{document}', [PersonnelController::class, 'downloadDocument'])->name('documents.download');
+    Route::delete('/{person}/documents/{document}', [PersonnelController::class, 'destroyDocument'])->middleware('act:personnel,delete')->name('documents.destroy');
     // (v5.25) بانک انواع مزایای مزدی — باید قبل از /{person} تعریف شود تا مسیر ثابت بلعیده نشود
     Route::get('/allowance-types', [PersonnelController::class, 'allowanceTypes'])->middleware('perm:payroll.manage')->name('allowance-types');
     Route::post('/allowance-types', [PersonnelController::class, 'storeAllowanceType'])->middleware('perm:payroll.manage')->name('allowance-types.store');
@@ -98,9 +102,13 @@ Route::prefix('insurance-enrollment')->name('insurance-enrollment.')->middleware
 Route::prefix('payroll')->name('payroll.')->middleware('perm:payroll.view')->group(function () {
     Route::get('/', [PayrollController::class, 'index'])->name('index');
     Route::post('/calculate', [PayrollController::class, 'calculate'])->name('calculate');
+    Route::post('/retro', [PayrollController::class, 'retro'])->middleware('perm:payroll.manage')->name('retro'); // 💰 (v5.54) معوقات
     Route::post('/{payslip}/status', [PayrollController::class, 'setStatus'])->middleware('perm:payroll.manage')->name('slip-status');
     Route::post('/bulk-finalize', [PayrollController::class, 'bulkFinalize'])->middleware('perm:payroll.manage')->name('bulk-finalize');
     Route::post('/bulk-unfinalize', [PayrollController::class, 'bulkUnfinalize'])->middleware('perm:payroll.manage')->name('bulk-unfinalize');
+    // 🤖💵 (v5.55) ارسال فیش حقوقی به ربات پیام‌رسان پرسنل — تکی و گروهی (فقط نهایی/پرداخت‌شده)
+    Route::post('/send-bot-bulk', [PayrollController::class, 'sendBotBulk'])->middleware('perm:payroll.manage')->name('send-bot-bulk');
+    Route::post('/{payslip}/send-bot', [PayrollController::class, 'sendBot'])->middleware('perm:payroll.manage')->name('send-bot');
     Route::delete('/{payslip}', [PayrollController::class, 'destroy'])->middleware(['perm:payroll.manage', 'act:payroll,delete'])->name('slip-destroy');
     Route::get('/export', [PayrollController::class, 'export'])->name('export');
     Route::get('/{payslip}/print', [PayrollController::class, 'printSlip'])->name('print');
@@ -360,8 +368,10 @@ Route::prefix('notifications')->name('notifications.')->middleware('perm:notific
     Route::delete('/templates/{template}', [NotificationController::class, 'destroyTemplate'])->name('templates.destroy');
     Route::get('/settings', [NotificationController::class, 'settings'])->name('settings');
     Route::post('/settings', [NotificationController::class, 'saveSettings'])->name('settings.save');
+    Route::post('/test-sms', [NotificationController::class, 'testSms'])->name('test-sms'); // (v5.40) پیامک آزمایشی
     Route::get('/bots', [NotificationController::class, 'bots'])->name('bots');
     Route::post('/bots/invite', [NotificationController::class, 'inviteBots'])->name('bots.invite');
+    Route::post('/bots/activation-sms', [NotificationController::class, 'sendActivationSms'])->name('bots.activation-sms'); // (v5.48) پیامک فعال‌سازی deep-link
     Route::put('/bots/{registration}', [NotificationController::class, 'updateBotStatus'])->name('bots.update');
 });
 
@@ -450,7 +460,11 @@ Route::prefix('requests')->name('requests.')->group(function () {
     Route::delete('/money/{moneyRequest}', [MoneyRequestController::class, 'destroy'])->name('money.destroy');
     // مرخصی با گردش کار (جدا)
     Route::get('/leaves', [MoneyRequestController::class, 'leaves'])->name('leaves');
+    Route::get('/leaves/balance', [MoneyRequestController::class, 'leaveBalance'])->name('leaves.balance'); // 🧮 (v5.54) مانده زنده
     Route::post('/leaves', [MoneyRequestController::class, 'storeLeave'])->name('leaves.store');
+    // 🔄 (v5.54) تعویض شیفت — ثبت توسط پرسنل، تایید سرپرست (requests.approve)
+    Route::post('/shift-swaps', [MoneyRequestController::class, 'storeShiftSwap'])->name('shift-swaps.store');
+    Route::post('/shift-swaps/{swap}/act', [MoneyRequestController::class, 'actShiftSwap'])->middleware('perm:requests.approve')->name('shift-swaps.act');
     Route::put('/leaves/{leave}', [MoneyRequestController::class, 'updateLeave'])->name('leaves.update');       // (v5.22) ویرایش کامل
     Route::post('/leaves/{leave}/act', [MoneyRequestController::class, 'actLeave'])->name('leaves.act');
     /* چاپ فرم‌های درخواست (A4 با گردش تایید و مبانی قانونی) */
@@ -487,6 +501,22 @@ Route::prefix('fisherfinance')->name('fisherfinance.')->middleware('perm:fisherf
 // وب‌هوک عمومی دریافت پیامک از اپ گوشی (بدون CSRF — با توکن اختصاصی)
 Route::post('/api/sms-webhook/{token}', [FishermanFinanceController::class, 'webhook'])
     ->name('sms.webhook')->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class]);
+
+/* ═══ ⏱ (v5.53) تمدید دستی نشست — دکمه «تمدید» بنر هشدار بیکاری
+ * (عبور این درخواست از میدل‌ور EnforceIdleTimeout خودش مهلت را از نو می‌کند) ═══ */
+Route::post('/session/keepalive', function () {
+    $idle = (int) \App\Http\Controllers\SettingsController::adv('sec_idle_minutes');
+    return response()->json(['ok' => true, 'idle_minutes' => $idle, 'renewed_at' => now()->getTimestamp()]);
+})->middleware('auth')->name('session.keepalive');
+
+/* ═══ 🔔 (v5.49) مرکز اعلان داخلی — هر کاربر فقط اعلان‌های خودش ═══ */
+Route::middleware('auth')->prefix('alerts')->name('alerts.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\AlertController::class, 'index'])->name('index');
+    Route::get('/count', [\App\Http\Controllers\AlertController::class, 'count'])->name('count');
+    Route::post('/read-all', [\App\Http\Controllers\AlertController::class, 'readAll'])->name('read-all');
+    Route::post('/clear-read', [\App\Http\Controllers\AlertController::class, 'clearRead'])->name('clear-read');
+    Route::post('/{alert}/read', [\App\Http\Controllers\AlertController::class, 'read'])->name('read');
+});
 
 /* ═══ بخش «من» — دسترسی هر پرسنل فقط به اسناد خودش ═══ */
 Route::middleware('auth')->prefix('my')->name('my.')->group(function () {
@@ -531,11 +561,22 @@ Route::get('/audit/{type}/{id}', function (string $type, int $id) {
         'shift-assignment' => \App\Models\ShiftAssignment::class,
         'debt' => \App\Models\PersonnelDebt::class,
         'payslip' => \App\Models\Payslip::class,
+        // (v5.45) تاریخچه کامل همه اجزای تنخواه — لاگ دائمی هر اقدام
+        'fund' => \App\Models\PettyCashFund::class,
+        'charge' => \App\Models\PettyCashCharge::class,
+        'statement' => \App\Models\BankStatement::class,
+        'txn' => \App\Models\BankTransaction::class,
+        'contact' => \App\Models\PettyCashContact::class,
+        'contact-number' => \App\Models\PettyCashContactNumber::class,
+        'bank-account' => \App\Models\BankAccount::class,
     ];
     abort_unless(isset($map[$type]), 404);
     // (v5.27 امنیتی) تاریخچه رکوردهای حساس فقط با مجوز ماژول مربوطه
     $permMap = ['expense' => 'finance.view', 'attendance' => 'attendance.view', 'shift-override' => 'attendance.view',
-                'shift-assignment' => 'attendance.view', 'debt' => 'payroll.view', 'payslip' => 'payroll.view'];
+                'shift-assignment' => 'attendance.view', 'debt' => 'payroll.view', 'payslip' => 'payroll.view',
+                'fund' => 'pettycash.own', 'charge' => 'pettycash.own', 'statement' => 'pettycash.own',
+                'txn' => 'pettycash.own', 'contact' => 'pettycash.own', 'contact-number' => 'pettycash.own',
+                'bank-account' => 'pettycash.own'];
     abort_unless(request()->user()?->hasPermission($permMap[$type]), 403, 'مجوز مشاهده تاریخچه این رکورد را ندارید.');
     $model = $map[$type]::findOrFail($id);
     return view('audit.history', [
@@ -552,6 +593,9 @@ Route::middleware('guest')->group(function () {
     Route::post('/login/password', [AuthController::class, 'loginPassword'])->name('login.password');
     Route::get('/login/verify', [AuthController::class, 'showVerify'])->name('login.verify');
     Route::post('/login/verify', [AuthController::class, 'verifyOtp'])->name('login.verify.post');
+    /* 📝 (v5.48) ثبت‌نام پرسنل با تعیین رمز — فعال‌سازی پس از تایید مدیر */
+    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/register', [AuthController::class, 'register'])->name('register.post');
 });
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 
@@ -809,8 +853,10 @@ Route::prefix('gl')->name('gl.')->middleware('perm:finance.view')->group(functio
     Route::get('/', [\App\Http\Controllers\GlController::class, 'index'])->name('index');
     Route::post('/', [\App\Http\Controllers\GlController::class, 'store'])->name('store');
     Route::post('/post-payroll', [\App\Http\Controllers\GlController::class, 'postPayroll'])->name('post-payroll');
+    Route::post('/post-accrual', [\App\Http\Controllers\GlController::class, 'postAccrual'])->name('post-accrual'); // 🧮 (v5.54) تعهدی عیدی/سنوات
     Route::post('/post-invoices', [\App\Http\Controllers\GlController::class, 'postInvoices'])->name('post-invoices');
     Route::get('/trial', [\App\Http\Controllers\GlController::class, 'trial'])->name('trial');
+    Route::get('/profit-loss', [\App\Http\Controllers\GlController::class, 'profitLoss'])->name('profit-loss'); // 📈 (v5.49)
     Route::get('/ledger/{account}', [\App\Http\Controllers\GlController::class, 'ledger'])->name('ledger');
     Route::get('/export-journal', [\App\Http\Controllers\GlController::class, 'exportJournal'])->name('export-journal');
     Route::delete('/{entry}', [\App\Http\Controllers\GlController::class, 'destroy'])->middleware('act:gl,delete')->name('destroy');
@@ -826,6 +872,38 @@ Route::prefix('secure-sign')->name('securesign.')->middleware('auth')->group(fun
 });
 // اصالت‌سنجی عمومی امضای مطمئن — بدون لاگین
 Route::get('/v/{token}', [\App\Http\Controllers\SecureSignController::class, 'publicVerify'])->name('securesign.verify');
+
+/* ================= 🏛 داشبورد مدیرعامل (v5.49) ================= */
+
+Route::get('/executive', [\App\Http\Controllers\ExecutiveController::class, 'index'])->middleware('perm:finance.view')->name('executive.index');
+// ☀️ (v5.55) ارسال دستی/آزمایشی خلاصه صبحگاهی مدیرعامل
+Route::post('/executive/digest', [\App\Http\Controllers\ExecutiveController::class, 'sendDigest'])->middleware('perm:finance.view')->name('executive.digest');
+
+/* ═══ 👥 (v5.56) داشبورد سرپرست «تیم من» — زیرمجموعه‌های مستقیم چارت (بدون داده مزدی) ═══ */
+Route::get('/team', [\App\Http\Controllers\TeamController::class, 'index'])->middleware('auth')->name('team.index');
+
+/* ═══ 📢 (v5.56) ابلاغیه رسمی با تایید خواندن (Read-Confirm) ═══ */
+Route::prefix('announcements')->name('announcements.')->middleware('auth')->group(function () {
+    Route::get('/', [\App\Http\Controllers\AnnouncementController::class, 'index'])->name('index');
+    Route::post('/', [\App\Http\Controllers\AnnouncementController::class, 'store'])->middleware('perm:personnel.manage')->name('store');
+    Route::get('/{announcement}', [\App\Http\Controllers\AnnouncementController::class, 'show'])->name('show');
+    Route::post('/{announcement}/confirm', [\App\Http\Controllers\AnnouncementController::class, 'confirm'])->name('confirm');
+    Route::post('/{announcement}/remind', [\App\Http\Controllers\AnnouncementController::class, 'remind'])->middleware('perm:personnel.manage')->name('remind');
+    Route::post('/{announcement}/toggle', [\App\Http\Controllers\AnnouncementController::class, 'toggle'])->middleware('perm:personnel.manage')->name('toggle');
+});
+
+/* ═══ 🩺 (v5.57) سلامت سامانه + نشست‌های فعال با قطع تکی ═══ */
+Route::prefix('health')->name('health.')->middleware(['auth', 'perm:system.manage'])->group(function () {
+    Route::get('/', [\App\Http\Controllers\HealthController::class, 'index'])->name('index');
+    Route::post('/sessions/{usession}/kill', [\App\Http\Controllers\HealthController::class, 'killSession'])->name('kill-session');
+});
+// قطع نشست‌های «خود» کاربر از صفحه امنیت حساب — بدون نیاز به مجوز مدیریتی
+Route::post('/security/sessions/{usession}/kill', [\App\Http\Controllers\HealthController::class, 'killOwnSession'])
+    ->middleware('auth')->name('security.kill-session');
+
+/* ═══ 📅 (v5.55) تقویم iCal شیفت‌ها — لینک توکن‌دار شخصی (بدون لاگین؛ تقویم گوشی کوکی ندارد) ═══ */
+Route::get('/ical/{token}', [\App\Http\Controllers\IcalController::class, 'shifts'])->name('ical.shifts');
+Route::post('/profile/ical-reset', [\App\Http\Controllers\IcalController::class, 'reset'])->middleware('auth')->name('profile.ical-reset');
 
 /* ================= هوش تجاری (v5.13) ================= */
 
@@ -895,6 +973,8 @@ Route::prefix('backups')->name('backups.')->middleware(['auth', 'perm:system.man
     Route::post('/settings', [\App\Http\Controllers\BackupController::class, 'saveSettings'])->name('settings');
     Route::post('/{backup}/send', [\App\Http\Controllers\BackupController::class, 'send'])->name('send');
     Route::post('/{backup}/confirm-download', [\App\Http\Controllers\BackupController::class, 'confirmDownload'])->name('confirm');
+    Route::post('/{backup}/verify', [\App\Http\Controllers\BackupController::class, 'verifyBackup'])->name('verify');   // ♻️ (v5.49) راستی‌آزمایی سلامت
+    Route::post('/{backup}/restore', [\App\Http\Controllers\BackupController::class, 'restore'])->name('restore');      // ♻️ (v5.49) بازیابی با رمز مدیر
     Route::delete('/{backup}', [\App\Http\Controllers\BackupController::class, 'destroy'])->name('destroy');
 });
 // دانلود بک‌آپ با توکن امن (لینک داخل ربات — بدون لاگین)
@@ -960,6 +1040,8 @@ Route::prefix('settings')->name('settings.')->middleware(['auth', 'perm:system.m
     Route::post('/colors-reset', [\App\Http\Controllers\SettingsController::class, 'resetColors'])->name('colors.reset');
     Route::post('/system', [\App\Http\Controllers\SettingsController::class, 'saveSystem'])->name('system');
     Route::post('/advanced', [\App\Http\Controllers\SettingsController::class, 'saveAdvanced'])->name('advanced');
+    Route::post('/department-grace', [\App\Http\Controllers\SettingsController::class, 'saveDepartmentGrace'])->name('department-grace'); // 🏭 (v5.54)
+    Route::post('/zohal', [\App\Http\Controllers\SettingsController::class, 'saveZohal'])->name('zohal'); // (v5.39) توکن استعلام زحل
     /* سیاست‌نامه حریم خصوصی + تعهدنامه محرمانگی (چاپی) */
     Route::get('/privacy-policy', fn () => view('settings.privacy-policy'))->name('privacy');
     /* تغییرات نسخه (Changelog) — نمایش تاریخچه کامل نسخه‌ها */
@@ -982,6 +1064,91 @@ Route::prefix('pettycash')->name('pettycash.')->middleware('auth')->group(functi
     Route::get('/{fund}/print', [\App\Http\Controllers\PettyCashController::class, 'printStatement'])->name('print');
     Route::get('/', [\App\Http\Controllers\PettyCashController::class, 'index'])->name('index');
     Route::post('/funds', [\App\Http\Controllers\PettyCashController::class, 'storeFund'])->name('funds.store');
+    /* (v5.38) ویرایش/حذف کامل همه بخش‌های تنخواه: تنخواه، شارژ، تخصیص تراکنش، هزینه سرجمع، ارجاع بازبینی */
+    Route::put('/funds/{fund}', [\App\Http\Controllers\PettyCashController::class, 'updateFund'])->name('funds.update');
+    Route::delete('/funds/{fund}', [\App\Http\Controllers\PettyCashController::class, 'destroyFund'])->name('funds.destroy');
+    Route::put('/charges/{charge}', [\App\Http\Controllers\PettyCashController::class, 'updateCharge'])->name('charges.update');
+    Route::delete('/charges/{charge}', [\App\Http\Controllers\PettyCashController::class, 'destroyCharge'])->name('charges.destroy');
+    Route::post('/txns/{txn}/detach', [\App\Http\Controllers\PettyCashController::class, 'detachTxn'])->name('txn.detach');
+    /* (v5.39) دسته‌بندی واریزها + دفترچه مخاطبین (واریزکننده/دریافت‌کننده) + استعلام کارت/شبا زحل */
+    Route::post('/txns/{txn}/classify', [\App\Http\Controllers\PettyCashController::class, 'classifyTxn'])->name('txn.classify');
+    Route::get('/hub/contacts', [\App\Http\Controllers\PettyCashController::class, 'hubContacts'])->name('hub.contacts'); // (v5.40) ⚠ مسیر ثابت قبل از /{fund}/contacts
+    Route::get('/{fund}/contacts', [\App\Http\Controllers\PettyCashController::class, 'contacts'])->name('contacts');
+    Route::get('/{fund}/contacts/{contact}', [\App\Http\Controllers\PettyCashController::class, 'showContact'])->name('contacts.show'); // (v5.41) پروفایل مخاطب
+    Route::post('/{fund}/contacts', [\App\Http\Controllers\PettyCashController::class, 'storeContact'])->name('contacts.store');
+    /* ⚖ (v5.41) مغایرت‌گیری شارژ دفتری ↔ واریز بانکی */
+    Route::get('/{fund}/reconcile', [\App\Http\Controllers\PettyCashController::class, 'reconcile'])->name('reconcile');
+    Route::post('/{fund}/reconcile/auto', [\App\Http\Controllers\PettyCashController::class, 'reconcileAuto'])->name('reconcile.auto');
+    Route::post('/{fund}/reconcile/match', [\App\Http\Controllers\PettyCashController::class, 'reconcileMatch'])->name('reconcile.match');
+    Route::post('/{fund}/reconcile/unmatch/{charge}', [\App\Http\Controllers\PettyCashController::class, 'reconcileUnmatch'])->name('reconcile.unmatch');
+    Route::post('/{fund}/reconcile/create-charge', [\App\Http\Controllers\PettyCashController::class, 'reconcileCreateCharge'])->name('reconcile.create-charge');
+    Route::put('/{fund}/contacts/{contact}', [\App\Http\Controllers\PettyCashController::class, 'updateContact'])->name('contacts.update');
+    Route::delete('/{fund}/contacts/{contact}', [\App\Http\Controllers\PettyCashController::class, 'destroyContact'])->name('contacts.destroy');
+    Route::post('/{fund}/contact-numbers', [\App\Http\Controllers\PettyCashController::class, 'storeContactNumber'])->name('contact-numbers.store');
+    Route::put('/{fund}/contact-numbers/{number}', [\App\Http\Controllers\PettyCashController::class, 'updateContactNumber'])->name('contact-numbers.update');
+    Route::delete('/{fund}/contact-numbers/{number}', [\App\Http\Controllers\PettyCashController::class, 'destroyContactNumber'])->name('contact-numbers.destroy');
+    Route::post('/{fund}/collect-numbers', [\App\Http\Controllers\PettyCashController::class, 'collectNumbers'])->name('collect-numbers');
+    Route::post('/{fund}/inquire-numbers', [\App\Http\Controllers\PettyCashController::class, 'inquireNumbers'])->name('inquire-numbers');
+    Route::put('/expenses/{expense}/grouped', [\App\Http\Controllers\PettyCashController::class, 'updateGroupedExpense'])->name('expenses.grouped.update');
+    Route::post('/expenses/{expense}/assign-reviewer', [\App\Http\Controllers\PettyCashController::class, 'assignReviewer'])->name('expenses.assign-reviewer');
+    /* (v5.31) تنخواه پیشرفته: درون‌ریزی صورتحساب بانکی + تفکیک نوع + هزینه سرجمع + گزارش دوره‌ای
+     * ⚠ مسیرهای ثابت پیش از /{fund} تعریف می‌شوند */
+    Route::get('/expenses/{expense}/items-print', [\App\Http\Controllers\PettyCashController::class, 'printExpenseItems'])->name('expenses.items-print');
+    /* 🧾 (v5.44) مشاهده و ویرایش دقیق ریز اقلام هزینه در دفتر هزینه‌ها */
+    Route::get('/expenses/{expense}/items', [\App\Http\Controllers\PettyCashController::class, 'expenseItems'])->name('expenses.items');
+    Route::post('/expenses/{expense}/items', [\App\Http\Controllers\PettyCashController::class, 'storeExpenseItem'])->name('expenses.items.store');
+    Route::put('/expenses/{expense}/items/{item}', [\App\Http\Controllers\PettyCashController::class, 'updateExpenseItem'])->name('expenses.items.update');
+    Route::delete('/expenses/{expense}/items/{item}', [\App\Http\Controllers\PettyCashController::class, 'destroyExpenseItem'])->name('expenses.items.destroy');
+    /* (v5.35) هاب تنخواه — صفحات مستقل منو (مسیرهای ثابت پیش از /{fund}) */
+    Route::get('/hub/import', [\App\Http\Controllers\PettyCashController::class, 'hubImport'])->name('hub.import');
+    Route::post('/hub/import', [\App\Http\Controllers\PettyCashController::class, 'quickImport'])->name('hub.import.store'); // (v5.37) آپلود بدون نیاز به تنخواه قبلی
+    Route::get('/hub/statements', [\App\Http\Controllers\PettyCashController::class, 'hubStatements'])->name('hub.statements');
+    Route::post('/hub/statements/bulk-destroy', [\App\Http\Controllers\PettyCashController::class, 'bulkDestroyStatements'])->name('hub.statements.bulk-destroy'); // (v5.42) حذف گروهی
+    /* 🗂 (v5.43) آرشیو تفکیکی گردش حساب: سال ← شماره حساب ← ماه شمسی (مسیرهای ثابت قبل از /{fund}) */
+    Route::get('/ledger', [\App\Http\Controllers\PettyCashController::class, 'ledger'])->name('ledger');
+    Route::get('/ledger/{jyear}/{jmonth}/{account}', [\App\Http\Controllers\PettyCashController::class, 'ledgerMonth'])
+        ->whereNumber('jyear')->whereNumber('jmonth')->name('ledger.month');
+    Route::get('/hub/expenses', [\App\Http\Controllers\PettyCashController::class, 'hubExpenses'])->name('hub.expenses');
+    Route::get('/hub/reports', [\App\Http\Controllers\PettyCashController::class, 'hubReports'])->name('hub.reports');
+    Route::get('/hub/exports', [\App\Http\Controllers\PettyCashController::class, 'hubExports'])->name('hub.exports');
+    /* 🤖 (v5.45) مدیریت ربات ثبت هزینه از بخش تنخواه (مسیر ثابت قبل از /{fund}) */
+    Route::get('/bot-settings', [\App\Http\Controllers\PettyCashController::class, 'botSettings'])->name('bot-settings');
+    Route::post('/bot-settings', [\App\Http\Controllers\PettyCashController::class, 'saveBotSettings'])->name('bot-settings.save');
+    /* 🚀 (v5.46) داشبورد + هشدار + سند GL + دوره‌ها + الگوها + OCR + خروجی حسابداری */
+    Route::get('/dashboard', [\App\Http\Controllers\PettyCashController::class, 'dashboard'])->name('dashboard');
+    Route::post('/run-alerts', [\App\Http\Controllers\PettyCashController::class, 'runAlerts'])->name('run-alerts');
+    Route::post('/expenses/{expense}/post-gl', [\App\Http\Controllers\PettyCashController::class, 'postExpenseGl'])->name('expenses.post-gl');
+    Route::get('/{fund}/periods', [\App\Http\Controllers\PettyCashController::class, 'periods'])->name('periods');
+    Route::post('/{fund}/periods/close', [\App\Http\Controllers\PettyCashController::class, 'closePeriod'])->name('periods.close');
+    Route::post('/{fund}/periods/{period}/reopen', [\App\Http\Controllers\PettyCashController::class, 'reopenPeriod'])->name('periods.reopen');
+    Route::get('/{fund}/periods/{period}/print', [\App\Http\Controllers\PettyCashController::class, 'printPeriod'])->name('periods.print');
+    Route::get('/{fund}/templates', [\App\Http\Controllers\PettyCashController::class, 'templates'])->name('templates');
+    Route::post('/{fund}/templates', [\App\Http\Controllers\PettyCashController::class, 'storeTemplate'])->name('templates.store');
+    Route::put('/{fund}/templates/{template}', [\App\Http\Controllers\PettyCashController::class, 'updateTemplate'])->name('templates.update');
+    Route::delete('/{fund}/templates/{template}', [\App\Http\Controllers\PettyCashController::class, 'destroyTemplate'])->name('templates.destroy');
+    Route::post('/{fund}/templates/{template}/use', [\App\Http\Controllers\PettyCashController::class, 'useTemplate'])->name('templates.use');
+    Route::post('/{fund}/ocr-receipt', [\App\Http\Controllers\PettyCashController::class, 'ocrReceipt'])->name('ocr-receipt');
+    Route::get('/{fund}/export-accounting', [\App\Http\Controllers\PettyCashController::class, 'exportAccounting'])->name('export-accounting');
+    /* (v5.35) خروجی PDF/Excel همه بخش‌های تنخواه — format: xlsx | pdf */
+    Route::get('/export/{format}', [\App\Http\Controllers\PettyCashController::class, 'exportFunds'])->whereIn('format', ['xlsx', 'pdf'])->name('export.funds');
+    Route::get('/expenses/{expense}/items-export/{format}', [\App\Http\Controllers\PettyCashController::class, 'exportExpenseItems'])->whereIn('format', ['xlsx', 'pdf'])->name('expenses.items-export');
+    Route::get('/{fund}/export/{format}', [\App\Http\Controllers\PettyCashController::class, 'exportFund'])->whereIn('format', ['xlsx', 'pdf'])->name('export.fund');
+    Route::get('/{fund}/report-export/{format}', [\App\Http\Controllers\PettyCashController::class, 'exportReport'])->whereIn('format', ['xlsx', 'pdf'])->name('export.report');
+    Route::get('/{fund}/statements/{statement}/export/{format}', [\App\Http\Controllers\PettyCashController::class, 'exportStatement'])->whereIn('format', ['xlsx', 'pdf'])->name('export.statement');
+    /* (v5.32) دفتر حساب‌های بانکی تنخواه + عنوان هزینه‌کرد تراکنش */
+    Route::post('/txns/{txn}/label', [\App\Http\Controllers\PettyCashController::class, 'labelTxn'])->name('txn.label');
+    Route::post('/{fund}/accounts', [\App\Http\Controllers\PettyCashController::class, 'storeAccount'])->name('accounts.store');
+    Route::delete('/{fund}/accounts/{account}', [\App\Http\Controllers\PettyCashController::class, 'destroyAccount'])->name('accounts.destroy');
+    Route::get('/{fund}/report', [\App\Http\Controllers\PettyCashController::class, 'report'])->name('report');
+    Route::post('/{fund}/import-statement', [\App\Http\Controllers\PettyCashController::class, 'importStatement'])->name('import-statement');
+    Route::get('/{fund}/statements/{statement}', [\App\Http\Controllers\PettyCashController::class, 'statement'])->name('statement');
+    Route::delete('/{fund}/statements/{statement}', [\App\Http\Controllers\PettyCashController::class, 'destroyStatement'])->name('statement.destroy');
+    /* (v5.42) ویرایش صورتحساب + استخراج مخاطبین با یک دکمه */
+    Route::put('/{fund}/statements/{statement}', [\App\Http\Controllers\PettyCashController::class, 'updateStatement'])->name('statement.update');
+    Route::post('/{fund}/statements/{statement}/extract-contacts', [\App\Http\Controllers\PettyCashController::class, 'extractContacts'])->name('statement.extract-contacts');
+    Route::post('/{fund}/grouped-expense', [\App\Http\Controllers\PettyCashController::class, 'storeGroupedExpense'])->name('grouped-expense');
+    Route::post('/{fund}/attach-txns', [\App\Http\Controllers\PettyCashController::class, 'attachTxns'])->name('attach-txns'); // (v5.38) افزودن تراکنش به هزینه سرجمع موجود
+    Route::put('/{fund}/accounts/{account}', [\App\Http\Controllers\PettyCashController::class, 'updateAccount'])->name('accounts.update'); // (v5.38)
     Route::get('/{fund}', [\App\Http\Controllers\PettyCashController::class, 'show'])->name('show');
     Route::post('/{fund}/charge', [\App\Http\Controllers\PettyCashController::class, 'charge'])->name('charge');
     Route::post('/{fund}/expenses', [\App\Http\Controllers\PettyCashController::class, 'storeExpense'])->name('expenses.store');
@@ -1079,6 +1246,7 @@ Route::prefix('settlements')->name('settlements.')->middleware(['auth', 'perm:pa
     Route::put('/{settlement}', [\App\Http\Controllers\SettlementController::class, 'update'])->name('update');
     Route::delete('/{settlement}', [\App\Http\Controllers\SettlementController::class, 'destroy'])->name('destroy');
     Route::get('/{settlement}/print', [\App\Http\Controllers\SettlementController::class, 'printView'])->name('print');
+    Route::get('/{settlement}/agreement', [\App\Http\Controllers\SettlementController::class, 'printAgreement'])->name('agreement'); // 📜 (v5.54) توافق‌نامه عدم ادعا
     Route::get('/{settlement}/work-certificate', [\App\Http\Controllers\SettlementController::class, 'workCertificate'])->name('work-certificate');
     Route::get('/{settlement}/unemployment-letter', [\App\Http\Controllers\SettlementController::class, 'unemploymentLetter'])->name('unemployment-letter');
     /* امضای آنلاین تسویه لغو شد — ثبت امضای نسخه فیزیکی با چک‌مارک */
@@ -1173,6 +1341,7 @@ Route::prefix('hrpro')->name('hrpro.')->middleware('perm:personnel.view')->group
     Route::post('/trainings', [\App\Http\Controllers\HrProController::class, 'storeTraining'])->name('trainings.store');
     Route::delete('/trainings/{training}', [\App\Http\Controllers\HrProController::class, 'destroyTraining'])->name('trainings.destroy');
     Route::get('/orgchart', [\App\Http\Controllers\HrProController::class, 'orgChart'])->name('orgchart');
+    Route::post('/orgchart/{person}/supervisor', [\App\Http\Controllers\HrProController::class, 'setSupervisor'])->middleware('perm:personnel.manage')->name('orgchart.supervisor'); // 🌳 (v5.54)
 });
 
 /* ── قیف فروش: سرنخ + پیش‌فاکتور ── */

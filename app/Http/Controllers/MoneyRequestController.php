@@ -107,7 +107,7 @@ class MoneyRequestController extends Controller
             'action' => 'required|in:approved,rejected',
             'comment' => 'nullable|string|max:500',
         ]);
-        $approver = $this->resolveActor($r, $moneyRequest->type, (int) $moneyRequest->current_step);
+        $approver = $this->resolveActor($r, $moneyRequest->type, (int) $moneyRequest->current_step, $moneyRequest);
         if (!$approver) return back()->with('err', 'نوبت تایید شما نیست — فقط تاییدکنندهٔ مرحله جاری (با حساب خودش) می‌تواند اقدام کند.');
         $res = ApprovalEngine::act($moneyRequest->type, $moneyRequest, $approver, $r->action, $r->comment);
         return back()->with($res['ok'] ? 'ok' : 'err', $res['msg']);
@@ -117,14 +117,16 @@ class MoneyRequestController extends Controller
      *  ▸ اگر پرسنلِ متصل به حساب لاگین‌شده، تاییدکننده مرحله جاری باشد → خودش
      *  ▸ اگر کاربر مجوز requests.manage داشته باشد → اقدام «به نیابت» با ثبت هویت تاییدکننده مرحله
      *  ▸ در غیر این صورت → null (رد) */
-    private function resolveActor(Request $r, string $type, int $currentStep): ?Personnel
+    private function resolveActor(Request $r, string $type, int $currentStep, $request = null): ?Personnel
     {
         $me = optional($r->user())->personnel;
         $flow = ApprovalFlow::for($type);
         $step = $flow?->steps->firstWhere('step_order', $currentStep);
         if (!$step) return null;
-        if ($me && $step->approver_id === $me->id) return $me;                       // خودِ تاییدکننده
-        if ($r->user()?->hasPermission('requests.manage')) return $step->approver;   // مدیر سامانه به نیابت
+        // 🌳 (v5.54) تاییدکننده موثر مرحله: سرپرست پویا (چارت) یا شخص ثابت
+        $effective = $request ? ApprovalEngine::approverFor($step, $request) : $step->approver;
+        if ($me && $effective->id === $me->id) return $me;                          // خودِ تاییدکننده
+        if ($r->user()?->hasPermission('requests.manage')) return $effective;       // مدیر سامانه به نیابت
         return null;
     }
 
@@ -188,6 +190,11 @@ class MoneyRequestController extends Controller
             'requests' => $requests,
             'personnel' => Personnel::where('status', 'active')->orderByRaw('CAST(code AS INTEGER) ASC')->get(),
             'flow' => ApprovalFlow::for('leave'),
+            // 🔄 (v5.54) تعویض شیفت — پرسنل عادی فقط درخواست‌های مرتبط با خودش
+            'swaps' => \App\Models\ShiftSwap::with(['requester', 'target', 'approver'])
+                ->when(!$isManager, fn ($qq) => $qq->where(fn ($w) => $w->where('requester_id', $u?->personnel_id ?? 0)->orWhere('target_id', $u?->personnel_id ?? 0)))
+                ->orderByDesc('id')->limit(30)->get(),
+            'canApproveSwap' => (bool) $u?->hasPermission('requests.approve'),
         ]);
     }
 
@@ -230,6 +237,41 @@ class MoneyRequestController extends Controller
                 'برای مرخصی استعلاجی، پیوست گواهی استراحت پزشکی الزامی است (تا ۳ روز: گواهی پزشک معالج؛ بیش از ۳ روز: تایید پزشک معتمد تامین اجتماعی — ماده ۷۴ قانون کار).']);
         }
 
+        /* 🧮 (v5.54) قفل آنی مانده مرخصی استحقاقی (LeaveBalanceService):
+         * اگر درخواست «روزانه» بیش از مانده باشد، خودکار به «بدون حقوق (ماده ۷۲)»
+         * تبدیل می‌شود — با پیام شفاف؛ سرور مرجع نهایی است (JS فرم فقط راهنماست). */
+        $autoUnpaidMsg = '';
+        if ($r->type === 'daily') {
+            $toC = $this->jToC($r->to_jdate) ?: $from;
+            $reqDays = max(1, (int) $from->copy()->startOfDay()->diffInDays($toC->copy()->startOfDay()) + 1);
+            $jy = (int) explode('/', \App\Services\AttendanceImportService::normalizeDigits($r->from_jdate))[0];
+            $remaining = \App\Services\LeaveBalanceService::remaining($p, $jy);
+            if ($reqDays > $remaining) {
+                $r->merge(['type' => 'unpaid']);
+                $autoUnpaidMsg = " ⚠ مانده مرخصی استحقاقی {$p->full_name} فقط {$remaining} روز است و {$reqDays} روز درخواست شد — نوع درخواست خودکار به «مرخصی بدون حقوق (ماده ۷۲)» تبدیل گردید.";
+            }
+        }
+
+        /* 🛡 (v5.52) گارد هم‌پوشانی: همان پرسنل نمی‌تواند برای بازه‌ای که درخواست
+         * «در جریان یا تاییدشده» دارد، درخواست جدید ثبت کند — ضد double-submit
+         * و ضد مرخصی تکراری روی یک روز (مرخصی ساعتی از این گارد مستثناست). */
+        if ($r->type !== 'hourly') {
+            $to = $this->jToC($r->to_jdate) ?: $from;
+            $overlap = LeaveRequest::where('personnel_id', $r->personnel_id)
+                ->whereNotIn('flow_status', ['rejected'])
+                ->where('type', '!=', 'hourly')
+                ->whereDate('from_date', '<=', $to->toDateString())
+                ->where(fn ($q) => $q->whereDate('to_date', '>=', $from->toDateString())
+                    ->orWhere(fn ($w) => $w->whereNull('to_date')->whereDate('from_date', '>=', $from->toDateString())))
+                ->first();
+            if ($overlap) {
+                return back()->withInput()->withErrors(['from_jdate' =>
+                    '⛔ برای این بازه قبلاً درخواست مرخصی ثبت شده (#' . $overlap->id . ' — وضعیت: '
+                    . ($overlap->flow_status === 'approved' ? 'تاییدشده' : 'در گردش تایید')
+                    . ') — ابتدا آن را پیگیری یا حذف کنید.']);
+            }
+        }
+
         $leave = LeaveRequest::create([
             'personnel_id' => $r->personnel_id,
             'type' => $r->type,
@@ -248,13 +290,145 @@ class MoneyRequestController extends Controller
             'snap_national_code' => $p->national_code,
             'public_token' => \Illuminate\Support\Str::random(48),
         ]);
+
+        /* 🏥 (v5.54) استعلاجی بیش از ۳ روز — ماده ۷۴ ق.کار + م۶۲ ق.تامین اجتماعی:
+         * پرچم sick_over3 + ارجاع/اعلان خودکار به منابع انسانی تا در دیسکت بیمه ماه،
+         * نوع روز «استعلاجی» درج شود (از روز چهارم بار مالی با تامین اجتماعی است). */
+        if ($r->type === 'sick') {
+            $toC = $leave->to_date ? \Carbon\Carbon::parse($leave->to_date) : $from;
+            $sickDays = max(1, (int) $from->copy()->startOfDay()->diffInDays($toC->copy()->startOfDay()) + 1);
+            if ($sickDays > 3) {
+                $leave->update(['sick_over3' => true]);
+                \App\Services\AlertCenter::pushToPermission('personnel.manage',
+                    '🏥 استعلاجی بیش از ۳ روز — نیازمند بررسی منابع انسانی',
+                    "{$p->full_name} ({$sickDays} روز از {$r->from_jdate}) — گواهی باید تایید پزشک معتمد تامین اجتماعی داشته باشد؛ در دیسکت بیمه ماه، روزهای چهارم به بعد بدون بار مالی کارفرماست (م۶۲ ق.ت.ا).",
+                    route('requests.leaves'), 'warning', "sick-over3:{$leave->id}");
+            }
+        }
+
         $res = ApprovalEngine::start('leave', $leave);
 
         \App\Services\ManagementNotifier::notify(
             'درخواست مرخصی جدید',
             "پرسنل {$leave->personnel->full_name} (کد {$leave->personnel->code}) درخواست مرخصی " . \App\Models\LeaveRequest::typeLabel($r->type) . " ثبت کرد."
         );
-        return back()->with($res['ok'] ? 'ok' : 'err', $res['msg']);
+        return back()->with($res['ok'] ? 'ok' : 'err', $res['msg'] . $autoUnpaidMsg);
+    }
+
+    /** 🧮 (v5.54) مانده زنده مرخصی — برای فرم (JS) و راهنمای آنی کاربر */
+    public function leaveBalance(Request $r)
+    {
+        $r->validate(['personnel_id' => 'required|exists:personnel,id', 'from_jdate' => 'nullable|string', 'to_jdate' => 'nullable|string']);
+        $p = Personnel::findOrFail($r->personnel_id);
+        $jy = (int) explode('/', \App\Services\AttendanceImportService::normalizeDigits((string) ($r->from_jdate ?: \Morilog\Jalali\Jalalian::now()->format('Y/m/d'))))[0] ?: \Morilog\Jalali\Jalalian::now()->getYear();
+        $remaining = \App\Services\LeaveBalanceService::remaining($p, $jy);
+        $days = null;
+        $fromC = $this->jToC($r->from_jdate);
+        $toC = $this->jToC($r->to_jdate) ?: $fromC;
+        if ($fromC) $days = max(1, (int) $fromC->copy()->startOfDay()->diffInDays($toC->copy()->startOfDay()) + 1);
+        return response()->json([
+            'remaining' => $remaining, 'requested' => $days,
+            'exceeds' => $days !== null && $days > $remaining,
+            'hint' => $days !== null && $days > $remaining
+                ? "مانده استحقاقی {$remaining} روز است — این درخواست خودکار «بدون حقوق (ماده ۷۲)» ثبت می‌شود."
+                : "مانده مرخصی استحقاقی سال {$jy}: {$remaining} روز",
+        ]);
+    }
+
+    /* ═══════════ 🔄 (v5.54) تعویض شیفت (Shift Swapping) ═══════════
+     * پرسنل شیفت تولید، شیفت یک روز خود را با همکار هم‌رده جابجا می‌کند؛
+     * با تایید سرپرست، برای هر دو نفر ShiftOverride ساخته می‌شود (شیفتِ همدیگر)
+     * — موتور حقوق دست‌نخورده می‌ماند چون فقط «انتظار شیفت» عوض می‌شود و
+     * کارکرد واقعی همچنان از حضورغیاب خوانده می‌شود. */
+
+    public function storeShiftSwap(Request $r)
+    {
+        $r->validate([
+            'requester_id' => 'required|exists:personnel,id',
+            'target_id' => 'required|exists:personnel,id|different:requester_id',
+            'jdate' => 'required|string',
+            'note' => 'nullable|string|max:300',
+        ], [], ['target_id' => 'همکار جایگزین', 'jdate' => 'تاریخ']);
+        $me = optional($r->user())->personnel;
+        // پرسنل عادی فقط برای خودش؛ مدیر برای همه
+        if (!$r->user()->hasPermission('requests.manage') && (!$me || $me->id !== (int) $r->requester_id)) {
+            return back()->with('err', 'فقط می‌توانید برای شیفت «خودتان» درخواست تعویض ثبت کنید.');
+        }
+        $date = $this->jToC($r->jdate);
+        if (!$date) return back()->withErrors(['jdate' => 'تاریخ شمسی نامعتبر است.']);
+
+        $dup = \App\Models\ShiftSwap::whereDate('date', $date)->where('status', 'pending')
+            ->where(fn ($q) => $q->whereIn('requester_id', [$r->requester_id, $r->target_id])
+                ->orWhereIn('target_id', [$r->requester_id, $r->target_id]))->exists();
+        if ($dup) return back()->with('err', 'برای این تاریخ، درخواست تعویض در انتظارِ دیگری برای یکی از دو نفر ثبت شده است.');
+
+        $swap = \App\Models\ShiftSwap::create([
+            'requester_id' => $r->requester_id, 'target_id' => $r->target_id,
+            'date' => $date->toDateString(), 'jdate' => \Morilog\Jalali\Jalalian::fromCarbon($date)->format('Y/m/d'),
+            'note' => $r->note,
+        ]);
+        \App\Services\AlertCenter::pushToPermission('requests.approve',
+            '🔄 درخواست تعویض شیفت جدید',
+            Personnel::find($r->requester_id)->full_name . ' ⇄ ' . Personnel::find($r->target_id)->full_name . " — {$swap->jdate}",
+            route('requests.leaves'), 'info', "swap:{$swap->id}");
+        return back()->with('ok', 'درخواست تعویض شیفت ثبت شد و در انتظار تایید سرپرست است.');
+    }
+
+    public function actShiftSwap(Request $r, \App\Models\ShiftSwap $swap)
+    {
+        $r->validate(['action' => 'required|in:approved,rejected', 'reject_reason' => 'nullable|string|max:300']);
+        if ($swap->status !== 'pending') {
+            return back()->with('err', 'این درخواست قبلاً تعیین تکلیف شده است.');
+        }
+
+        if ($r->action === 'rejected') {
+            $swap->update(['status' => 'rejected', 'approver_id' => optional($r->user())->personnel_id,
+                'reject_reason' => $r->reject_reason, 'acted_at' => now()]);
+            \App\Services\AlertCenter::pushToPersonnel($swap->requester_id, '❌ تعویض شیفت رد شد',
+                "تاریخ {$swap->jdate}" . ($r->reject_reason ? " — علت: {$r->reject_reason}" : ''), null, 'danger');
+            return back()->with('ok', 'درخواست تعویض رد شد.');
+        }
+
+        /* تایید: شیفت موردانتظار هر نفر در آن روز پیدا و «برعکس» override می‌شود */
+        $date = \Carbon\Carbon::parse($swap->date);
+        $shifts = [];
+        foreach (['requester_id', 'target_id'] as $k) {
+            $person = Personnel::findOrFail($swap->{$k});
+            $found = null;
+            foreach ($person->shiftAssignments()->with('pattern')->orderByDesc('id')->get() as $as) {
+                if ($as->end_date && \Carbon\Carbon::parse($as->end_date)->lt($date)) continue;
+                if (\Carbon\Carbon::parse($as->start_date)->gt($date)) continue;
+                $found = \App\Services\ShiftEngine::expectedShift($as, $date->copy());
+                if ($found) break;
+            }
+            $shifts[$k] = $found; // null = آن روز استراحت است
+        }
+
+        \DB::transaction(function () use ($swap, $date, $shifts) {
+            foreach ([['requester_id', 'target_id'], ['target_id', 'requester_id']] as [$who, $other]) {
+                $s = $shifts[$other]; // شیفتِ نفر مقابل
+                \App\Models\ShiftOverride::updateOrCreate(
+                    ['personnel_id' => $swap->{$who}, 'date' => $date->toDateString()],
+                    [
+                        'jdate' => $swap->jdate,
+                        'label' => $s ? 'تعویض شیفت' : 'استراحت',
+                        'start_time' => $s['start'] ?? null,
+                        'end_time' => $s['end'] ?? null,
+                        'crosses_midnight' => $s ? (\App\Services\ShiftEngine::toMin($s['end']) <= \App\Services\ShiftEngine::toMin($s['start'])) : false,
+                        'note' => "تعویض شیفت تاییدشده #{$swap->id}",
+                        'created_by' => auth()->id(),
+                    ]
+                );
+            }
+            $swap->update(['status' => 'approved', 'approver_id' => optional(auth()->user())->personnel_id, 'acted_at' => now()]);
+        });
+
+        foreach ([$swap->requester_id, $swap->target_id] as $pid) {
+            \App\Services\AlertCenter::pushToPersonnel($pid, '✅ تعویض شیفت تایید شد',
+                "شیفت {$swap->jdate} شما با همکارتان جابجا شد — جدول شیفت به‌روز است.", null, 'success');
+        }
+        \App\Services\AuditLogger::created($swap->fresh());
+        return back()->with('ok', "تعویض شیفت {$swap->jdate} تایید شد — شیفت هر دو نفر در جدول جابجا گردید (بدون اثر بر موتور حقوق).");
     }
 
     /** (v5.22) ویرایش کامل درخواست مرخصی — با تطابق مجدد هویت و Audit
@@ -305,7 +479,7 @@ class MoneyRequestController extends Controller
             'comment' => 'nullable|string|max:500',
         ]);
         // (v5.27 امنیتی) هویت تاییدکننده از حساب لاگین‌شده — approver_id فرم دیگر پذیرفته نمی‌شود
-        $approver = $this->resolveActor($r, 'leave', (int) $leave->current_step);
+        $approver = $this->resolveActor($r, 'leave', (int) $leave->current_step, $leave);
         if (!$approver) return back()->with('err', 'نوبت تایید شما نیست — فقط تاییدکنندهٔ مرحله جاری (با حساب خودش) می‌تواند اقدام کند.');
         $res = ApprovalEngine::act('leave', $leave, $approver, $r->action, $r->comment);
         return back()->with($res['ok'] ? 'ok' : 'err', $res['msg']);
@@ -350,6 +524,8 @@ class MoneyRequestController extends Controller
                 'step_order' => $i + 1,
                 'title' => $step['title'],
                 'approver_id' => $step['approver_id'],
+                // 🌳 (v5.54) مرحله «سرپرست مستقیم» — تاییدکننده از چارت سازمانی درخواست‌دهنده
+                'dynamic_supervisor' => !empty($step['dynamic_supervisor']),
             ]);
         }
         return back()->with('ok', 'زنجیره تایید «' . ApprovalFlow::typeLabel($r->request_type) . '» با ' . count($r->steps) . ' مرحله ذخیره شد.');

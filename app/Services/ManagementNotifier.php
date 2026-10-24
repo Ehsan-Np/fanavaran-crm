@@ -36,10 +36,15 @@ class ManagementNotifier
 
             foreach ($numbers as $phone) {
                 $p = Personnel::where('phone', $phone)->first();
-                NotificationService::send($channels, $body, $p
+                // (v5.49) صف‌شده: چند گیرنده × چند کانال × ۱۵ ثانیه timeout — نباید کاربر را معطل کند
+                NotificationService::sendQueued($channels, $body, $p
                     ? NotificationService::recipientFromPersonnel($p)
                     : ['type' => 'management', 'id' => null, 'name' => 'مدیریت', 'phone' => $phone]);
             }
+
+            /* 🔔 (v5.49) اعلان داخلی موازی برای مدیران سامانه —
+             * حتی اگر پنل پیامک شارژ نداشته باشد، رویداد داخل سامانه دیده می‌شود */
+            AlertCenter::pushToPermission('system.manage', $event, $message, null, 'info');
         } catch (\Throwable) {
             // اطلاع‌رسانی نباید جریان اصلی را بشکند
         }

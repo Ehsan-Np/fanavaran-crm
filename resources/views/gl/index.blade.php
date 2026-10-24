@@ -4,11 +4,18 @@
 
 <div style="margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap">
   <a class="btn btn-sm btn-outline" href="{{ route('gl.trial') }}">⚖ تراز آزمایشی</a>
+  <a class="btn btn-sm btn-outline" href="{{ route('gl.profit-loss') }}">📈 سود و زیان</a>
   <a class="btn btn-sm btn-outline" href="{{ route('gl.export-journal') }}">⬇ اکسل دفتر روزنامه</a>
   <form method="POST" action="{{ route('gl.post-payroll') }}" style="display:inline-flex;gap:6px;align-items:center">@csrf
     <input type="hidden" name="year" value="{{ \Morilog\Jalali\Jalalian::now()->getYear() }}">
     <select name="month" style="width:110px">@for($m=1;$m<=12;$m++)<option value="{{ $m }}" @selected($m == max(1, \Morilog\Jalali\Jalalian::now()->getMonth()-1))>{{ \App\Models\Payslip::monthName($m) }}</option>@endfor</select>
     <button class="btn btn-sm btn-gold" onclick="return confirm('سند خودکار حقوق این ماه صادر شود؟ (ضدتکرار)')">🧾 سند حقوق ماه</button>
+  </form>
+  {{-- 🧮 (v5.54) سند تعهدی ۱/۱۲ عیدی و سنوات — ترازنامه همیشه سود واقعی --}}
+  <form method="POST" action="{{ route('gl.post-accrual') }}" style="display:inline-flex;gap:6px;align-items:center">@csrf
+    <input type="hidden" name="year" value="{{ \Morilog\Jalali\Jalalian::now()->getYear() }}">
+    <select name="month" style="width:110px">@for($m=1;$m<=12;$m++)<option value="{{ $m }}" @selected($m == max(1, \Morilog\Jalali\Jalalian::now()->getMonth()-1))>{{ \App\Models\Payslip::monthName($m) }}</option>@endfor</select>
+    <button class="btn btn-sm btn-outline" onclick="return confirm('سند تعهدی ۱/۱۲ عیدی و سنوات این ماه صادر شود؟ (بدهکار هزینه حقوق / بستانکار ذخیره ۲۱۰۶ — ضدتکرار)')">🧮 سند تعهدی عیدی/سنوات</button>
   </form>
   <form method="POST" action="{{ route('gl.post-invoices') }}" style="display:inline-flex;gap:6px;align-items:center">@csrf
     <input type="hidden" name="year" value="{{ \Morilog\Jalali\Jalalian::now()->getYear() }}">

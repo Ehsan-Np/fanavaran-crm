@@ -93,20 +93,26 @@ class GlService
         preg_match('#^(\d{4})/(\d{1,2})/(\d{1,2})$#', $j, $m);
         $date = $m ? (new Jalalian((int)$m[1], (int)$m[2], (int)$m[3]))->toCarbon()->toDateString() : now()->toDateString();
 
-        $entry = GlEntry::create([
-            'company_id' => $companyId, 'no' => self::nextNo($companyId),
-            'jdate' => $j, 'date' => $date, 'memo' => $memo,
-            'source_type' => $sourceType, 'source_id' => $sourceId,
-            'created_by' => auth()->id(),
-        ]);
-        foreach ($lines as $l) {
-            if ((int)($l['debit'] ?? 0) === 0 && (int)($l['credit'] ?? 0) === 0) continue;
-            GlLine::create([
-                'entry_id' => $entry->id, 'account_id' => $l['account_id'],
-                'debit' => (int) ($l['debit'] ?? 0), 'credit' => (int) ($l['credit'] ?? 0),
-                'description' => $l['description'] ?? null,
+        /* 🛡 (v5.49) تراکنش اتمیک: سربرگ سند + همه سطرها «با هم» ثبت می‌شوند —
+         * اگر وسط کار اتصال دیتابیس قطع شود (رایج روی هاست اشتراکی) هیچ سند
+         * نیمه‌کاره‌ای (سربرگ بدون سطر = سند ناتراز) باقی نمی‌ماند. */
+        $entry = \Illuminate\Support\Facades\DB::transaction(function () use ($companyId, $j, $date, $memo, $sourceType, $sourceId, $lines) {
+            $entry = GlEntry::create([
+                'company_id' => $companyId, 'no' => self::nextNo($companyId),
+                'jdate' => $j, 'date' => $date, 'memo' => $memo,
+                'source_type' => $sourceType, 'source_id' => $sourceId,
+                'created_by' => auth()->id(),
             ]);
-        }
+            foreach ($lines as $l) {
+                if ((int)($l['debit'] ?? 0) === 0 && (int)($l['credit'] ?? 0) === 0) continue;
+                GlLine::create([
+                    'entry_id' => $entry->id, 'account_id' => $l['account_id'],
+                    'debit' => (int) ($l['debit'] ?? 0), 'credit' => (int) ($l['credit'] ?? 0),
+                    'description' => $l['description'] ?? null,
+                ]);
+            }
+            return $entry;
+        });
         return $entry;
     }
 
@@ -114,6 +120,74 @@ class GlService
     public static function acc(string $code, ?int $companyId = null): ?int
     {
         return GlAccount::where('company_id', $companyId)->where('code', $code)->value('id');
+    }
+
+    /**
+     * 🧮 (v5.54) سند تعهدی ماهانه ذخیره عیدی و سنوات — ۱/۱۲ هر ماه:
+     * برای هر فیش نهایی/پرداختی ماه، بر پایه «مزد مستمر ماه» (monthly_wage):
+     *  عیدی ماهانه = min(2×مزد ماه، 3×حداقل ماهانه) ÷ 12  (م واحده قانون عیدی)
+     *  سنوات ماهانه = مزد ماه ÷ 12                       (م ۲۴ ق.کار)
+     * سند: بدهکار «هزینه حقوق و دستمزد» / بستانکار «ذخیره عیدی و سنوات (2106)»
+     * ضدتکرار با source=payroll_accrual و شناسه سال×100+ماه — ترازنامه مدیرعامل
+     * هر ماه سود و زیان «واقعی تعهدی» را نشان می‌دهد.
+     */
+    public static function postAccrualMonth(int $year, int $month, ?int $companyId = null): ?GlEntry
+    {
+        $slips = \App\Models\Payslip::where('year', $year)->where('month', $month)
+            ->whereIn('status', ['final', 'paid'])->get();
+        if ($slips->isEmpty()) return null;
+
+        $settings = \App\Models\PayrollSetting::forYear($year);
+        $minMonthly = (float) ($settings->min_daily_wage ?? 0) * 30;
+
+        $eydi = 0; $sev = 0;
+        foreach ($slips as $s) {
+            $mw = (float) $s->monthly_wage;
+            if ($mw <= 0) continue;
+            $cap = $minMonthly > 0 ? min(2 * $mw, 3 * $minMonthly) : 2 * $mw;
+            $eydi += (int) round($cap / 12);
+            $sev  += (int) round($mw / 12);
+        }
+        $total = $eydi + $sev;
+        if ($total <= 0) return null;
+
+        self::seedAccounts($companyId);
+        $expAcc = self::acc('5101', $companyId) ?: self::acc('5105', $companyId); // هزینه حقوق
+        $resAcc = self::acc('2106', $companyId);                                  // ذخیره عیدی و سنوات
+        if (!$expAcc || !$resAcc) return null;
+
+        $monthName = \App\Models\Payslip::monthName($month);
+        return self::post(
+            "{$year}/" . str_pad((string) $month, 2, '0', STR_PAD_LEFT) . '/29',
+            "سند تعهدی ذخیره عیدی و سنوات {$monthName} {$year} — " . $slips->count() . ' پرسنل (۱/۱۲ ماهانه)',
+            [
+                ['account_id' => $expAcc, 'debit' => $total, 'credit' => 0,
+                 'description' => 'هزینه تعهدی عیدی ' . number_format($eydi) . ' + سنوات ' . number_format($sev)],
+                ['account_id' => $resAcc, 'debit' => 0, 'credit' => $total,
+                 'description' => 'افزایش ذخیره عیدی و سنوات'],
+            ],
+            'payroll_accrual', $year * 100 + $month, $companyId
+        );
+    }
+
+    /**
+     * 📈 (v5.49) صورت سود و زیان ساده — از تراز آزمایشی:
+     *  درآمدها (income، مانده بستانکار) − هزینه‌ها (expense، مانده بدهکار) = سود/زیان دوره
+     * برای مدیر و حسابدار شیراز: دید فوری سودآوری بدون خروج از سامانه.
+     */
+    public static function profitLoss(?int $companyId = null, ?string $fromJ = null, ?string $toJ = null): array
+    {
+        $rows = self::trialBalance($companyId, $fromJ, $toJ);
+        $income = array_values(array_filter($rows, fn ($r) => $r['type'] === 'income'));
+        $expense = array_values(array_filter($rows, fn ($r) => $r['type'] === 'expense'));
+        // درآمد ماهیت بستانکار دارد → credit − debit؛ هزینه ماهیت بدهکار → debit − credit
+        $totalIncome = array_sum(array_map(fn ($r) => $r['credit'] - $r['debit'], $income));
+        $totalExpense = array_sum(array_map(fn ($r) => $r['debit'] - $r['credit'], $expense));
+        return [
+            'income' => $income, 'expense' => $expense,
+            'total_income' => $totalIncome, 'total_expense' => $totalExpense,
+            'net' => $totalIncome - $totalExpense,
+        ];
     }
 
     /**

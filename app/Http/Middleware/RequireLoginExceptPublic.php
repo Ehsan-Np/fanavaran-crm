@@ -26,6 +26,7 @@ class RequireLoginExceptPublic
     /** الگوهای مسیر عمومی (بدون نیاز به ورود) */
     private const PUBLIC_PATTERNS = [
         'login', 'login/*', 'logout',
+        'register',            // 📝 (v5.48) ثبت‌نام پرسنل (با احراز شماره + کد ملی و تایید مدیر)
         'sign/*',
         'l/*', 's/*',
         'f/*',                 // نمای عمومی فاکتور با توکن (ارسال لینک به مشتری)
@@ -49,6 +50,7 @@ class RequireLoginExceptPublic
         'api/sms-webhook/*',   // وبهوک پیامک بانکی (توکن‌محور)
         'api/petty-bot/*',     // وبهوک ربات تنخواه (توکن‌محور + احراز chat_id)
         'up', // health check
+        'ical/*',              // 📅 تقویم iCal شیفت با توکن شخصی — تقویم گوشی کوکی/لاگین ندارد (v5.55)
     ];
 
     public function handle(Request $request, Closure $next)

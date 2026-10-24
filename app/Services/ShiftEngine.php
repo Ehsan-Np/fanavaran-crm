@@ -201,6 +201,14 @@ class ShiftEngine
         if (($data['day_type'] ?? 'work') === 'work' && !empty($data['check_in']) && !empty($data['check_out'])) {
             $calc = self::computeRecord($p, $date, $data['check_in'], $data['check_out'], $data['check_out_next_day'] ?? false);
         }
+
+        /* ⏱ (v5.54) کاردکس تاخیر + ارفاق واحد: تاخیر خام همیشه ثبت؛ کسرکار فقط مازاد بر Grace */
+        if (($data['day_type'] ?? 'work') === 'work' && !empty($data['check_in'])) {
+            $lp = \App\Services\AttendanceGuard::lateAndPenalty($p, $date->copy(), $data['check_in']);
+            $calc['late_minutes'] = $lp['late'];
+            $calc['penalty_minutes'] = $lp['penalty'];
+        }
+
         $attributes = array_merge([
             'jdate' => Jalalian::fromCarbon($date)->format('Y/m/d'),
         ], $data, $calc);

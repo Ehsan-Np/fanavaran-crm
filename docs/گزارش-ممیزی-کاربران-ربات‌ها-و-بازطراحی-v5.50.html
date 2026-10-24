@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>گزارش نسخه ۵.۵۰ — ممیزی کاربران و ربات‌ها + بازطراحی Tailwind</title>
+<style>
+  body{font-family:Tahoma,'Segoe UI',sans-serif;background:#f4f6fa;color:#1a2233;margin:0;padding:24px;line-height:1.9}
+  .wrap{max-width:1060px;margin:0 auto}
+  h1{color:#0b3d66;font-size:21px;border-bottom:3px solid #0b3d66;padding-bottom:10px}
+  h2{color:#0b3d66;font-size:17px;margin-top:30px;border-right:5px solid #2e86c1;padding-right:10px}
+  table{border-collapse:collapse;width:100%;background:#fff;margin:12px 0;font-size:13px}
+  th{background:#0b3d66;color:#fff;padding:8px 10px;text-align:right}
+  td{border:1px solid #d5dbe3;padding:7px 10px;vertical-align:top}
+  tr:nth-child(even){background:#f6f9fc}
+  .ok{color:#1e8449;font-weight:bold}
+  .bug{background:#fdedec}
+  code{background:#eef2f7;border-radius:4px;padding:1px 6px;font-size:12px;direction:ltr;display:inline-block}
+  .box{background:#eafaf1;border:1px solid #82e0aa;border-radius:10px;padding:14px 18px;margin:10px 0}
+  .lesson{background:#fef9e7;border:1px solid #f7dc6f;border-radius:10px;padding:12px 16px;margin:10px 0;font-size:13px}
+  .muted{color:#6b7787;font-size:12px}
+</style>
+</head>
+<body><div class="wrap">
+
+<h1>👤🤖🎨 گزارش نسخه ۵.۵۰ — ممیزی کاربران و ربات‌ها + بازطراحی کامل Tailwind</h1>
+<p class="muted">شرکت فن آوران دریا — ۱ مهر ۱۴۰۵</p>
+
+<div class="box">
+<b>نتیجه نهایی:</b> ۴۵ تست / ۱۱۵۸ سنجش سبز ✓ | چرخه کامل ربات در «هر سه» کانال (تلگرام/بله/روبیکا) رقم‌به‌رقم راستی‌آزمایی شد ✓ | اسکن ۱۶۴ مسیر با CSS جدید: صفر 5xx ✓ | نصب از صفر SQLite + MySQL ✓ | بسته: <code>release-package/fanavaran-crm-v5.50.zip</code>
+</div>
+
+<h2>۱) پروفایل جامع کاربر — تکمیل کامل</h2>
+<table>
+<tr><th>بخش جدید پروفایل (/profile)</th><th>محتوا</th></tr>
+<tr><td>🪪 کارت هویت</td><td>عکس پرسنلی ۳×۴ + نام + نقش + نشان‌های فعال/تاییدشده/2FA</td></tr>
+<tr><td>📇 اطلاعات حساب</td><td>موبایل، ایمیل، پرونده پرسنلی (لینک‌دار)، واحد/سمت، تاریخ استخدام، آخرین ورود + IP، نحوه عضویت (ثبت‌نام خودکار/ساخت مدیر)</td></tr>
+<tr><td>🔒 امنیت و ورود</td><td>وضعیت دو روش ورود + فرم تغییر رمز (حداقل طول از تنظیمات) + لینک مستقیم 2FA</td></tr>
+<tr><td>🤖 ربات‌های من</td><td>وضعیت هر سه کانال از bot_registrations + دکمه «فعال‌سازی» با لینک deep-link اختصاصی برای کانال‌های غیرفعال</td></tr>
+<tr><td>🔔 اعلان‌ها</td><td>۵ اعلان آخر + شمارنده نخوانده + لینک مرکز اعلان</td></tr>
+<tr><td>📊 فعالیت‌ها</td><td>آمار (ثبت/ویرایش/حذف) + جدول ۳۰ اقدام اخیر از Audit شخصی با نشان کانال (وب/ربات)</td></tr>
+</table>
+
+<h2>۲) ممیزی دقیق ربات‌ها — ۳ باگ ریشه‌ای پیدا و رفع شد</h2>
+<table>
+<tr><th>#</th><th>باگ کشف‌شده</th><th>ریشه</th><th>رفع</th></tr>
+<tr class="bug"><td>۱</td><td><b>روبیکا کلاً کار نمی‌کرد</b> — فعال‌سازی /start و گفتگوی ثبت هزینه بی‌صدا رها می‌شد</td><td>ساختار وبهوک روبیکا v3: <code>{update:{chat_id, new_message}}</code> — chat_id داخل update است نه پیام؛ کد قبلی خالی می‌گرفت</td><td class="ok">✓ خواندن از update.chat_id + پشتیبانی file/file_inline روبیکا</td></tr>
+<tr class="bug"><td>۲</td><td><b>رسید عکس روبیکا دانلود نمی‌شد</b></td><td>downloadBotFile فقط قالب تلگرام/بله (getFile→file_path) را می‌شناخت</td><td class="ok">✓ مسیر روبیکا: POST getFile→download_url + گارد پسوند امن</td></tr>
+<tr class="bug"><td>۳</td><td><b>«ارسال موفق» دروغین</b> — بلاک‌شدن ربات توسط کاربر هم sent ثبت می‌شد</td><td>فقط HTTP status چک می‌شد؛ تلگرام/بله ok:false و روبیکا status:ERROR در بدنه 200 برمی‌گردانند</td><td class="ok">✓ راستی‌آزمایی بدنه پاسخ هر سه کانال — گزارش ارسال حالا صادق است</td></tr>
+</table>
+
+<div class="box">
+<b>🌐 قابلیت جدید حیاتی برای هاست ایران:</b> آدرس پایه API هر ربات قابل‌پیکربندی شد (<code>telegram_api_base</code> و …) — چون <code>api.telegram.org</code> روی سرورهای ایران فیلتر است، با گذاشتن آدرس یک Worker کلادفلر شخصی در «اطلاع‌رسانی ← تنظیمات درگاه‌ها»، ارسال تلگرام از هاست ممکن می‌شود. پیش‌فرض‌ها همان آدرس‌های رسمی‌اند.
+</div>
+
+<h2>۳) راستی‌آزمایی زنده سه کانال (شبیه‌ساز مطابق مستندات هر سرویس)</h2>
+<table>
+<tr><th>سناریو</th><th>تلگرام</th><th>بله</th><th>روبیکا</th></tr>
+<tr><td>ارسال پیام → sent</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td></tr>
+<tr><td>chat نامعتبر → failed (نه sent)</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td></tr>
+<tr><td>فعال‌سازی /start TOKEN → ثبت خودکار chat_id</td><td class="ok">✓ 900111</td><td class="ok">✓ 900222</td><td class="ok">✓ b0900333</td></tr>
+<tr><td>چرخه کامل ثبت هزینه (مبلغ فارسی/شرح/تاریخ/رسید/تایید)</td><td class="ok">✓ + photo[]</td><td class="ok">✓ + «رد شدن»</td><td class="ok">✓ + file + دانلود واقعی رسید</td></tr>
+<tr><td>امنیت: توکن وبهوک غلط 403 | کانال ناشناخته 404 | چت ناشناس پیام راهنما | توکن فعال‌سازی غلط رد</td><td colspan="3" class="ok">✓ همگی</td></tr>
+</table>
+
+<h2>۴) بازطراحی کامل CSS با Tailwind</h2>
+<table>
+<tr><th>مورد</th><th>قبل</th><th>بعد (v5.50)</th></tr>
+<tr><td>معماری CSS</td><td>بلوک ۲۵۵ خطی داخل لِی‌اوت + ۴ کپی استایل در صفحات auth</td><td>یک فایل ایستا <code>public/assets/css/app.css</code> (~۲۶KB) ساخته‌شده با Tailwind — کش‌شکن ?v=نسخه</td></tr>
+<tr><td>فونت فارسی</td><td>@font-face با src فقط local() → عملاً <b>Tahoma</b> بود!</td><td>وزیرمتن واقعی woff2 (۴ وزن) محلی در assets/fonts — بدون CDN</td></tr>
+<tr><td>RTL</td><td>border-right/margin-right دستی</td><td>خصوصیات منطقی (inset-inline-end، border-inline-start) — راست‌چین بومی</td></tr>
+<tr><td>سازگاری</td><td>—</td><td>همه کلاس‌های قدیمی (card/btn/badge/grid/frm/…) با @apply بازتعریف شدند — ۲۲۶ بلید بدون هیچ تغییری کار می‌کنند</td></tr>
+<tr><td>واکنشگرایی</td><td>پراکنده و ناقص</td><td>موبایل-اول: سایدبار کشویی راست، لمس ≥۴۴px، فونت ورودی ≥16px (ضد زوم iOS)، جدول اسکرول نرم، مودال تمام‌عرض، گریدهای inline خودکار تک‌ستونه</td></tr>
+<tr><td>برندینگ</td><td>رنگ داخل CSS</td><td>CSS Variable — تغییر رنگ از تنظیمات بدون rebuild</td></tr>
+<tr><td>وابستگی هاست</td><td>—</td><td>هیچ — node فقط در توسعه؛ خروجی ایستا داخل ZIP</td></tr>
+</table>
+<p class="muted">بازسازی CSS در توسعه: <code>npx tailwindcss -c tailwind.config.js -i resources/css/app.css -o public/assets/css/app.css --minify</code></p>
+
+<h2>۵) درس‌های ثبت‌شده</h2>
+<div class="lesson">① وبهوک هر پیام‌رسان ایرانی را با payload «واقعی مستندات خودش» تست کن — فرض شباهت روبیکا به تلگرام، سه نسخه باگ پنهان نگه داشته بود.</div>
+<div class="lesson">② HTTP 200 ≠ ارسال موفق — بدنه پاسخ (ok / status) معیار است.</div>
+<div class="lesson">③ تست idempotent باید residual اجرای «شکست‌خورده» قبلی خودش را هم در ابتدا پاک کند.</div>
+<div class="lesson">④ @font-face با src فقط local() یعنی بدون فونت — فایل woff2 واقعی لازم است.</div>
+
+<p class="muted">مستندات ۶گانه + README دوزبانه + تاریخچه همگام ۵.۵۰ | نصب دمو: 09024561001 / Demo@1234 | Push گیت‌هاب همچنان منتظر کلید Deploy جدید</p>
+</div></body>
+</html>

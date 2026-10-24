@@ -67,6 +67,15 @@ class GlController extends Controller
         return back()->with('ok', "سند حقوق با شماره {$entry->no} صادر شد (اگر قبلاً صادر شده بود، همان برگشت — ضدتکرار).");
     }
 
+    /** 🧮 (v5.54) سند تعهدی ماهانه ذخیره عیدی و سنوات — ۱/۱۲ */
+    public function postAccrual(Request $r)
+    {
+        $r->validate(['year' => 'required|integer', 'month' => 'required|integer|min:1|max:12']);
+        $entry = GlService::postAccrualMonth((int) $r->year, (int) $r->month, null);
+        if (!$entry) return back()->with('err', 'برای این ماه فیش نهایی‌شده‌ای وجود ندارد یا حساب‌های پایه ناقص‌اند.');
+        return back()->with('ok', "سند تعهدی ذخیره عیدی و سنوات با شماره {$entry->no} صادر شد (ضدتکرار: صدور دوباره همان سند را برمی‌گرداند).");
+    }
+
     /** سند خودکار همه فاکتورهای یک ماه */
     public function postInvoices(Request $r)
     {
@@ -94,6 +103,15 @@ class GlController extends Controller
             $r->filled('from') ? str_replace('-', '/', $r->from) : null,
             $r->filled('to') ? str_replace('-', '/', $r->to) : null);
         return view('gl.trial', ['rows' => $rows, 'from' => $r->from, 'to' => $r->to]);
+    }
+
+    /** 📈 (v5.49) صورت سود و زیان ساده — پیش‌فرض: سال شمسی جاری */
+    public function profitLoss(Request $r)
+    {
+        $jy = \Morilog\Jalali\Jalalian::now()->getYear();
+        $from = $r->filled('from') ? str_replace('-', '/', $r->from) : "{$jy}/01/01";
+        $to = $r->filled('to') ? str_replace('-', '/', $r->to) : "{$jy}/12/29";
+        return view('gl.profit-loss', ['pl' => GlService::profitLoss(null, $from, $to), 'from' => $from, 'to' => $to]);
     }
 
     /** دفتر کل یک حساب */

@@ -138,7 +138,57 @@ class PersonnelController extends Controller
             'patterns' => ShiftPattern::where('active', 1)->get(),
             'dossier' => $this->buildDossier($person), // (v5.14) پرونده جامع ۳۶۰ درجه
             'allowanceTypes' => \App\Models\AllowanceType::options(), // (v5.25) بانک انواع مزایا
+            'documents' => \App\Models\PersonnelDocument::where('personnel_id', $person->id)->orderByDesc('id')->get(), // 🗂 (v5.49)
         ]);
+    }
+
+    /* ═══════════ 🗂 (v5.49) آرشیو مدارک پرسنلی ═══════════ */
+
+    /** آپلود مدرک — خارج از دیسک عمومی (storage/app/personnel-docs) تا لینک مستقیم نداشته باشد */
+    public function storeDocument(Request $r, Personnel $person)
+    {
+        $r->validate([
+            'title' => 'required|string|max:200',
+            'doc_type' => 'nullable|string|max:60',
+            'file' => 'required|file|mimes:pdf,jpg,jpeg,png,webp|max:10240',
+            'expire_jdate' => ['nullable', new \App\Rules\JalaliDate],
+        ], [], ['title' => 'عنوان مدرک', 'file' => 'فایل مدرک', 'expire_jdate' => 'تاریخ انقضا']);
+
+        $dir = 'personnel-docs/' . $person->id;
+        $path = $r->file('file')->store($dir); // storage/app/personnel-docs/{id}/xxxx.pdf
+
+        $doc = \App\Models\PersonnelDocument::create([
+            'personnel_id' => $person->id,
+            'title' => $r->title,
+            'doc_type' => $r->doc_type ?: null,
+            'file_path' => $path,
+            'original_name' => $r->file('file')->getClientOriginalName(),
+            'size_bytes' => $r->file('file')->getSize(),
+            'expire_jdate' => $r->expire_jdate ? str_replace('-', '/', $r->expire_jdate) : null,
+            'uploaded_by' => $r->user()?->id,
+        ]);
+        \App\Services\AuditLogger::created($doc);
+        return back()->with('ok', "مدرک «{$r->title}» در پرونده {$person->full_name} بایگانی شد.");
+    }
+
+    /** دانلود امن مدرک — فقط با مجوز personnel.view (فایل خارج از public است) */
+    public function downloadDocument(Request $r, Personnel $person, \App\Models\PersonnelDocument $document)
+    {
+        abort_unless($document->personnel_id === $person->id, 404);
+        $full = storage_path('app/' . $document->file_path);
+        abort_unless(file_exists($full), 404, 'فایل مدرک روی سرور یافت نشد.');
+        return response()->download($full, $document->original_name ?: basename($full));
+    }
+
+    /** حذف مدرک (فایل + رکورد) */
+    public function destroyDocument(Request $r, Personnel $person, \App\Models\PersonnelDocument $document)
+    {
+        abort_unless($document->personnel_id === $person->id, 404);
+        \App\Services\AuditLogger::deleted($document);
+        $full = storage_path('app/' . $document->file_path);
+        if (file_exists($full)) @unlink($full);
+        $document->delete();
+        return back()->with('ok', 'مدرک از پرونده حذف شد.');
     }
 
     /** (v5.24) بارگذاری عکس پرسنلی ۳×۴ — برای پروفایل و فرم نامنویسی بیمه تامین اجتماعی */

@@ -153,13 +153,28 @@ class AttendanceController extends Controller
             $checkOut = $sessions[0]['out'] ?: $checkOut;
         }
 
+        /* 🛡 (v5.54) گارد استراحت ماده ۵۳: پس از شیفت شب، ورود جدید تا پایان
+         * استراحت قانونی مسدود — مدیر با تیک صریح «override_rest» (اضطراری) عبور می‌کند
+         * که در نوت رکورد هم ثبت می‌شود (ردپای ممیزی). */
+        $note = $r->note;
+        if ($r->day_type === 'work' && $checkIn) {
+            $violation = \App\Services\AttendanceGuard::restViolation($p, $date->copy(), $checkIn);
+            if ($violation) {
+                if (!$r->boolean('override_rest')) {
+                    return back()->withInput()->withErrors(['check_in' => $violation['msg']
+                        . ' برای ثبت اضطراری، تیک «ثبت با وجود استراحت قانونی» را بزنید.']);
+                }
+                $note = trim(($note ? $note . ' | ' : '') . '⚠ ثبت با override ماده ۵۳ توسط ' . ($r->user()->name ?? 'مدیر'));
+            }
+        }
+
         $rec = ShiftEngine::upsertAttendance($p, $date, [
             'day_type' => $r->day_type,
             'check_in' => $checkIn,
             'check_out' => $checkOut,
             'check_out_next_day' => $r->boolean('check_out_next_day'),
             'hourly_leave_minutes' => $hourlyLeave,
-            'note' => $r->note,
+            'note' => $note,
             'source' => 'manual',
         ]);
 

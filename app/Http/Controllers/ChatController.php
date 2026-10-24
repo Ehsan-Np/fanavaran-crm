@@ -159,7 +159,16 @@ class ChatController extends Controller
     {
         $me = $this->viewer($r);
         abort_unless($room->members()->where('personnel_id', $me->id)->exists(), 403);
-        $r->validate(['body' => 'nullable|string|max:4000', 'attachment' => 'nullable|file']);
+        /* 🛡 (v5.49) سخت‌گیری آپلود چت: سقف حجم از تنظیمات (file_chat_max_mb) +
+         * بلاک پسوندهای اجرایی (php/phtml/…) — قبلاً هر فایلی بدون محدودیت مجاز بود */
+        $maxKb = max(1, (int) \App\Http\Controllers\SettingsController::adv('file_chat_max_mb')) * 1024;
+        $r->validate(['body' => 'nullable|string|max:4000', 'attachment' => "nullable|file|max:{$maxKb}"]);
+        if ($r->hasFile('attachment')) {
+            $ext = strtolower((string) $r->file('attachment')->getClientOriginalExtension());
+            if (in_array($ext, ['php', 'php3', 'php4', 'php5', 'php7', 'phtml', 'phar', 'cgi', 'pl', 'sh', 'htaccess', 'exe', 'bat', 'com'])) {
+                return back()->withErrors(['attachment' => 'این نوع فایل به دلایل امنیتی قابل ارسال نیست.']);
+            }
+        }
         if (!$r->filled('body') && !$r->hasFile('attachment')) {
             return back()->withErrors(['body' => 'متن پیام یا فایل الزامی است.']);
         }

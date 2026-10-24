@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\BankAccount;
 use App\Models\BankStatement;
 use App\Models\BankTransaction;
+use App\Services\ZohalService;
 use Morilog\Jalali\Jalalian;
 
 /**
@@ -20,8 +21,13 @@ use Morilog\Jalali\Jalalian;
  */
 class BankStatementImportService
 {
-    /** درون‌ریزی فایل و بازگرداندن صورتحساب ساخته‌شده */
-    public static function import(string $path, string $extension, string $originalName, ?int $userId = null): BankStatement
+    /**
+     * درون‌ریزی فایل و بازگرداندن صورتحساب ساخته‌شده
+     * (v5.31) $opts:
+     *   - fund_id: اتصال صورتحساب به تنخواه (درون‌ریزی تنخواه‌دار)
+     *   - account_no: شماره حساب دستی — وقتی فایل شماره حساب ندارد «الزامی» است
+     */
+    public static function import(string $path, string $extension, string $originalName, ?int $userId = null, array $opts = []): BankStatement
     {
         $rows = PersianFileConverter::extractRows($path, $extension);
         if (count($rows) < 2) {
@@ -31,23 +37,39 @@ class BankStatementImportService
         /* ── ۱) سربرگ: نام مشتری/شماره حساب/نوع/بازه ── */
         $meta = self::parseHeader($rows);
 
-        /* ── ۲) یافتن ردیف عنوان جدول ── */
-        [$headerIdx, $colMap] = self::findHeaderRow($rows);
-        if ($headerIdx === null) {
-            throw new \RuntimeException('ردیف عنوان جدول (ردیف/تاریخ/واریز/برداشت/توضیحات) در فایل پیدا نشد — ساختار فایل با قالب بانک رفاه مطابقت ندارد.');
+        /* (v5.31) شماره حساب: فایل → دستی؛ اگر هیچ‌کدام نبود، خطای روشن
+         * تا تنخواه‌دار بداند صورت مالی به کدام حساب درون‌ریزی می‌شود */
+        $accountNo = $meta['account'] ?? null;
+        if (!$accountNo && !empty($opts['account_no'])) {
+            $accountNo = PersianFileConverter::normalizeFa(trim((string) $opts['account_no']));
+            $accountNo = preg_replace('/[^0-9]/', '', $accountNo) ?: null;
+        }
+        if (!$accountNo) {
+            throw new \RuntimeException('این فایل «شماره حساب» ندارد — لطفاً شماره حسابی که صورتحساب متعلق به آن است را در فیلد «شماره حساب» وارد کنید تا مشخص شود گردش‌ها به کدام حساب درون‌ریزی می‌شوند.');
         }
 
-        /* ── ۳) ساخت صورتحساب ── */
+        /* ── ۲) یافتن ردیف عنوان جدول — فرمت ۱ (ردیف/واریز/برداشت) یا فرمت ۲ (سند/بدهکار/بستانکار/سریال) ── */
+        [$headerIdx, $colMap, $format] = self::findAnyHeaderRow($rows);
+        if ($headerIdx === null) {
+            throw new \RuntimeException('ردیف عنوان جدول در فایل پیدا نشد — ساختار فایل با هیچ‌یک از دو قالب پشتیبانی‌شده (گزارش گردش با ستون واریز/برداشت یا گزارش سند با ستون بدهکار/بستانکار/سریال) مطابقت ندارد.');
+        }
+
+        /* ── ۳) ساخت صورتحساب ──
+         * 🛡 (v5.49) اتمیک: صورتحساب + همه تراکنش‌های آن «با هم» ثبت می‌شوند —
+         * اگر وسط درون‌ریزی (فایل ۴۰۰ ردیفی) اتصال قطع شود، صورتحساب نیمه‌کاره
+         * (که ضدتکرارها را هم اشغال می‌کند) باقی نمی‌ماند؛ می‌توان بدون پاکسازی دستی دوباره آپلود کرد. */
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($rows, $meta, $accountNo, $headerIdx, $colMap, $format, $originalName, $extension, $userId, $opts) {
         $statement = BankStatement::create([
-            'bank_name'     => 'بانک رفاه کارگران',
+            'bank_name'     => 'رفاه کارگران', // (v5.45) نام واحد نرمال — «بانک رفاه» و «رفاه» همین است
             'holder_name'   => $meta['holder'] ?? null,
-            'account_no'    => $meta['account'] ?? null,
+            'account_no'    => $accountNo,
             'account_type'  => $meta['type'] ?? null,
             'from_jdate'    => $meta['from'] ?? null,
             'to_jdate'      => $meta['to'] ?? null,
             'original_name' => $originalName,
             'format'        => strtolower($extension),
             'imported_by'   => $userId,
+            'fund_id'       => $opts['fund_id'] ?? null,   // (v5.31) صورتحساب تنخواه
         ]);
 
         /* تطبیق خودکار شماره حساب با دفتر حساب‌ها */
@@ -63,22 +85,47 @@ class BankStatementImportService
 
         /* ── ۴) ردیف‌های گردش ── */
         $count = 0;
+        $dupes = 0;      // تکراری همین فرمت (هش یکسان)
+        $crossDupes = 0; // (v5.32) تکراری بین‌فرمتی: تاریخ+مبلغ+سند/رهگیری در فایل قبلی با ساختار دیگر
+        $rowSeq = 0;
         for ($i = $headerIdx + 1; $i < count($rows); $i++) {
             $cells = $rows[$i];
-            $rowNo = PersianFileConverter::toAmount($cells[$colMap['row']] ?? '');
             $jdate = PersianFileConverter::toJdate($cells[$colMap['date']] ?? '');
-            // ردیف جمع کل یا خالی
-            if (!$jdate || $rowNo <= 0) continue;
+            if (!$jdate) continue; // ردیف جمع کل یا خالی
 
-            $withdrawal = PersianFileConverter::toAmount($cells[$colMap['withdrawal']] ?? '0');
-            $deposit    = PersianFileConverter::toAmount($cells[$colMap['deposit']] ?? '0');
-            $docNo      = trim((string) ($cells[$colMap['doc']] ?? ''));
-            $desc       = trim((string) ($cells[$colMap['desc']] ?? ''));
-            $time       = trim(PersianFileConverter::normalizeFa((string) ($cells[$colMap['time']] ?? '')));
+            if ($format === 'v1') {
+                $rowNo = PersianFileConverter::toAmount($cells[$colMap['row']] ?? '');
+                if ($rowNo <= 0) continue;
+                $withdrawal = PersianFileConverter::toAmount($cells[$colMap['withdrawal']] ?? '0');
+                $deposit    = PersianFileConverter::toAmount($cells[$colMap['deposit']] ?? '0');
+                $serialRaw  = null; // فرمت ۱ ستون سریال ندارد — از شرح استخراج می‌شود
+            } else { // v2: تاریخ | شماره سند | شعبه عملگر | بدهکار | بستانکار | سریال | شرح سند
+                $rowNo = ++$rowSeq;
+                $withdrawal = PersianFileConverter::toAmount($cells[$colMap['withdrawal']] ?? '0'); // بدهکار = برداشت
+                $deposit    = PersianFileConverter::toAmount($cells[$colMap['deposit']] ?? '0');    // بستانکار = واریز
+                $serialRaw  = trim((string) ($cells[$colMap['serial']] ?? ''));
+            }
+            if ($withdrawal <= 0 && $deposit <= 0) continue;
 
-            // هش ضدتکرار: حساب + تاریخ + زمان + سند + مبالغ
+            $docNo = trim((string) ($cells[$colMap['doc']] ?? ''));
+            $desc  = trim((string) ($cells[$colMap['desc']] ?? ''));
+            $time  = trim(PersianFileConverter::normalizeFa((string) ($cells[$colMap['time']] ?? '')));
+
+            /* (v5.32) کلیدهای مغایرت‌گیری:
+             * سریال = ستون سریال (فرمت ۲) یا استخراج ش·پ از شرح (هر دو فرمت) */
+            $serial  = BankTxnClassifier::normKey($serialRaw) ?: BankTxnClassifier::extractSerial($desc);
+            $docNorm = BankTxnClassifier::normKey($docNo);
+
+            // لایه ۱ ضدتکرار: هش دقیق همین فرمت (آپلود دوباره همان فایل / فایل هم‌پوشان)
             $hash = hash('sha256', implode('|', [$statement->account_no, $jdate, $time, $docNo, $withdrawal, $deposit, $desc]));
-            if (BankTransaction::where('dedup_hash', $hash)->exists()) continue;
+            if (BankTransaction::where('dedup_hash', $hash)->exists()) { $dupes++; continue; }
+
+            // لایه ۲ ضدتکرار (v5.32): مغایرت‌گیری بین‌فرمتی در لحظه —
+            // تاریخ + مبلغ + جهت + (شماره رهگیری یا شماره سند) روی همه فایل‌های قبلی همین حساب
+            if (BankTxnClassifier::findCrossDuplicate($statement->account_no, $jdate, (float) $withdrawal, (float) $deposit, $docNorm, $serial)) {
+                $crossDupes++;
+                continue;
+            }
 
             $date = null;
             if (preg_match('#^(\d{4})/(\d{2})/(\d{2})$#', $jdate, $m)) {
@@ -92,6 +139,8 @@ class BankStatementImportService
                 'time'         => $time ?: null,
                 'date'         => $date,
                 'doc_no'       => $docNo ?: null,
+                'doc_norm'     => $docNorm,
+                'serial'       => $serial,
                 'branch'       => trim((string) ($cells[$colMap['branch']] ?? '')) ?: null,
                 'cheque_no'    => trim((string) ($cells[$colMap['cheque']] ?? '')) ?: null,
                 'deposit_id'   => trim((string) ($cells[$colMap['depositid']] ?? '')) ?: null,
@@ -102,12 +151,49 @@ class BankStatementImportService
                 'note'         => trim((string) ($cells[$colMap['note']] ?? '')) ?: null,
                 'dedup_hash'   => $hash,
                 'status'       => 'pending',
+                // تفکیک خودکار نوع تراکنش از شرح: پوز/اینترنتی/کارت‌به‌کارت/انتقال/پایا/قبض/سود/کارمزد/...
+                'txn_kind'     => BankTxnClassifier::classify($desc, (float) $deposit, (float) $withdrawal),
+                // (v5.39) استخراج خودکار شماره کارت/شبا طرف مقابل از شرح — برای استعلام نام صاحب (زحل) و دفترچه مخاطبین
+                'counterparty_no' => ZohalService::extractCounterpartyNumber($desc),
             ]);
             $count++;
         }
 
-        $statement->update(['rows_count' => $count]);
+        $statement->update(['rows_count' => $count, 'dupes_count' => $dupes + $crossDupes, 'cross_dupes_count' => $crossDupes]);
         return $statement;
+        }); // پایان تراکنش اتمیک v5.49
+    }
+
+    /** (v5.32) یافتن سربرگ هر دو فرمت: v1 (ردیف/واریز/برداشت) یا v2 (سند/بدهکار/بستانکار/سریال) */
+    private static function findAnyHeaderRow(array $rows): array
+    {
+        [$idx, $map] = self::findHeaderRow($rows);
+        if ($idx !== null) return [$idx, $map, 'v1'];
+
+        foreach ($rows as $i => $row) {
+            $joined = implode('|', array_map(fn ($c) => trim((string) $c), $row));
+            if (str_contains($joined, 'تاریخ') && str_contains($joined, 'بدهکار') && str_contains($joined, 'بستانکار')) {
+                $map = ['date' => null, 'doc' => null, 'branch' => null, 'withdrawal' => null,
+                        'deposit' => null, 'serial' => null, 'desc' => null,
+                        // ستون‌های ناموجود در فرمت ۲ → خارج از محدوده
+                        'row' => 999, 'time' => 999, 'cheque' => 999, 'depositid' => 999, 'balance' => 999, 'note' => 999];
+                foreach ($row as $ci => $title) {
+                    $t = trim(str_replace("\u{FEFF}", '', (string) $title)); // حذف BOM ستون اول
+                    if ($t === 'تاریخ') $map['date'] = $ci;
+                    elseif (str_contains($t, 'شماره سند')) $map['doc'] = $ci;
+                    elseif (str_contains($t, 'شعبه')) $map['branch'] = $ci;
+                    elseif (str_contains($t, 'بدهکار')) $map['withdrawal'] = $ci;  // بدهکار = برداشت از حساب
+                    elseif (str_contains($t, 'بستانکار')) $map['deposit'] = $ci;   // بستانکار = واریز به حساب
+                    elseif (str_contains($t, 'سریال')) $map['serial'] = $ci;
+                    elseif (str_contains($t, 'شرح')) $map['desc'] = $ci;
+                }
+                if ($map['date'] !== null && $map['withdrawal'] !== null && $map['deposit'] !== null) {
+                    foreach ($map as $k => $v) if ($v === null) $map[$k] = 999;
+                    return [$i, $map, 'v2'];
+                }
+            }
+        }
+        return [null, [], null];
     }
 
     /** استخراج سربرگ: نام مشتری، شماره حساب، نوع، بازه تاریخ */

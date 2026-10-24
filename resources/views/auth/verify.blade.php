@@ -3,37 +3,27 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>تایید کد | CRM فن آوران دریا</title>
-<style>
-  :root { --navy:#1e3a5f; --accent:#c9a227; --border:#e2e8f0; --muted:#718096; --red:#c53030; --green:#276749; }
-  * { margin:0; padding:0; box-sizing:border-box; font-family: Vazirmatn, Tahoma, sans-serif; }
-  body { background: linear-gradient(135deg, #16283f 0%, #1e3a5f 60%, #2c5282 100%); min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; }
-  .box { background:#fff; border-radius:14px; width:400px; max-width:94vw; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,.35); }
-  .head { background:var(--navy); color:#fff; padding:28px; text-align:center; }
-  .head h1 { font-size:19px; } .head p { font-size:12px; color:#a7bcd6; margin-top:6px; }
-  .body { padding:28px; }
-  input { width:100%; padding:14px; border:1px solid var(--border); border-radius:8px; font-size:26px; text-align:center; letter-spacing:12px; direction:ltr; font-family:inherit; }
-  .btn { width:100%; margin-top:16px; padding:13px; border:none; border-radius:8px; background:var(--accent); color:#1a202c; font-weight:800; font-size:15px; cursor:pointer; font-family:inherit; }
-  .alert { padding:11px 14px; border-radius:7px; margin-bottom:14px; font-size:13px; }
-  .err { background:#fde8e8; color:var(--red); } .ok { background:#e6f4ea; color:var(--green); }
-  .back { display:block; text-align:center; margin-top:14px; font-size:13px; color:var(--muted); }
-</style>
+<title>تایید کد | CRM {{ \App\Services\Branding::get('company_name') }}</title>
+<link rel="icon" type="image/png" href="{{ \App\Services\Branding::faviconUrl() }}">
+<style>:root{--navy:{{ \App\Services\Branding::get('color_primary') }};--navy-dark:{{ \App\Services\Branding::get('color_primary_dark') }};--navy-light:#2c5282;--accent:{{ \App\Services\Branding::get('color_accent') }};--border:#e2e8f0;--muted:#718096;--red:#c53030;--green:#276749;--bg:#f1f5f9;--text:#1a202c}</style>
+<link rel="stylesheet" href="{{ asset('assets/css/app.css') }}?v={{ \App\Services\Version::current() }}">
 </head>
-<body>
-<div class="box">
-  <div class="head">
+<body class="auth-body">
+<div class="auth-box !w-[400px]">
+  <div class="auth-head">
     <h1>🔐 تایید کد پیامکی</h1>
     <p>کد ارسال‌شده به {{ $mobile }}</p>
   </div>
-  <div class="body">
+  <div class="auth-form">
     @if(session('ok'))<div class="alert ok">✓ {{ session('ok') }}</div>@endif
     @if($errors->any())<div class="alert err">@foreach($errors->all() as $e)✗ {{ $e }}<br>@endforeach</div>@endif
     <form method="POST" action="{{ route('login.verify.post') }}">
       @csrf
-      <input name="otp" maxlength="6" inputmode="numeric" placeholder="——————" autofocus required>
-      <button class="btn">ورود به سامانه</button>
+      <input name="otp" maxlength="6" inputmode="numeric" placeholder="——————" autofocus required
+             dir="ltr" class="!text-[26px] text-center !tracking-[12px] !py-3.5">
+      <button class="auth-btn">ورود به سامانه</button>
     </form>
-    <a class="back" href="{{ route('login') }}">← تغییر شماره / درخواست کد جدید</a>
+    <a href="{{ route('login') }}" class="block text-center mt-3.5 text-[13px] no-underline" style="color:var(--muted)">← تغییر شماره / درخواست کد جدید</a>
   </div>
 </div>
 </body>

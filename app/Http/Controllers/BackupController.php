@@ -83,6 +83,45 @@ class BackupController extends Controller
         return back()->with('ok', 'فایل بک‌آپ حذف شد (رکورد سابقه حفظ است).');
     }
 
+    /* ═══════════ ♻️ (v5.49) بازیابی بکاپ از پنل ═══════════ */
+
+    /** پیش‌نمایش بازیابی: راستی‌آزمایی سلامت فایل + آمار محتوا (بدون هیچ تغییری) */
+    public function verifyBackup(Backup $backup)
+    {
+        $check = BackupService::verify($backup);
+        if (!$check['ok']) {
+            return back()->with('err', '⚠ این بکاپ قابل بازیابی نیست: ' . implode(' | ', $check['issues']));
+        }
+        return back()->with('ok', "✅ بکاپ سالم است: {$check['tables']} جدول | " . number_format($check['inserts'])
+            . ' رکورد | فایل‌های آپلودی: ' . ($check['has_storage'] ? 'دارد' : 'ندارد')
+            . ' — برای بازیابی، دکمه «♻️ بازیابی» را بزنید (رمز مدیر لازم است).');
+    }
+
+    /**
+     * ♻️ بازیابی کامل — حفاظ سه‌لایه:
+     *  ① فقط system.manage (میدل‌ور گروه)  ② رمز عبور مدیر همین لحظه  ③ تیک تأیید صریح
+     *  + بکاپ اضطراری خودکار از وضعیت فعلی داخل BackupService::restore
+     */
+    public function restore(Request $r, Backup $backup)
+    {
+        $r->validate([
+            'confirm_restore' => 'required|in:1',
+            'admin_password' => 'required|string',
+        ], ['confirm_restore.required' => 'تیک تأیید بازیابی الزامی است.',
+            'admin_password.required' => 'برای بازیابی، رمز عبور خود را وارد کنید.']);
+
+        // ② احراز مجدد هویت مدیر — جلوگیری از بازیابی با نشستِ جامانده روی سیستم باز
+        if (!\Illuminate\Support\Facades\Hash::check($r->admin_password, (string) $r->user()->password)) {
+            return back()->with('err', 'رمز عبور مدیر اشتباه است — بازیابی انجام نشد.');
+        }
+
+        $res = BackupService::restore($backup);
+        \App\Services\AuditLogger::created(new \App\Models\AppSetting([
+            'key' => '__backup_restore', 'value' => $backup->filename . ' → ' . ($res['ok'] ? 'ok' : 'fail'),
+        ]));
+        return back()->with($res['ok'] ? 'ok' : 'err', $res['msg']);
+    }
+
     /** ذخیره تنظیمات زمان‌بندی خودکار */
     public function saveSettings(Request $r)
     {

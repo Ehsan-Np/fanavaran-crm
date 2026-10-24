@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>گزارش نسخه ۵.۵۱ — ممیزی عملکردی عمیق کل سامانه</title>
+<style>
+  body{font-family:Tahoma,'Segoe UI',sans-serif;background:#f4f6fa;color:#1a2233;margin:0;padding:24px;line-height:1.9}
+  .wrap{max-width:1060px;margin:0 auto}
+  h1{color:#0b3d66;font-size:21px;border-bottom:3px solid #0b3d66;padding-bottom:10px}
+  h2{color:#0b3d66;font-size:17px;margin-top:30px;border-right:5px solid #2e86c1;padding-right:10px}
+  table{border-collapse:collapse;width:100%;background:#fff;margin:12px 0;font-size:13px}
+  th{background:#0b3d66;color:#fff;padding:8px 10px;text-align:right}
+  td{border:1px solid #d5dbe3;padding:7px 10px;vertical-align:top}
+  tr:nth-child(even){background:#f6f9fc}
+  .ok{color:#1e8449;font-weight:bold}
+  .bug{background:#fdedec}
+  code{background:#eef2f7;border-radius:4px;padding:1px 6px;font-size:12px;direction:ltr;display:inline-block}
+  .box{background:#eafaf1;border:1px solid #82e0aa;border-radius:10px;padding:14px 18px;margin:10px 0}
+  .lesson{background:#fef9e7;border:1px solid #f7dc6f;border-radius:10px;padding:12px 16px;margin:10px 0;font-size:13px}
+  .muted{color:#6b7787;font-size:12px}
+</style>
+</head>
+<body><div class="wrap">
+
+<h1>🔬 گزارش نسخه ۵.۵۱ — ممیزی عملکردی عمیق: «همه‌چیز واقعاً کار کند»</h1>
+<p class="muted">شرکت فن آوران دریا — ۲ مهر ۱۴۰۵ | این بار نه صفحات نمایشی، بلکه فرایندهای واقعی نوشتن/اثر/خواندن/حذف راستی‌آزمایی شدند.</p>
+
+<div class="box">
+<b>نتیجه نهایی:</b> ۴۶ تست / ۱۲۱۰ سنجش سبز ✓ | اسکن ۹۳ مسیر پارامتردار + ۱۶۴ مسیر ثابت: صفر 5xx ✓ | چرخه کامل نوشتن ۱۴ ماژول با اثر دیتابیس رقم‌به‌رقم ✓ | ۲ باگ واقعی پیدا و رفع شد ✓ | نصب از صفر SQLite + MySQL ✓ | بسته: <code>release-package/fanavaran-crm-v5.51.zip</code>
+</div>
+
+<h2>۱) روش ممیزی — سه لایه</h2>
+<table>
+<tr><th>لایه</th><th>پوشش</th><th>ابزار</th></tr>
+<tr><td>① اسکن مسیرهای پارامتردار</td><td>۹۳ مسیر show/print/edit/monthly/agreement/ticket با ID «واقعی» دمو — اسکن‌های قبلی فقط ۱۶۴ مسیر بدون پارامتر را می‌دیدند</td><td>ابزار جدید <code>build-route-urls.php</code>: با Reflection امضای کنترلر، مدل هر پارامتر را پیدا و URL واقعی می‌سازد (خارج از بسته انتشار)</td></tr>
+<tr><td>② چرخه‌های نوشتن</td><td>۱۴ ماژول: ثبت → اثر دیتابیس → خواندن → حذف</td><td>تست ۷۱ سنجشی <code>test_v551_full_functional_write_cycles</code> + پاکسازی دوطرفه idempotent</td></tr>
+<tr><td>③ خروجی‌های سنگین</td><td>دانلود واقعی (نه فقط هدر): اکسل پرسنل + دفتر روزنامه + دیسکت بیمه + اکسل مالیات</td><td>سنجش content-type واقعی spreadsheetml</td></tr>
+</table>
+
+<h2>۲) باگ‌های واقعی کشف و رفع‌شده</h2>
+<table>
+<tr><th>#</th><th>باگ</th><th>ریشه</th><th>رفع</th></tr>
+<tr class="bug"><td>۱</td><td><b>۵۰۰ در نمایش/چاپ نامه‌های اداری</b> — نامه‌های #۳ و #۵ دمو باز نمی‌شدند</td><td>مرجع یتیم: پاسخ‌هایی که والدشان حذف شده؛ الگوی <code>$letter->parent_id ? $letter->parent : $letter</code> روی والد حذف‌شده null برمی‌گرداند → «Call to load() on null» — در ۷ نقطه کنترلر</td><td class="ok">✓ fallback به خود نامه در هر ۷ نقطه + تست بازتولید سناریو (ساخت پاسخ→حذف والد→200)</td></tr>
+<tr class="bug"><td>۲</td><td><b>ردپای ناقص تسک</b> — محول‌کننده در نبود ورودی فرم null می‌ماند</td><td>assigned_by فقط از request می‌آمد</td><td class="ok">✓ پیش‌فرض = کاربر لاگین‌شده</td></tr>
+</table>
+
+<h2>۳) چرخه‌های عملکردی راستی‌آزمایی‌شده (۱۴ ماژول)</h2>
+<table>
+<tr><th>ماژول</th><th>چرخه تست‌شده</th><th>سنجش اثر</th></tr>
+<tr><td>👥 مشتریان</td><td>ثبت → تلاش تکراری → ویرایش</td><td class="ok">گارد تکراری: فقط ۱ رکورد ✓</td></tr>
+<tr><td>🧾 چک</td><td>ثبت → تغییر وضعیت «واگذارشده»</td><td class="ok">تبدیل خودکار سررسید شمسی→میلادی + رویداد ثبت شد ✓</td></tr>
+<tr><td>✅ تسک / 📝 یادداشت و کار روزانه</td><td>ثبت هر سه نوع</td><td class="ok">محول‌کننده خودکار ✓</td></tr>
+<tr><td>📒 دفتر کل</td><td>سند دستی ۲ آرتیکلی از فرم وب</td><td class="ok">سند +۱، آرتیکل=۲ ✓</td></tr>
+<tr><td>📋 حضورغیاب</td><td>ثبت دستی ۰۷:۰۰–۱۵:۳۰</td><td class="ok">worked_minutes > 0 محاسبه شد ✓</td></tr>
+<tr><td>📦 انبار</td><td>انبار جدید → کالا → ورود ۱۰ → خروج ۳</td><td class="ok">موجودی دقیقاً ۷ ✓</td></tr>
+<tr><td>🧾 فاکتور</td><td>ثبت ۲ قلم با تخفیف</td><td class="ok">جمع کل دقیقاً ۱۷٬۵۰۰٬۰۰۰ ریال ✓</td></tr>
+<tr><td>💳 درخواست مساعده</td><td>ثبت برای پرسنل</td><td class="ok">وضعیت در گردش ✓</td></tr>
+<tr><td>📨 نامه داخلی</td><td>ارسال → پاسخ → حذف والد (سناریوی یتیم)</td><td class="ok">نمایش و چاپ 200 ✓</td></tr>
+<tr><td>👤 پرسنل</td><td>ثبت کامل → پرونده ۳۶۰ → فرم ویرایش</td><td class="ok">✓</td></tr>
+<tr><td>💰 حقوق</td><td>محاسبه فیش ۱۴۰۵/۵ یک نفر → چاپ</td><td class="ok">net_pay > 0 ✓</td></tr>
+<tr><td>⬇ خروجی‌ها</td><td>۴ دانلود سنگین واقعی</td><td class="ok">content-type اکسل واقعی ✓</td></tr>
+<tr><td>💬 چت</td><td>گروه جدید ۲ عضوه → ارسال پیام</td><td class="ok">پیام در دیتابیس ✓</td></tr>
+</table>
+
+<h2>۴) درس‌های ثبت‌شده</h2>
+<div class="lesson">① هر رابطه self-reference (پاسخ→والد) بدون cascade حذف، تهدید ۵۰۰ است — همیشه <code>?-></code> یا fallback.</div>
+<div class="lesson">② فیلدهای فرم فاکتور سبک مودیان است (title/mu/qty/fee/dis/vra) نه نام‌های رایج — تست‌ها باید با فرم واقعی هم‌قالب باشند.</div>
+<div class="lesson">③ تست چنداجرایی باید residual اجرای «شکست‌خورده وسط راه» را هم در شروع پاک کند — دو اجرای پشت‌سرهم سبز = idempotent قطعی.</div>
+
+<p class="muted">مستندات ۶گانه + README دوزبانه + تاریخچه همگام ۵.۵۱ | ورود دمو: 09024561001 / Demo@1234 | Push گیت‌هاب همچنان منتظر تجدید کلید Deploy توسط کارفرما</p>
+</div></body>
+</html>

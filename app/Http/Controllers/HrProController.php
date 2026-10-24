@@ -254,6 +254,31 @@ class HrProController extends Controller
             'departments' => $departments,
             'byDept' => $people->groupBy('department_id'),
             'ceo' => $people->first(fn ($p) => str_contains((string) ($p->jobTitle->name ?? ''), 'مدیرعامل')),
+            'allPeople' => $people, // 🌳 (v5.54) برای انتخاب سرپرست مستقیم
         ]);
+    }
+
+    /** 🌳 (v5.54) تعیین/تغییر سرپرست مستقیم از چارت — زنجیره تایید مراحلِ
+     * «سرپرست چارت» همان لحظه به سرپرست جدید وصل می‌شود (بدون دست‌زدن به گردش‌ها) */
+    public function setSupervisor(\Illuminate\Http\Request $r, Personnel $person)
+    {
+        $r->validate(['supervisor_id' => 'nullable|exists:personnel,id']);
+        if ((int) $r->supervisor_id === $person->id) {
+            return back()->with('err', 'شخص نمی‌تواند سرپرست خودش باشد.');
+        }
+        // گارد حلقه: سرپرستِ انتخابی نباید خودش زیرمجموعه (مستقیم/غیرمستقیم) این فرد باشد
+        $cursor = $r->supervisor_id ? Personnel::find($r->supervisor_id) : null;
+        $depth = 0;
+        while ($cursor && $depth++ < 20) {
+            if ((int) $cursor->supervisor_id === $person->id) {
+                return back()->with('err', "⛔ حلقه در چارت: {$cursor->full_name} زیرمجموعه {$person->full_name} است و نمی‌تواند سرپرست او شود.");
+            }
+            $cursor = $cursor->supervisor_id ? Personnel::find($cursor->supervisor_id) : null;
+        }
+        $original = $person->getOriginal();
+        $person->update(['supervisor_id' => $r->supervisor_id ?: null]);
+        \App\Services\AuditLogger::updated($person, $original);
+        $supName = $r->supervisor_id ? Personnel::find($r->supervisor_id)->full_name : '—';
+        return back()->with('ok', "سرپرست مستقیم «{$person->full_name}» به «{$supName}» تغییر کرد — زنجیره تایید مراحل «سرپرست چارت» او از این پس به همین شخص می‌رسد.");
     }
 }

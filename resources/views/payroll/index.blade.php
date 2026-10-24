@@ -120,6 +120,30 @@
       <input type="hidden" name="year" value="{{ $year }}"><input type="hidden" name="month" value="{{ $month }}">
       <button class="btn btn-sm btn-outline">↩ بازگشت گروهی به پیش‌نویس</button>
     </form>
+    {{-- 🤖💵 (v5.55) ارسال فیش‌های نهایی ماه به ربات پیام‌رسان پرسنل --}}
+    <form method="POST" action="{{ route('payroll.send-bot-bulk') }}" style="display:inline-flex;gap:6px;align-items:center"
+          onsubmit="return confirm('فیش‌های نهایی/پرداخت‌شده این ماه به ربات (تلگرام/بله/روبیکا) هر پرسنل ارسال شود؟ فقط پرسنلی که ربات را فعال کرده‌اند دریافت می‌کنند.')">
+      @csrf
+      <input type="hidden" name="year" value="{{ $year }}"><input type="hidden" name="month" value="{{ $month }}">
+      <button class="btn btn-sm btn-primary">🤖 ارسال فیش‌ها به ربات پرسنل ({{ $slips->whereIn('status', ['final','paid'])->whereNull('bot_sent_at')->count() }} ارسال‌نشده)</button>
+      <label style="display:flex;gap:4px;align-items:center;margin:0;font-weight:400;font-size:11.5px"><input type="checkbox" name="resend" value="1" style="width:14px;height:14px"> ارسال مجدد به همه</label>
+    </form>
+    {{-- 💰 (v5.54) معوقات حقوقی — بدون بازکردن ماه‌های بسته --}}
+    @if(auth()->user()->hasPermission('payroll.manage'))
+    <form method="POST" action="{{ route('payroll.retro') }}" style="display:inline-flex;gap:6px;align-items:flex-end;flex-wrap:wrap;border:1px dashed var(--border);border-radius:8px;padding:6px 10px"
+          onsubmit="return confirm('تفاوت مزد فعلی با فیش‌های نهایی بازه محاسبه و به‌عنوان «معوقات حقوقی» در فیش این ماه درج شود؟')">
+      @csrf
+      <input type="hidden" name="year" value="{{ $year }}"><input type="hidden" name="target_month" value="{{ $month }}">
+      <div><label style="font-size:11px">معوقات اصلاح حکم برای</label>
+        <select name="personnel_id" style="width:170px" required>
+          <option value="">— پرسنل —</option>
+          @foreach($personnel as $pp)<option value="{{ $pp->id }}">{{ $pp->code }} — {{ $pp->full_name }}</option>@endforeach
+        </select></div>
+      <div><label style="font-size:11px">از ماه</label>
+        <select name="from_month" style="width:100px">@for($m=1;$m<$month;$m++)<option value="{{ $m }}">{{ \App\Models\Payslip::monthName($m) }}</option>@endfor<option value="1" @selected($month==1)>فروردین</option></select></div>
+      <button class="btn btn-sm btn-outline">💰 محاسبه و درج معوقات</button>
+    </form>
+    @endif
     <span style="font-size:11.5px;color:var(--muted)">فیش نهایی‌شده در «نامه بانکی واریز حقوق»، «لیست بیمه» و «سند حسابداری» استفاده می‌شود.</span>
   </div>
   @endif

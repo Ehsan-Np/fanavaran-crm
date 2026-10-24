@@ -37,6 +37,17 @@ class FinanceController extends Controller
     /** ثبت واریز + آپلود رسید + اطلاع‌رسانی چندکاناله به کاربر و مدیران */
     public function pay(Request $r, MoneyRequest $moneyRequest)
     {
+        /* 🛡 (v5.52) گارد ضد واریز دوباره/واریز بدون تایید:
+         * فقط درخواستِ «ارجاع‌شده به حسابداری» یا «تاییدشده نهایی» قابل واریز است.
+         * قبلاً هیچ گاردی نبود → واریز مجدد درخواست پرداخت‌شده (پرداخت دوباره وجه!)
+         * یا واریز درخواستی که هنوز زنجیره تایید را نگذرانده، ممکن بود. */
+        if (!in_array($moneyRequest->status, ['referred_finance', 'approved'])) {
+            $labels = ['paid' => 'قبلاً واریز شده (ضد پرداخت دوباره)', 'rejected' => 'ردشده',
+                       'pending' => 'هنوز وارد گردش تایید نشده', 'in_approval' => 'هنوز در گردش تایید است'];
+            return back()->with('err', '⛔ این درخواست قابل واریز نیست: ' . ($labels[$moneyRequest->status] ?? $moneyRequest->status)
+                . ' — فقط درخواست‌های تاییدشده/ارجاع‌شده به حسابداری واریز می‌شوند.');
+        }
+
         $r->validate([
             'payer_id' => 'required|exists:personnel,id',
             'paid_amount' => 'required|numeric|min:1000',

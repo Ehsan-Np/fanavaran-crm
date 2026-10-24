@@ -24,6 +24,14 @@ class AppServiceProvider extends ServiceProvider
          * جلوگیری از خطای 1071 «Specified key was too long» روی هاست‌های اشتراکی قدیمی */
         \Illuminate\Support\Facades\Schema::defaultStringLength(191);
 
+        /* 🕵️ (v5.49) شکار N+1 — ابزار توسعه، «انتخابی» (STRICT_N1=1 در .env):
+         * وقتی روشن است هر lazy-load (کوئری داخل حلقه بلید) Exception می‌شود تا با with() اصلاح شود.
+         * عمداً پیش‌فرض خاموش است: سامانه در جاهای کم‌رفت‌وآمد lazy-load عمدی و بی‌ضرر دارد؛
+         * روی production همیشه خاموش می‌ماند. */
+        \Illuminate\Database\Eloquent\Model::preventLazyLoading(
+            !app()->isProduction() && (bool) env('STRICT_N1', false)
+        );
+
         /* 🛡 (v5.29) سپر سراسری NULL→پیش‌فرض ستون — رفع ریشه‌ای خطای 500 در ثبت رکورد جدید:
          * فیلد خالی فرم (که میدل‌ور ConvertEmptyStringsToNull آن را NULL می‌کند)
          * روی ستون‌های NOT NULL DEFAULT به‌طور خودکار مقدار پیش‌فرض جدول می‌گیرد
@@ -59,9 +67,18 @@ class AppServiceProvider extends ServiceProvider
             $req = request();
             $basePath = rtrim($req->getBaseUrl(), '/');           // مثل «/crm» یا «/apps/erp/v2» یا ""
             if ($basePath === '' || $basePath === '/') {
+                /* فقط وقتی SCRIPT_NAME قابل اتکا نبود، مسیرِ APP_URL را به‌عنوان fallback
+                 * امتحان می‌کنیم — و (اصلاح v5.58) فقط اگر آن مسیر واقعاً «پیشوند URL جاری»
+                 * باشد. وگرنه (مثلاً سایت به docroot منتقل شده ولی APP_URL هنوز /crm قدیمی
+                 * را دارد) همه لینک‌ها به زیرپوشه‌ای ناموجود اشاره می‌کردند و پس از ورود
+                 * «صفحه بارگذاری نمی‌شد». درخواست جاری همیشه معتبرترین منبع است. */
                 $appUrl = rtrim((string) config('app.url'), '/');
-                $basePath = rtrim((string) ($appUrl ? parse_url($appUrl, PHP_URL_PATH) : ''), '/');
-                if ($basePath === '/') $basePath = '';
+                $candidate = rtrim((string) ($appUrl ? parse_url($appUrl, PHP_URL_PATH) : ''), '/');
+                if ($candidate === '/' ) $candidate = '';
+                $reqPath = (string) (parse_url($req->getRequestUri(), PHP_URL_PATH) ?: '/');
+                $basePath = ($candidate !== '' && ($reqPath === $candidate || str_starts_with($reqPath, $candidate . '/')))
+                    ? $candidate
+                    : '';
             }
             \Illuminate\Support\Facades\URL::forceRootUrl(
                 $req->getSchemeAndHttpHost() . $basePath

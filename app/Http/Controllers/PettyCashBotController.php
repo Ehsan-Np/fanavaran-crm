@@ -42,17 +42,39 @@ class PettyCashBotController extends Controller
         if (!in_array($channel, ['telegram', 'bale', 'rubika'])) return response()->json(['ok' => false], 404);
         $expected = (string) AppSetting::get('petty_bot_webhook_token', '');
         if ($expected === '' || !hash_equals($expected, $token)) return response()->json(['ok' => false], 403);
+        // (v5.45) سوییچ مدیریتی: ربات از «تنخواه‌گردان ← ربات ثبت هزینه» قابل خاموش/روشن است
+        if (AppSetting::get('petty_bot_enabled', '1') !== '1') return response()->json(['ok' => true, 'disabled' => true]);
 
-        // ── استخراج پیام (ساختار تلگرام/بله یکسان است؛ روبیکا مشابه)
+        /* ── استخراج پیام — ساختار هر کانال (v5.50: ممیزی دقیق سه کانال):
+         *  تلگرام/بله:  { message: { chat:{id}, text, photo[], document, caption } }
+         *  روبیکا v3:   { update: { type:"NewMessage", chat_id:"b0...", new_message:{ message_id, text, file{file_id}, sender_id } } }
+         *  ⭐ باگ رفع‌شده: chat_id روبیکا داخل update است نه new_message —
+         *  کد قبلی برای روبیکا chat_id خالی می‌گرفت و فعال‌سازی/گفتگو بی‌صدا رها می‌شد. */
         $u = $r->all();
         $msg = $u['message'] ?? $u['update']['new_message'] ?? null;
         if (!$msg) return response()->json(['ok' => true]); // آپدیت غیرپیامی
 
-        $chatId = (string) ($msg['chat']['id'] ?? $msg['chat_id'] ?? '');
+        $chatId = (string) ($msg['chat']['id'] ?? $msg['chat_id'] ?? $u['update']['chat_id'] ?? '');
         $text = trim((string) ($msg['text'] ?? $msg['caption'] ?? ''));
-        $photo = $msg['photo'] ?? null; // آرایه سایزها (تلگرام/بله)
-        $document = $msg['document'] ?? null;
+        $photo = $msg['photo'] ?? null;                       // آرایه سایزها (تلگرام/بله)
+        $document = $msg['document'] ?? null;                 // سند (تلگرام/بله)
+        $rubikaFile = $msg['file'] ?? $msg['file_inline'] ?? null; // فایل روبیکا (file_id)
         if ($chatId === '') return response()->json(['ok' => true]);
+
+        /* 🔑 (v5.48) فعال‌سازی خودکار با deep-link: «/start TOKEN» از پیامک تایید حساب —
+         * chat_id پرسنل بدون هیچ ثبت دستی، خودکار registered می‌شود (برای «همه» پرسنل، نه فقط تنخواه‌دار) */
+        if (preg_match('/^\/start[ _]+([a-z0-9]{16,64})$/i', $text, $mTok)) {
+            $activated = \App\Services\BotActivationService::activateByToken($channel, $mTok[1], $chatId);
+            if ($activated) {
+                $this->send($channel, $chatId,
+                    "✅ {$activated->full_name} عزیز، ربات اطلاع‌رسانی شرکت فن آوران دریا برای شما فعال شد.\n"
+                    . "از این پس اطلاعیه‌ها، فیش حقوقی و پیام‌های سامانه همین‌جا برای شما ارسال می‌شود.\n"
+                    . 'اگر تنخواه‌دار هستید، با فرستادن «ثبت هزینه» می‌توانید هزینه ثبت کنید.');
+            } else {
+                $this->send($channel, $chatId, '⛔ لینک فعال‌سازی نامعتبر یا منقضی است — از مدیر سامانه لینک جدید بخواهید.');
+            }
+            return response()->json(['ok' => true]);
+        }
 
         // ── احراز هویت: فقط تنخواه‌دارِ ثبت‌شده
         $reg = \App\Models\BotRegistration::where('channel', $channel)
@@ -63,10 +85,16 @@ class PettyCashBotController extends Controller
         $hasPerm = $user && ($user->hasPermission('pettycash.own') || $user->hasPermission('pettycash.view'));
 
         if (!$person || !$fund || !$hasPerm) {
-            $this->send($channel, $chatId,
-                "⛔ دسترسی ثبت هزینه تنخواه فقط برای «تنخواه‌داران» فعال است.\n"
-                . (!$person ? 'شماره شما در سامانه ثبت نشده — از منوی «عضویت ربات‌ها» ثبت‌نام کنید.'
-                    : (!$fund ? 'صندوق تنخواه فعالی به نام شما وجود ندارد.' : 'حساب کاربری شما مجوز تنخواه ندارد.')));
+            /* (v5.48) پرسنل فعال‌شده ولی غیرتنخواه‌دار: پیام مودبانه — عضویتش برای دریافت اطلاعیه‌ها معتبر است */
+            if ($person) {
+                $this->send($channel, $chatId,
+                    "سلام {$person->first_name} عزیز 👋\nعضویت شما در ربات فعال است و اطلاعیه‌های شرکت همین‌جا برایتان ارسال می‌شود.\n"
+                    . (!$fund ? 'بخش «ثبت هزینه» ویژه تنخواه‌داران است و برای شما فعال نیست.' : 'حساب کاربری شما مجوز تنخواه ندارد.'));
+            } else {
+                $this->send($channel, $chatId,
+                    "⛔ شماره شما هنوز در ربات فعال نشده است.\n"
+                    . 'روی لینک فعال‌سازی که برایتان پیامک شده بزنید، یا از مدیر سامانه بخواهید از «تنخواه‌گردان ← ربات ثبت هزینه» برایتان پیامک فعال‌سازی بفرستد.');
+            }
             return response()->json(['ok' => true]);
         }
 
@@ -156,6 +184,7 @@ class PettyCashBotController extends Controller
                 $fileId = null;
                 if ($photo && is_array($photo)) $fileId = end($photo)['file_id'] ?? null;
                 elseif ($document) $fileId = $document['file_id'] ?? null;
+                elseif ($rubikaFile && is_array($rubikaFile)) $fileId = $rubikaFile['file_id'] ?? null; // (v5.50) رسید روبیکا
 
                 if ($fileId) {
                     $receiptPath = $this->downloadBotFile($channel, $fileId);
@@ -223,19 +252,34 @@ class PettyCashBotController extends Controller
         return response()->json(['ok' => true]);
     }
 
-    /** دانلود فایل رسید از سرور ربات و ذخیره در storage */
+    /** دانلود فایل رسید از سرور ربات و ذخیره در storage
+     * (v5.50) پوشش کامل سه کانال:
+     *  تلگرام/بله: getFile → file_path → /file/bot{token}/{path}
+     *  روبیکا v3:  POST /getFile {file_id} → download_url مستقیم */
     private function downloadBotFile(string $channel, string $fileId): ?string
     {
         try {
             $token = AppSetting::get($channel . '_bot_token');
             if (!$token) return null;
-            $api = $channel === 'telegram' ? "https://api.telegram.org" : "https://tapi.bale.ai";
-            $info = Http::timeout(20)->get("{$api}/bot{$token}/getFile", ['file_id' => $fileId])->json();
-            $path = $info['result']['file_path'] ?? null;
-            if (!$path) return null;
-            $content = Http::timeout(30)->get("{$api}/file/bot{$token}/{$path}")->body();
+
+            if ($channel === 'rubika') {
+                $api = \App\Services\NotificationService::apiBase('rubika');
+                $info = Http::timeout(20)->post("{$api}/v3/{$token}/getFile", ['file_id' => $fileId])->json();
+                $url = $info['data']['download_url'] ?? $info['download_url'] ?? null;
+                if (!$url) return null;
+                $content = Http::timeout(30)->get($url)->body();
+                $ext = strtolower(pathinfo(parse_url($url, PHP_URL_PATH) ?: '', PATHINFO_EXTENSION)) ?: 'jpg';
+            } else {
+                $api = \App\Services\NotificationService::apiBase($channel);
+                $info = Http::timeout(20)->get("{$api}/bot{$token}/getFile", ['file_id' => $fileId])->json();
+                $path = $info['result']['file_path'] ?? null;
+                if (!$path) return null;
+                $content = Http::timeout(30)->get("{$api}/file/bot{$token}/{$path}")->body();
+                $ext = pathinfo($path, PATHINFO_EXTENSION) ?: 'jpg';
+            }
             if (!$content) return null;
-            $ext = pathinfo($path, PATHINFO_EXTENSION) ?: 'jpg';
+            // 🛡 فقط پسوندهای تصویری/سند امن — فایل اجرایی هرگز ذخیره نمی‌شود
+            if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'pdf'])) $ext = 'jpg';
             $rel = 'receipts/bot-' . $channel . '-' . time() . '-' . substr(md5($fileId), 0, 8) . '.' . $ext;
             \Storage::disk('public')->put($rel, $content);
             return $rel;

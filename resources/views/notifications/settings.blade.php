@@ -36,6 +36,8 @@
       <div class="card-b" style="display:grid;gap:12px">
         <div><label>توکن ربات</label><input name="bale_bot_token" value="{{ $settings['bale_bot_token'] }}" style="direction:ltr" placeholder="از BotFather بله"></div>
         <div><label>لینک عضویت ربات (برای پیامک دعوت)</label><input name="bale_bot_link" value="{{ $settings['bale_bot_link'] }}" style="direction:ltr" placeholder="https://ble.ir/YourBot"></div>
+        <div><label>آدرس پایه API (اختیاری)</label>
+          <input name="bale_api_base" value="{{ $settings['bale_api_base'] ?? '' }}" style="direction:ltr" placeholder="پیش‌فرض: https://tapi.bale.ai"></div>
       </div>
     </div>
 
@@ -44,6 +46,10 @@
       <div class="card-b" style="display:grid;gap:12px">
         <div><label>توکن ربات</label><input name="telegram_bot_token" value="{{ $settings['telegram_bot_token'] }}" style="direction:ltr" placeholder="123456:ABC-DEF..."></div>
         <div><label>لینک عضویت ربات</label><input name="telegram_bot_link" value="{{ $settings['telegram_bot_link'] }}" style="direction:ltr" placeholder="https://t.me/YourBot"></div>
+        {{-- 🌐 (v5.50) آدرس پایه API — چون api.telegram.org روی سرورهای ایران فیلتر است،
+             اینجا آدرس Worker/پروکسی شخصی (مثلاً کلادفلر) را بگذارید تا ارسال از هاست ممکن شود --}}
+        <div><label>آدرس پایه API (اختیاری — برای دور زدن فیلترینگ سرور با Worker شخصی)</label>
+          <input name="telegram_api_base" value="{{ $settings['telegram_api_base'] ?? '' }}" style="direction:ltr" placeholder="پیش‌فرض: https://api.telegram.org"></div>
       </div>
     </div>
 
@@ -52,6 +58,8 @@
       <div class="card-b" style="display:grid;gap:12px">
         <div><label>توکن ربات</label><input name="rubika_bot_token" value="{{ $settings['rubika_bot_token'] }}" style="direction:ltr"></div>
         <div><label>لینک عضویت ربات</label><input name="rubika_bot_link" value="{{ $settings['rubika_bot_link'] }}" style="direction:ltr" placeholder="https://rubika.ir/YourBot"></div>
+        <div><label>آدرس پایه API (اختیاری)</label>
+          <input name="rubika_api_base" value="{{ $settings['rubika_api_base'] ?? '' }}" style="direction:ltr" placeholder="پیش‌فرض: https://botapi.rubika.ir"></div>
       </div>
     </div>
 
@@ -100,6 +108,29 @@
       <div style="color:var(--muted);margin-top:6px">تنظیم وبهوک تلگرام: <code style="direction:ltr;display:inline-block">https://api.telegram.org/bot&lt;TOKEN&gt;/setWebhook?url=&lt;آدرس بالا&gt;</code> (بله مشابه با tapi.bale.ai)</div>
     </div>
     @endif
+  </div>
+</div>
+
+{{-- 📨 (v5.40) تست فوری درگاه پیامک — قبل از استفاده در گردش‌های اصلی --}}
+<div class="card" style="margin-top:16px;border:2px solid #2c5282;background:#f8fbff">
+  <div class="card-h">📨 ارسال پیامک آزمایشی — تست صحت کلید و خط ارسال
+    @if(\App\Services\NotificationService::smsConfigured())
+      <span class="badge b-green">درگاه فعال: {{ \App\Services\NotificationService::smsChannel() === 'kavenegar' ? 'کاوه‌نگار' : 'ملی پیامک' }}</span>
+    @else
+      <span class="badge b-gold">⚠ هیچ درگاهی تنظیم نشده — ارسال شبیه‌سازی می‌شود</span>
+    @endif
+  </div>
+  <div class="card-b">
+    <form method="POST" action="{{ route('notifications.test-sms') }}" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+      @csrf
+      <div style="min-width:200px"><label>شماره موبایل گیرنده تست *</label>
+        <input name="phone" placeholder="09121234567" style="direction:ltr;text-align:center" required></div>
+      <button class="btn btn-primary">📨 ارسال پیامک آزمایشی</button>
+      <div style="font-size:11.5px;color:var(--muted);flex-basis:100%">
+        💡 اگر پیامک دعوت ربات‌ها به دست پرسنل نمی‌رسد، ابتدا اینجا تست کنید: نتیجه دقیق (موفق/شبیه‌سازی/خطای درگاه با پاسخ کامل سرویس‌دهنده) همین‌جا نمایش داده می‌شود.
+        نکته رایج: کلید API کاوه‌نگار باید از پنل kavenegar.com بخش «تنظیمات ← کلید API» گرفته شود و خط ارسال باید <b>خدماتی</b> باشد؛ حساب باید شارژ داشته باشد.
+      </div>
+    </form>
   </div>
 </div>
 @endsection

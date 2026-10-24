@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>گزارش نسخه ۵.۵۳ — مهلت بیکاری نشست با تمدید لغزان</title>
+<style>
+  body{font-family:Tahoma,'Segoe UI',sans-serif;background:#f4f6fa;color:#1a2233;margin:0;padding:24px;line-height:1.9}
+  .wrap{max-width:1060px;margin:0 auto}
+  h1{color:#0b3d66;font-size:21px;border-bottom:3px solid #0b3d66;padding-bottom:10px}
+  h2{color:#0b3d66;font-size:17px;margin-top:30px;border-right:5px solid #2e86c1;padding-right:10px}
+  table{border-collapse:collapse;width:100%;background:#fff;margin:12px 0;font-size:13px}
+  th{background:#0b3d66;color:#fff;padding:8px 10px;text-align:right}
+  td{border:1px solid #d5dbe3;padding:7px 10px;vertical-align:top}
+  tr:nth-child(even){background:#f6f9fc}
+  .ok{color:#1e8449;font-weight:bold}
+  code{background:#eef2f7;border-radius:4px;padding:1px 6px;font-size:12px;direction:ltr;display:inline-block}
+  .box{background:#eafaf1;border:1px solid #82e0aa;border-radius:10px;padding:14px 18px;margin:10px 0}
+  .lesson{background:#fef9e7;border:1px solid #f7dc6f;border-radius:10px;padding:12px 16px;margin:10px 0;font-size:13px}
+  .muted{color:#6b7787;font-size:12px}
+</style>
+</head>
+<body><div class="wrap">
+
+<h1>⏱ گزارش نسخه ۵.۵۳ — مهلت بیکاری نشست (Idle Timeout) با تمدید لغزان</h1>
+<p class="muted">شرکت فن آوران دریا — ۲ مهر ۱۴۰۵ | دقیقاً مطابق سناریوی درخواستی: هر صفحه جدید تمدید می‌کند؛ ماندن بی‌اقدام = خروج خودکار و لاگین دوباره.</p>
+
+<div class="box">
+<b>نتیجه نهایی:</b> ۴۸ تست / ۱۳۰۳ سنجش سبز ✓ | راستی‌آزمایی زنده با مهلت ۱ دقیقه‌ای (تمدید/عدم تمدید polling/انقضا) ✓ | نصب از صفر SQLite + MySQL با تایید زنده انقضا روی نصب تازه ✓ | بسته: <code>release-package/fanavaran-crm-v5.53.zip</code>
+</div>
+
+<h2>۱) بهترین فرایند این حوزه (پاسخ به سوال شما) — و آنچه پیاده شد</h2>
+<table>
+<tr><th>لایه</th><th>توضیح</th><th>وضعیت در سامانه</th></tr>
+<tr><td><b>① مهلت بیکاری (Idle) با تمدید لغزان</b></td><td>هر «درخواست واقعی» (بازکردن صفحه/ثبت فرم) شمارش را از نو شروع می‌کند؛ بی‌فعالیتی به اندازه مهلت = ابطال نشست. دفاع اصلی در برابر «ایستگاه رهاشده» (اتاق حسابداری/نگهبانی).</td><td class="ok">✓ جدید v5.53 — میدل‌ور EnforceIdleTimeout، پیش‌فرض ۶۰ دقیقه</td></tr>
+<tr><td><b>② سقف مطلق نشست</b></td><td>حتی کاربر دائم‌فعال هم پس از N ساعت از لحظه ورود باید دوباره احراز شود — ضد نشست‌های ابدی و کوکی سرقتی.</td><td class="ok">✓ از قبل (sec_session_minutes — ۱۲ ساعت) + برچسب شفاف شد</td></tr>
+<tr><td>③ ابطال «سرورساید»</td><td>خروج فقط پاک‌کردن کوکی نیست: <code>session()->invalidate()</code> رکورد نشست را نابود و <code>regenerateToken()</code> توکن CSRF نو می‌سازد.</td><td class="ok">✓</td></tr>
+<tr><td>④ خروج از همه دستگاه‌ها + 2FA + قفل تلاش ناموفق</td><td>مکمل‌های مدیریت نشست</td><td class="ok">✓ از نسخه‌های قبل (Session Epoch/TOTP/RateLimiter)</td></tr>
+</table>
+
+<h2>۲) ظرافت کلیدی که بدون آن قابلیت پوچ می‌شد</h2>
+<div class="box">
+🧠 <b>pollingهای پس‌زمینه تمدید نمی‌کنند:</b> زنگوله اعلان هر ۹۰ ثانیه و چک پیام چت هر ۴ ثانیه خودکار به سرور درخواست می‌زنند — اگر این‌ها «فعالیت» حساب می‌شدند، نشستِ کاربرِ رفته هرگز منقضی نمی‌شد. فهرست <code>PASSIVE_PATTERNS</code> در میدل‌ور این مسیرها را از تمدید مستثنا می‌کند ولی انقضا رویشان اعمال می‌شود (401) — نتیجه: کاربر پارک‌شده حداکثر ۹۰ ثانیه پس از انقضا، خودکار به صفحه ورود هدایت می‌شود.
+</div>
+
+<h2>۳) اجزای پیاده‌سازی</h2>
+<table>
+<tr><th>جزء</th><th>شرح</th></tr>
+<tr><td>⚙ تنظیم مدیر</td><td>«تنظیمات ← پیشرفته ← مهلت بیکاری نشست» — دقیقه، ۰=غیرفعال، سقف ۲۴ ساعت، با توضیح رفتار زیر فیلد</td></tr>
+<tr><td>🔔 بنر هشدار</td><td>۲ دقیقه قبل از انقضا: بنر شناور RTL با شمارش معکوس + دکمه «تمدید نشست» (<code>POST /session/keepalive</code> با CSRF) + هدایت خودکار به ورود در انقضا</td></tr>
+<tr><td>💬 پیام‌ها</td><td>صفحه ورود: «⏱ نشست شما پس از N دقیقه بی‌فعالیتی، برای امنیت به پایان رسید» | JSON: <code>{expired:true}</code> با 401</td></tr>
+</table>
+
+<h2>۴) راستی‌آزمایی زنده (مهلت آزمایشی ۱ دقیقه)</h2>
+<table>
+<tr><th>زمان</th><th>اقدام</th><th>نتیجه</th></tr>
+<tr><td>ثانیه ۰</td><td>ورود + داشبورد</td><td class="ok">200 + بنر در HTML ✓</td></tr>
+<tr><td>ثانیه ۴۰</td><td>باز کردن صفحه پرسنل (درخواست واقعی)</td><td class="ok">200 — تمدید شد</td></tr>
+<tr><td>ثانیه ۸۰</td><td>صفحه حقوق (۴۰ث از آخرین فعالیت)</td><td class="ok">200 — تمدید لغزان کار می‌کند</td></tr>
+<tr><td>ثانیه ۳۰ بیکاری</td><td>فقط polling زنگوله</td><td class="ok">200 ولی «بدون تمدید»</td></tr>
+<tr><td>ثانیه ۷۰ بیکاری</td><td>polling → | صفحه واقعی →</td><td class="ok">401 expired | 302 به /login ✓</td></tr>
+<tr><td>—</td><td>keepalive / حالت خاموش (۰) / نصب تازه MySQL</td><td class="ok">✓ / ✓ / انقضای زنده تایید شد</td></tr>
+</table>
+
+<h2>۵) درس‌های ثبت‌شده</h2>
+<div class="lesson">① Idle بدون استثنای pollingهای خودکار = قابلیت نمایشی؛ فهرست Passive بخش جدانشدنی طراحی است.</div>
+<div class="lesson">② پس از دوره «خاموش»، مهر فعالیت کهنه در نشست می‌ماند → روشن‌کردن مجدد، کاربران با مهر کهنه را همان لحظه خارج می‌کند (رفتار امن و آگاهانه).</div>
+<div class="lesson">③ خروج امن یعنی invalidate سرورساید + regenerateToken — نه فقط پاک‌کردن کوکی مرورگر.</div>
+
+<p class="muted">مستندات ۶گانه + README دوزبانه + تاریخچه همگام ۵.۵۳ | ورود دمو: 09024561001 / Demo@1234 | Push گیت‌هاب همچنان منتظر تجدید کلید Deploy</p>
+</div></body>
+</html>

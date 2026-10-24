@@ -2,7 +2,11 @@
 @section('title', 'تراز آزمایشی')
 @section('content')
 
-<div style="margin-bottom:14px"><a href="{{ route('gl.index') }}" class="btn btn-sm btn-outline">→ دفتر روزنامه</a></div>
+<div style="margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap">
+  <a href="{{ route('gl.index') }}" class="btn btn-sm btn-outline">→ دفتر روزنامه</a>
+  <a href="{{ route('gl.profit-loss') }}" class="btn btn-sm btn-outline">📈 سود و زیان</a>
+  <button class="btn btn-sm btn-outline" onclick="window.print()">🖨 چاپ</button>
+</div>
 
 <div class="card">
   <div class="card-h">⚖ تراز آزمایشی

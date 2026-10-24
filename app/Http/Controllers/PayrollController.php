@@ -154,11 +154,15 @@ class PayrollController extends Controller
             $note = trim($note . ($note ? ' | ' : '') . 'کسر بیش از ¼ مزد با درخواست کتبی پرسنل (ماده ۴۴)');
         }
 
-        // ثبت قسط + به‌روزرسانی مانده (amount=0 یعنی تعویق شفاف)
-        $debt->deduct($amount, $payslip->year, $payslip->month, $payslip->id, $note ?: null);
+        /* 🛡 (v5.49) اتمیک: ثبت قسط + کاهش مانده بدهی + بازسازی جمع‌های فیش «با هم» —
+         * قطع اتصال وسط کار، قسط ثبت‌شده بدون کسر از فیش (یا برعکس) نمی‌گذارد. */
+        \DB::transaction(function () use ($debt, $amount, $payslip, $note) {
+            // ثبت قسط + به‌روزرسانی مانده (amount=0 یعنی تعویق شفاف)
+            $debt->deduct($amount, $payslip->year, $payslip->month, $payslip->id, $note ?: null);
 
-        // بازسازی قطعی جمع‌های فیش از دفتر (ضد کسر دوباره)
-        \App\Services\PayslipLedgerSync::apply($payslip);
+            // بازسازی قطعی جمع‌های فیش از دفتر (ضد کسر دوباره)
+            \App\Services\PayslipLedgerSync::apply($payslip);
+        });
 
         // پیامک اطلاع‌رسانی خودکار به پرسنل
         if ($r->boolean('notify', true) && $payslip->personnel->phone) {
@@ -187,15 +191,18 @@ class PayrollController extends Controller
     {
         $debt = $installment->debt;
         $payslip = $installment->payslip;
-        $newRemaining = (int) $debt->remaining + (int) $installment->amount;
-        $debt->update([
-            'remaining' => $newRemaining,
-            // ردیف تعویق (کسر صفر) وضعیت تسویه‌شده را برنمی‌گرداند
-            'status' => $newRemaining > 0 ? 'open' : $debt->status,
-        ]);
         $wasSkip = (int) $installment->amount === 0;
-        $installment->delete();
-        if ($payslip) \App\Services\PayslipLedgerSync::apply($payslip);
+        /* 🛡 (v5.49) اتمیک: برگشت مانده بدهی + حذف قسط + بازسازی فیش «با هم» */
+        \DB::transaction(function () use ($debt, $installment, $payslip) {
+            $newRemaining = (int) $debt->remaining + (int) $installment->amount;
+            $debt->update([
+                'remaining' => $newRemaining,
+                // ردیف تعویق (کسر صفر) وضعیت تسویه‌شده را برنمی‌گرداند
+                'status' => $newRemaining > 0 ? 'open' : $debt->status,
+            ]);
+            $installment->delete();
+            if ($payslip) \App\Services\PayslipLedgerSync::apply($payslip);
+        });
         if ($wasSkip) return back()->with('ok', 'ردیف تعویق قسط حذف شد.');
         return back()->with('ok', 'قسط حذف و مبلغ به مانده بدهی برگشت.');
     }
@@ -377,6 +384,62 @@ class PayrollController extends Controller
         return redirect()->route('payroll.show', $slip)->with('ok', 'فیش مجدداً محاسبه شد — تغییرات در تاریخچه ثبت گردید.');
     }
 
+    /** 💰 (v5.54) معوقات حقوقی (Retroactive Payroll) — بدون بازکردن ماه‌های بسته:
+     * تفاوت «مزد پایه مستمر فعلی» با مزد ثبت‌شده در فیش‌های نهایی/پرداختی بازه،
+     * به نسبت کارکرد هر ماه محاسبه و به‌صورت ردیف «معوقات حقوقی» در فیش ماه مقصد
+     * (ماه باز جاری) درج می‌شود — مالیات: مشمول (مانند پاداش موردی). */
+    public function retro(Request $r)
+    {
+        $r->validate([
+            'personnel_id' => 'required|exists:personnel,id',
+            'from_month' => 'required|integer|min:1|max:12',
+            'year' => 'required|integer',
+            'target_month' => 'required|integer|min:1|max:12',
+        ], [], ['from_month' => 'از ماه', 'target_month' => 'درج در فیش ماه']);
+
+        $p = Personnel::findOrFail($r->personnel_id);
+        $year = (int) $r->year;
+        $target = (int) $r->target_month;
+
+        $targetSlip = Payslip::where('personnel_id', $p->id)->where('year', $year)->where('month', $target)->first();
+        if ($targetSlip && in_array($targetSlip->status, ['final', 'paid'])) {
+            return back()->with('err', 'فیش ماه مقصد نهایی شده است — معوقات فقط در ماه «باز» قابل درج است.');
+        }
+
+        $slips = Payslip::where('personnel_id', $p->id)->where('year', $year)
+            ->whereIn('status', ['final', 'paid'])
+            ->where('month', '>=', (int) $r->from_month)->where('month', '<', $target)
+            ->orderBy('month')->get();
+        if ($slips->isEmpty()) {
+            return back()->with('err', 'در بازه انتخابی، فیش نهایی‌شده‌ای برای این پرسنل نیست.');
+        }
+
+        $currentDaily = (float) ($p->base_daily_wage ?: 0) + (float) ($p->seniority_daily ?: 0);
+        $sum = 0; $lines = [];
+        foreach ($slips as $s) {
+            $storedDaily = (float) $s->daily_wage + (float) ($s->seniority_base ?? 0);
+            $days = (float) $s->work_days + (float) ($s->paid_leave_days ?? 0);
+            $diff = (int) round(($currentDaily - $storedDaily) * $days);
+            if ($diff === 0) continue;
+            $sum += $diff;
+            $lines[] = Payslip::monthName($s->month) . ": (" . number_format($currentDaily) . ' − ' . number_format($storedDaily)
+                . ") × {$days} روز = " . number_format($diff);
+        }
+        if ($sum === 0) {
+            return back()->with('ok', 'مزد فعلی با فیش‌های بازه یکسان است — معوقاتی وجود ندارد.');
+        }
+
+        $note = "معوقات اصلاح حکم — مبنا: مزد روزانه فعلی " . number_format($currentDaily) . " ریال\n" . implode("\n", $lines);
+        PayrollEngine::calculate($p, $year, $target, ['retro_pay' => $sum, 'retro_note' => $note]);
+        \App\Services\AuditLogger::updated(
+            Payslip::where('personnel_id', $p->id)->where('year', $year)->where('month', $target)->first(),
+            ['retro_pay' => 'درج معوقات ' . number_format($sum)]
+        );
+
+        return back()->with('ok', '💰 معوقات ' . number_format($sum) . ' ریال (' . $slips->count()
+            . ' ماه نهایی‌شده) در فیش ' . Payslip::monthName($target) . " {$year} درج شد — ریز محاسبه در فیش ثبت است و دوره‌های بسته دست‌نخورده ماندند.");
+    }
+
     /* ═══ (v5.14) نهایی‌سازی تکی/گروهی فیش‌ها + حذف ═══ */
 
     /** تغییر وضعیت یک فیش: draft ↔ final (نهایی = قابل استفاده در نامه بانکی/لیست بیمه) */
@@ -397,11 +460,54 @@ class PayrollController extends Controller
         $q = Payslip::where('year', $r->year)->where('month', $r->month)->where('status', 'draft');
         if ($r->filled('slip_ids')) $q->whereIn('id', (array) $r->slip_ids);
         $n = $q->count();
+        $ids = $q->pluck('id');
         $q->update(['status' => 'final']);
         $monthName = Payslip::monthName((int) $r->month);
+
+        /* 🤖 (v5.55) ارسال خودکار فیش به ربات پرسنل پس از نهایی‌سازی — کلید payslip_bot_auto */
+        $botMsg = '';
+        if ($n > 0 && \App\Models\AppSetting::get('payslip_bot_auto', '0') === '1') {
+            $sent = 0;
+            foreach (Payslip::whereIn('id', $ids)->with('personnel')->get() as $slip) {
+                if (\App\Services\PayslipNotifier::send($slip, $r->user()?->id)['ok']) $sent++;
+            }
+            $botMsg = " — 🤖 {$sent} فیش به ربات پرسنل ارسال شد.";
+        }
+
         return back()->with('ok', $n
-            ? "{$n} فیش {$monthName} {$r->year} نهایی شد — اکنون نامه بانکی و لیست بیمه قابل صدور است."
+            ? "{$n} فیش {$monthName} {$r->year} نهایی شد — اکنون نامه بانکی و لیست بیمه قابل صدور است.{$botMsg}"
             : 'فیش پیش‌نویسی برای نهایی‌سازی نبود (همه از قبل نهایی‌اند).');
+    }
+
+    /* ═══════════ 🤖💵 (v5.55) ارسال فیش حقوقی به ربات پیام‌رسان پرسنل ═══════════ */
+
+    /** ارسال تکی — از صفحه فیش؛ ارسال مجدد آزاد است (مثلاً پس از اصلاح) */
+    public function sendBot(Request $r, Payslip $payslip)
+    {
+        $res = \App\Services\PayslipNotifier::send($payslip, $r->user()?->id);
+        return back()->with($res['ok'] ? 'ok' : 'err', ($res['ok'] ? '🤖 ' : '') . $res['msg']);
+    }
+
+    /** ارسال گروهی فیش‌های نهایی/پرداخت‌شده ماه — پیش‌فرض فقط ارسال‌نشده‌ها (ضدتکرار bot_sent_at) */
+    public function sendBotBulk(Request $r)
+    {
+        $r->validate(['year' => 'required|integer', 'month' => 'required|integer|min:1|max:12']);
+        $q = Payslip::where('year', $r->year)->where('month', $r->month)
+            ->whereIn('status', ['final', 'paid'])->with('personnel');
+        if (!$r->boolean('resend')) $q->whereNull('bot_sent_at'); // تیک «ارسال مجدد به همه» نخورده → فقط جدیدها
+        $slips = $q->get();
+
+        $sent = 0; $noBot = [];
+        foreach ($slips as $slip) {
+            $res = \App\Services\PayslipNotifier::send($slip, $r->user()?->id);
+            $res['ok'] ? $sent++ : $noBot[] = $slip->personnel->full_name ?? ('#' . $slip->id);
+        }
+
+        $monthName = Payslip::monthName((int) $r->month);
+        if (!$slips->count()) return back()->with('ok', "فیش نهایی ارسال‌نشده‌ای برای {$monthName} {$r->year} نبود (پیش‌نویس‌ها ارسال نمی‌شوند).");
+        $msg = "🤖 {$sent} فیش {$monthName} {$r->year} به ربات پرسنل ارسال شد.";
+        if ($noBot) $msg .= ' بدون ربات فعال: ' . implode('، ', array_slice($noBot, 0, 5)) . (count($noBot) > 5 ? ' و…' : '');
+        return back()->with('ok', $msg);
     }
 
     /** بازگشت گروهی به پیش‌نویس (برای اصلاح مجدد) */

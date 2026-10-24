@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>گزارش رفع ریشه‌ای «خطا پس از نصب نسخه جدید» — نسخه ۵.۵۸</title>
+<style>
+  body{font-family:Tahoma,'Vazirmatn',sans-serif;background:#f1f5f9;color:#1e293b;margin:0;padding:24px;line-height:2}
+  .wrap{max-width:1000px;margin:0 auto}
+  header{background:linear-gradient(135deg,#1e3a5f,#0f2440);color:#fff;border-radius:14px;padding:26px 30px;margin-bottom:18px}
+  header h1{margin:0 0 6px;font-size:20px}
+  header p{margin:0;color:#cbd5e1;font-size:13px}
+  .card{background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+  h2{color:#1e3a5f;font-size:16px;border-bottom:2px solid #c9a227;padding-bottom:6px;margin:0 0 12px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{background:#f0fdf4;border:1px solid #cbd5e1;padding:7px 10px;text-align:right}
+  td{border:1px solid #cbd5e1;padding:7px 10px;vertical-align:top}
+  .ok{color:#166534;font-weight:700;white-space:nowrap}
+  .bad{color:#b91c1c;font-weight:700}
+  code{background:#f1f5f9;border-radius:5px;padding:1px 6px;font-size:11.5px;direction:ltr;display:inline-block}
+  .warn{background:#fdf3e3;border:1px solid #e9c46a;border-radius:10px;padding:10px 14px;font-size:12.5px;margin-top:10px}
+  footer{text-align:center;color:#64748b;font-size:11.5px;padding:14px}
+  ul{margin:6px 0;padding-right:22px}
+  li{margin-bottom:4px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>🩹 رفع ریشه‌ای «وقتی نسخه جدید را نصب می‌کنم، هنگام ورود خطا می‌گیرم و صفحه بارگذاری نمی‌شود»</h1>
+  <p>سامانه CRM شرکت فن آوران دریا | نسخه نهایی: <b>5.58</b> | ۱۴۰۵/۰۸/۰۲ | ۵۳ تست / ۱٬۴۹۹ سنجش سبز | بسته: <b>fanavaran-crm-v5.58.zip</b></p>
+</header>
+
+<div class="card">
+  <h2>🔍 ریشه‌یابی — مشکل دقیقاً بازتولید شد</h2>
+  <table>
+    <tr><th>باگ / علامت</th><th>ریشه</th><th>رفع</th></tr>
+    <tr>
+      <td><b>پس از استقرار نسخه جدید، ورود انجام می‌شود ولی صفحات (پروفایل، اعلان‌ها، درخواست‌ها و…) خطا می‌دهند</b><br><span class="bad">بازتولید شد: ۵ صفحه ۵۰۰</span></td>
+      <td>فایل‌های نسخه جدید با FTP/فایل‌منیجر/اکسترکت ZIP روی نسخه قبلی کپی می‌شوند ولی <b>مایگریشن دیتابیس هرگز اجرا نمی‌شود</b> → کد جدید + دیتابیس قدیمی (جدول‌ها/ستون‌های جدید غایب) + کش config کهنه</td>
+      <td>🩹 <b>خود-ترمیمی اسکیما</b> (میدل‌ور <code>EnsureSchemaCurrent</code>): با اولین بازدید، تغییر نسخه فایل‌ها (<code>version.txt</code>) تشخیص داده می‌شود → پاک‌سازی کش‌های کهنه bootstrap → <code>migrate --force</code> → سیدر ضروری → نشانگر موفقیت. قفل flock ضد اجرای همزمان؛ شکست = تلاش مجدد هر ۱۰ دقیقه + لاگ فارسی راهنما؛ حالت عادی = فقط یک <code>is_file</code> (~صفر هزینه)</td>
+    </tr>
+    <tr>
+      <td><b>«سایت فقط با فیلترشکن باز می‌شود» / بدون فیلترشکن بالا نمی‌آید</b></td>
+      <td>HSTS پیش‌فرض روشن بود: اگر یک‌بار روی HTTPS ارسال شود و بعداً SSL هاست ناپایدار/نامعتبر شود (رایج در هاست اشتراکی/CDN فیلترشده)، مرورگر تا ۶ ماه <b>اجباراً</b> HTTPS می‌خواهد، دکمه «ادامه» را هم حذف می‌کند → سایت عملاً قفل</td>
+      <td>🔐 پیش‌فرض HSTS «خاموش» شد + در حالت خاموش روی HTTPS هدر <code>max-age=0</code> ارسال می‌شود تا <b>پین قبلی از مرورگر همه کاربران پاک شود</b> و سایت روی HTTP هم بدون مانع باز شود (روشن‌کردن آگاهانه از تنظیمات ← پیشرفته همچنان ممکن)</td>
+    </tr>
+    <tr>
+      <td><b>پس از جابجایی سایت به docroot، لینک‌ها خراب می‌شد</b></td>
+      <td>وقتی APP_URL هنوز مسیر زیرپوشه قدیمی (مثل <code>/crm</code>) را داشت، fallback لینک‌سازی همان مسیر ناموجود را مبنا می‌گرفت</td>
+      <td>🔗 مسیر APP_URL فقط وقتی مبنا می‌شود که واقعاً «پیشوند URL جاری» باشد — درخواست جاری همیشه معتبرترین منبع است</td>
+    </tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>🌐 تضمین دسترسی با و بدون فیلترشکن (راستی‌آزمایی‌شده)</h2>
+  <ul>
+    <li><b>صفر منبع خارجی render-blocking:</b> فونت وزیرمتن، CSS و JS همگی محلی‌اند؛ هیچ تگ <code>script/link/img/iframe</code> از دامنه بیگانه در UI نیست (سنجش خودکار در تست ۵۳‌گانه اضافه شد) — تنها مورد خارجی، کاشی نقشه صفحات GPS است که نبودنش صفحه را نمی‌شکند.</li>
+    <li><b>تغییر IP وسط کار (روشن/خاموش‌کردن فیلترشکن):</b> نشست لاگین‌شده با ۳ IP متفاوت پایدار ماند — هیچ قفل IP‌محوری روی نشست نیست؛ قفل ورود بر پایه «موبایل + IP» است نه IP تنها.</li>
+    <li><b>هاست پشت CDN ایرانی (ابرآروان/کلادفلر):</b> <code>TrustProxies=*</code> + هدرهای X-Forwarded — تشخیص HTTPS و ساخت لینک صحیح.</li>
+    <li><b>فایل‌های حساس:</b> <code>.env</code>، لاگ و دیتابیس از وب 404 (ایزولاسیون docroot) + install.php پس از نصب قفل.</li>
+  </ul>
+  <div class="warn">⚠️ اگر دامنه/IP هاست توسط زیرساخت کشور یا هاستینگ مسدود شده باشد، این محدودیت بیرون از نرم‌افزار است — ولی از سمت سامانه هیچ وابستگی و محدودیتی وجود ندارد (تماماً راستی‌آزمایی شد).</div>
+</div>
+
+<div class="card">
+  <h2>🧪 راستی‌آزمایی نهایی (همه روی بسته ZIP نهایی)</h2>
+  <table>
+    <tr><th>سنجه</th><th>نتیجه</th></tr>
+    <tr><td>تست خودکار کامل (۵۳ تست شامل تست جدید ۱۸ سنجشی v5.58)</td><td class="ok">۵۳ تست / ۱٬۴۹۹ سنجش سبز ✓</td></tr>
+    <tr><td>نصب از صفر SQLite → ورود → ۹ صفحه کلیدی</td><td class="ok">همه 200 ✓</td></tr>
+    <tr><td>نصب از صفر MySQL (sql_mode سخت‌گیر) → ورود → ۹ صفحه</td><td class="ok">همه 200 ✓</td></tr>
+    <tr><td><b>شبیه‌سازی زنده سناریوی شما:</b> دیتابیس قدیمی + فایل‌های جدید → فقط باز کردن سایت</td><td class="ok">ترمیم خودکار در ۰.۱۳ ثانیه؛ همه صفحات 200 ✓ (روی SQLite و MySQL هر دو)</td></tr>
+    <tr><td>ماتریس HSTS: خاموش→max-age=0 | روشن→15552000 | HTTP→بدون هدر</td><td class="ok">✓</td></tr>
+    <tr><td>ورود پشت CDN + نشست با IPهای متغیر + صفر منبع بیگانه در ورود/داشبورد</td><td class="ok">✓</td></tr>
+    <tr><td>install.php پس از نصب قفل + فایل‌های حساس 404 + ادمین دست‌نخورده</td><td class="ok">✓</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>📦 بسته نهایی و روش بروزرسانی (ساده‌تر از همیشه)</h2>
+  <ul>
+    <li><b>فایل:</b> <code>release-package/fanavaran-crm-v5.58.zip</code> (۲۵MB — سورس کامل + vendor + ۶ راهنمای HTML داخل زیپ)</li>
+    <li><b>نصب تازه:</b> اکسترکت → <code>install.php</code> → ویزارد ۳ گامه (مثل قبل)</li>
+    <li><b>بروزرسانی روی نسخه قبلی:</b> فقط فایل‌ها را اکسترکت کنید (به‌جز <code>.env</code>، <code>storage/</code> و <code>database/database.sqlite</code>) — <b>تمام!</b> اولین بازدید، دیتابیس را خودکار همگام می‌کند. دیگر نیازی به هیچ دستور یا صفحه‌ای نیست.</li>
+    <li><b>ورود دمو:</b> 09024561001 / Demo@1234</li>
+  </ul>
+</div>
+
+<footer>گزارش رفع خطای نصب نسخه جدید — سامانه CRM فن آوران دریا | نسخه ۵.۵۸ | ۱۴۰۵/۰۸/۰۲</footer>
+</div>
+</body>
+</html>

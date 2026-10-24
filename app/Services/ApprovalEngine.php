@@ -34,13 +34,41 @@ class ApprovalEngine
         }
 
         $first = $flow->steps->first();
-        self::notifyApprover($first->approver, $type, $request, $first->title);
-        return ['ok' => true, 'msg' => 'درخواست ثبت و برای «' . $first->title . ' — ' . $first->approver->full_name . '» ارسال شد.'];
+        $firstApprover = self::approverFor($first, $request);
+        self::notifyApprover($firstApprover, $type, $request, $first->title);
+        return ['ok' => true, 'msg' => 'درخواست ثبت و برای «' . $first->title . ' — ' . $firstApprover->full_name . '» ارسال شد.'];
+    }
+
+    /** 🌳 (v5.54) تاییدکننده موثر یک مرحله:
+     * اگر مرحله «سرپرست مستقیم» (dynamic_supervisor) باشد، تاییدکننده از چارت
+     * سازمانی درخواست‌دهنده (personnel.supervisor_id) خوانده می‌شود — جابجایی فرد
+     * در چارت، زنجیره تاییدش را همان لحظه به سرپرست جدید وصل می‌کند.
+     * fallback: اگر سرپرست تعریف نشده بود → تاییدکننده ثابت مرحله. */
+    public static function approverFor($step, $request): Personnel
+    {
+        if (!empty($step->dynamic_supervisor)) {
+            $sup = $request->personnel?->supervisor_id
+                ? Personnel::find($request->personnel->supervisor_id)
+                : null;
+            if ($sup && $sup->status === 'active') return $sup;
+        }
+        return $step->approver;
     }
 
     /** ثبت اقدام تایید/رد در مرحله فعلی و حرکت به مرحله بعد */
     public static function act(string $type, $request, Personnel $approver, string $action, ?string $comment = null): array
     {
+        /* 🛡 (v5.52) گارد وضعیت نهایی — رفع دو حفره یکپارچگی:
+         * ① درخواست «ردشده» با act مجدد قابل احیا/تایید بود
+         * ② درخواست «پرداخت‌شده» با act مجدد به وضعیت قبل برمی‌گشت (خراب‌شدن سابقه مالی)
+         * هر درخواست در وضعیت نهایی، دیگر هیچ اقدامی نمی‌پذیرد. */
+        $terminalLabels = ['rejected' => 'ردشده', 'approved' => 'تاییدشده نهایی',
+                           'referred_finance' => 'ارجاع‌شده به حسابداری', 'paid' => 'پرداخت‌شده'];
+        $currentStatus = $request instanceof MoneyRequest ? $request->status : ($request->flow_status ?? $request->status);
+        if (isset($terminalLabels[$currentStatus])) {
+            return ['ok' => false, 'msg' => "این درخواست قبلاً «{$terminalLabels[$currentStatus]}» است و دیگر قابل تایید/رد نیست — برای تغییر، درخواست جدید ثبت شود."];
+        }
+
         $flow = ApprovalFlow::for($type);
         if (!$flow) return ['ok' => false, 'msg' => 'زنجیره تایید یافت نشد.'];
 
@@ -48,8 +76,10 @@ class ApprovalEngine
         $step = $flow->steps->firstWhere('step_order', $currentStep);
         if (!$step) return ['ok' => false, 'msg' => 'مرحله فعلی نامعتبر است.'];
 
-        if ($step->approver_id !== $approver->id) {
-            return ['ok' => false, 'msg' => 'نوبت تایید شما نیست — تاییدکننده این مرحله: ' . $step->approver->full_name];
+        // 🌳 (v5.54) تاییدکننده موثر: سرپرست پویا (چارت) یا شخص ثابت مرحله
+        $effective = self::approverFor($step, $request);
+        if ($effective->id !== $approver->id) {
+            return ['ok' => false, 'msg' => 'نوبت تایید شما نیست — تاییدکننده این مرحله: ' . $effective->full_name];
         }
 
         $approvableType = $request instanceof MoneyRequest ? 'money_request' : 'leave_request';
@@ -76,8 +106,9 @@ class ApprovalEngine
         $next = $flow->steps->firstWhere('step_order', $currentStep + 1);
         if ($next) {
             $request->update(['current_step' => $currentStep + 1]);
-            self::notifyApprover($next->approver, $type, $request, $next->title);
-            return ['ok' => true, 'msg' => "تایید شد — ارسال به مرحله بعد: «{$next->title} — {$next->approver->full_name}»"];
+            $nextApprover = self::approverFor($next, $request); // 🌳 (v5.54) سرپرست پویا
+            self::notifyApprover($nextApprover, $type, $request, $next->title);
+            return ['ok' => true, 'msg' => "تایید شد — ارسال به مرحله بعد: «{$next->title} — {$nextApprover->full_name}»"];
         }
 
         // ---------- تایید نهایی ----------
@@ -141,6 +172,11 @@ class ApprovalEngine
         NotificationService::send(['kavenegar'],
             "جناب {$approver->full_name}\n" . ApprovalFlow::typeLabel($type) . " جدید از {$requester->full_name} ({$detail}) در انتظار تایید شما (مرحله: {$stepTitle}) است.\nلطفاً در سامانه CRM اقدام کنید.",
             NotificationService::recipientFromPersonnel($approver));
+        // 🔔 (v5.49) اعلان داخلی موازی — تاییدکننده داخل سامانه هم می‌بیند
+        \App\Services\AlertCenter::pushToPersonnel($approver->id,
+            '📥 ' . ApprovalFlow::typeLabel($type) . ' در انتظار تایید شما',
+            "{$requester->full_name} — {$detail} (مرحله: {$stepTitle})",
+            route($request instanceof MoneyRequest ? 'requests.advances' : 'requests.leaves'), 'warning');
     }
 
     private static function notifyRequester(Personnel $requester, string $type, $request, string $message): void
@@ -148,6 +184,11 @@ class ApprovalEngine
         NotificationService::send(['kavenegar'],
             "همکار گرامی {$requester->full_name}\n" . ApprovalFlow::typeLabel($type) . ": {$message}\nشرکت فن آوران دریا",
             NotificationService::recipientFromPersonnel($requester));
+        // 🔔 (v5.49) اعلان داخلی موازی برای درخواست‌دهنده
+        \App\Services\AlertCenter::pushToPersonnel($requester->id,
+            '📋 ' . ApprovalFlow::typeLabel($type), $message,
+            route($request instanceof MoneyRequest ? 'requests.advances' : 'requests.leaves'),
+            str_contains($message, 'رد') ? 'danger' : 'info');
     }
 
     private static function notifyFinance(string $type, MoneyRequest $request): void

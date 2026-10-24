@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>گزارش اجرای کامل یافته‌های بازبینی — نسخه ۵.۴۹</title>
+<style>
+  body{font-family:Tahoma,'Segoe UI',sans-serif;background:#f4f6fa;color:#1a2233;margin:0;padding:24px;line-height:1.9}
+  .wrap{max-width:1060px;margin:0 auto}
+  h1{color:#0b3d66;font-size:21px;border-bottom:3px solid #0b3d66;padding-bottom:10px}
+  h2{color:#0b3d66;font-size:17px;margin-top:30px;border-right:5px solid #1e8449;padding-right:10px}
+  table{border-collapse:collapse;width:100%;background:#fff;margin:12px 0;font-size:13px}
+  th{background:#0b3d66;color:#fff;padding:8px 10px;text-align:right}
+  td{border:1px solid #d5dbe3;padding:7px 10px;vertical-align:top}
+  tr:nth-child(even){background:#f6f9fc}
+  .ok{color:#1e8449;font-weight:bold}
+  code{background:#eef2f7;border-radius:4px;padding:1px 6px;font-size:12px;direction:ltr;display:inline-block}
+  .box{background:#eafaf1;border:1px solid #82e0aa;border-radius:10px;padding:14px 18px;margin:10px 0}
+  .lesson{background:#fef9e7;border:1px solid #f7dc6f;border-radius:10px;padding:12px 16px;margin:10px 0;font-size:13px}
+  .muted{color:#6b7787;font-size:12px}
+</style>
+</head>
+<body><div class="wrap">
+
+<h1>✅ گزارش اجرای کامل یافته‌های بازبینی جامع — نسخه ۵.۴۹</h1>
+<p class="muted">شرکت فن آوران دریا — ۱ مهر ۱۴۰۵ | هر ۸ یافته گزارش بازبینی + ۶ پیشنهاد اولویت ۱ و بخشی از اولویت ۲، کدنویسی و راستی‌آزمایی زنده شد.</p>
+
+<div class="box">
+<b>نتیجه نهایی:</b> ۴۴ تست / ۱۰۹۸ سنجش سبز ✓ | اسکن ۱۶۴ مسیر GET: صفر خطای 5xx ✓ | نصب از صفر SQLite + MySQL از ZIP نهایی ✓ | سناریوی ضد صفحه سفید ✓ | بسته: <code>release-package/fanavaran-crm-v5.49.zip</code> (25MB)
+</div>
+
+<h2>جدول اجرای یافته‌های گزارش (۸/۸)</h2>
+<table>
+<tr><th>#</th><th>یافته گزارش</th><th>اجرا در ۵.۴۹</th><th>راستی‌آزمایی</th></tr>
+<tr><td>۱</td><td>هیچ DB::transaction در پروژه (ریسک بالا)</td><td>تراکنش اتمیک در ۱۰ نقطه بحرانی: سند GL (سربرگ+سطرها)، بستن/بازگشایی دوره، درون‌ریزی صورتحساب (کل فایل)، هزینه سرجمع+اقلام+اتصال، جداسازی/افزودن تراکنش، حذف کامل صورتحساب، شارژ از مغایرت‌گیری، کسر/حذف قسط وام</td><td class="ok">✓ سند ناتراز = صفر ردپا + ۴ نگهبان کد</td></tr>
+<tr><td>۲</td><td>PettyCashController ۲۳۶۳ خطی</td><td>منطق جدید به سرویس‌ها رفت (AlertCenter، BackupService::restore/verify، GlService::profitLoss)؛ شکستن URLها به نسخه بعد موکول شد (ریسک رگرسیون بدون ارزش کاربری فوری)</td><td class="ok">✓ تصمیم ثبت شد</td></tr>
+<tr><td>۳</td><td>بازیابی بکاپ از پنل نبود</td><td>🩺 راستی‌آزمایی (ZIP/checksum/آمار) + ♻️ بازیابی اتمیک با ۳ حفاظ (مجوز+رمز مدیر+تیک) + بکاپ اضطراری خودکار pre-restore + ضد Zip-Slip</td><td class="ok">✓ چرخه خرابکاری→بازیابی→برگشت داده رقم‌به‌رقم</td></tr>
+<tr><td>۴</td><td>مرکز اعلان داخلی نبود</td><td>🔔 جدول user_alerts + AlertCenter + زنگوله هدر با شمارنده + صفحه «اعلان‌های من» + polling ۹۰s + اتصال به ۶ رویداد (بازبینی هزینه، گردش تایید، تایید کاربر، رویداد مدیریتی، سررسید چک)</td><td class="ok">✓ ثبت/ضدتکرار/403 دیگران/خواندن</td></tr>
+<tr><td>۵</td><td>CSP و HSTS نبود</td><td>CSP سخت‌گیرانه default-src 'self' (استثنا: openstreetmap برای نقشه GPS) + object-src 'none' + frame-ancestors + HSTS شرطی HTTPS با سوییچ sec_hsts</td><td class="ok">✓ CSP حاضر، HSTS روی HTTP غایب</td></tr>
+<tr><td>۶</td><td>ولیدیشن تکراری بدون Rule مشترک</td><td>App\Rules: Mobile (نرمال‌سازی فارسی/+98)، NationalCode (mod11 رسمی)، JalaliDate (تقویم واقعی) — استفاده اول در مدارک پرسنلی</td><td class="ok">✓ ۸ سنجش قواعد</td></tr>
+<tr><td>۷</td><td>صف sync — ارسال گروهی مسدودکننده</td><td>SendNotificationJob + sendQueued با fallback مستقیم + کران queue:work شرطی database — با سقف ۵۰ Job/دقیقه سازگار cPanel</td><td class="ok">✓ فایل و متد موجود</td></tr>
+<tr><td>۸</td><td>N+1 پنهان احتمالی</td><td>preventLazyLoading انتخابی (STRICT_N1=1، فقط غیر production)</td><td class="ok">✓</td></tr>
+</table>
+
+<h2>پیشنهادهای اجراشده (اولویت ۱ کامل + بخشی از ۲)</h2>
+<table>
+<tr><th>پیشنهاد</th><th>اجرا</th></tr>
+<tr><td>📈 گزارش‌های مالی نهایی GL</td><td>صورت سود و زیان <code>/gl/profit-loss</code> (net = درآمد − هزینه، پیش‌فرض سال جاری، چاپ) + دکمه چاپ تراز + پیش‌فرض هوشمند بیمه/مالیات = آخرین ماه دارای فیش</td></tr>
+<tr><td>🏛 داشبورد مدیرعامل</td><td><code>/executive</code>: نقدینگی (تنخواه + گروه ۱۱ GL)، چک ۷ روز، تولید ۷ روز، باسکول امروز، حضور امروز، حقوق ماه قبل، ۴ شمارنده «در انتظار اقدام» — همه کارت‌ها لینک</td></tr>
+<tr><td>⏰ یادآورهای سررسید</td><td>پایان قرارداد ≤۱۵ روز (م۷ ق.کار) + مدرک منقضی‌شونده ≤۳۰ روز + اعلان داخلی چک با ضدتکرار — در کرون روزانه ۰۸:۰۰</td></tr>
+<tr><td>🗂 آرشیو مدارک پرسنلی</td><td>پوشه دیجیتال در پرونده + انواع مدرک + تاریخ انقضا + فایل خارج از public + دانلود مجوزدار + حذف با act</td></tr>
+<tr><td>📊 گزارش‌ساز</td><td>۵ ماژول جدید: هزینه/شارژ تنخواه، سند GL، اقلام انبار، ماموریت‌ها</td></tr>
+<tr><td>🛡 آپلود چت</td><td>سقف حجم از تنظیمات + بلاک پسوند اجرایی (php/sh/exe/…)</td></tr>
+</table>
+
+<h2>باگ واقعی کشف و رفع‌شده حین تست</h2>
+<div class="lesson">
+<b>🐛 داشبورد مدیرعامل روی MySQL خطای ۵۰۰ می‌داد (SQLite بی‌صدا صفر!):</b> کوئری <code>PettyCashFund::where('active', true)</code> نوشته شده بود اما ستون واقعی جدول <code>status</code> است. MySQL خطای 1054 داد؛ SQLite به‌خاطر تطبیق سست نوع، بی‌صدا نتیجه خالی برمی‌گرداند (کارت تنخواه همیشه خالی می‌ماند). رفع + سنجش نگهبان در تست. <b>درس: تست نصب MySQL فقط «نصب» نیست — صفحات جدید هم باید روی هر دو دیتابیس باز شوند.</b>
+</div>
+<div class="lesson">
+<b>⭐ درس فنی بازیابی:</b> در SQLite دستور <code>PRAGMA foreign_keys=OFF</code> داخل تراکنشِ باز بی‌اثر است — باید «قبل از» <code>DB::transaction</code> اجرا شود وگرنه DELETE جدول والد با خطای FK می‌شکند؛ روشن‌کردن مجدد در <code>finally</code>.
+</div>
+<div class="lesson">
+<b>🐛 pushToPermission:</b> <code>with('role')</code> شکست می‌خورد چون <code>role</code> در جدول users ستون رشته‌ای است نه رابطه — try/catch بی‌صدا می‌بلعید و اعلان مدیران ساخته نمی‌شد؛ تست پیدا کرد.
+</div>
+
+<h2>موکول به نسخه‌های بعد (با دلیل)</h2>
+<table>
+<tr><td>شکستن URLهای PettyCashController به ۴-۵ کنترلر</td><td>بدون ارزش کاربری مستقیم؛ ریسک رگرسیون ۸۰ مسیر — در نسخه‌ای مستقل با فرصت تست کامل</td></tr>
+<tr><td>حالت آفلاین PWA (باسکول/GPS)</td><td>حجم کار زیاد (IndexedDB + sync) — طبق نقشه راه میان‌مدت</td></tr>
+<tr><td>درگاه‌های واقعی (کاوه‌نگار/زحل/مودیان/NTSW)</td><td>اقدام کارفرما (خرید پنل/گواهی)</td></tr>
+<tr><td>Push گیت‌هاب v5.31..v5.49</td><td>کلید Deploy همچنان رد می‌شود — منتظر تجدید کلید توسط کارفرما</td></tr>
+</table>
+
+<p class="muted">مستندات همگام‌شده: README، README-FA، ۶ راهنمای HTML (داخل ZIP)، تاریخچه توسعه. نصب دمو: 09024561001 / Demo@1234</p>
+</div></body>
+</html>

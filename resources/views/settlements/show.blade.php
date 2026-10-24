@@ -6,6 +6,7 @@
   <div class="card-h">🧾 فیش تسویه {{ $s->number }} — {{ $s->personnel->full_name }}
     <span>
       <a class="btn btn-sm btn-primary" href="{{ route('settlements.print', $s) }}" target="_blank">🖨 چاپ فیش تسویه</a>
+      <a class="btn btn-sm btn-gold" href="{{ route('settlements.agreement', $s) }}" target="_blank">📜 توافق‌نامه عدم ادعا (برگه دوم)</a>
       <a class="btn btn-sm btn-outline" href="{{ route('settlements.work-certificate', $s) }}" target="_blank">📜 گواهی کار (ماده ۱۸۷)</a>
       <a class="btn btn-sm btn-outline" href="{{ route('settlements.unemployment-letter', $s) }}" target="_blank">🏛 اعلام خاتمه — بیمه بیکاری</a>
       <form method="POST" action="{{ route('settlements.physical-sign', $s) }}" enctype="multipart/form-data" style="display:inline" onsubmit="return confirm('{{ $s->physical_signed ? 'برداشتن علامت امضای فیزیکی؟ (تسویه به پیش‌نویس برمی‌گردد)' : 'تایید می‌کنید پرسنل نسخه چاپی تسویه را امضا کرده است؟ تسویه نهایی و بدهی‌های کسرشده بسته می‌شوند.' }}')">

@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>گزارش تست جامع سامانه CRM فن آوران دریا — نسخه ۵.۳۰</title>
+<title>گزارش تست جامع سامانه CRM فن آوران دریا — نسخه ۵.۵۸</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; font-family:Vazirmatn,Tahoma,sans-serif; }
   body { background:#f1f5f9; color:#1e293b; line-height:2; padding:24px 12px; }
@@ -19,7 +19,7 @@
 <body>
 <div class="wrap">
   <div class="head">
-    <h1>✅ گزارش تست جامع — نسخه ۵.۳۰</h1>
+    <h1>✅ گزارش تست جامع — نسخه ۵.۵۸</h1>
     <p style="color:#bbf7d0;font-size:13px;margin-top:6px">همه تست‌ها با curl روی نصب واقعی + تست نصب از صفر روی بسته ZIP انجام شده است</p>
   </div>
 
@@ -76,7 +76,7 @@
   </div>
 
   <div class="card" style="text-align:center;color:#64748b;font-size:12px">
-    گزارش تست جامع — نسخه ۵.۳۰ | ورود دمو: 09024561001 / Demo@1234
+    گزارش تست جامع — نسخه ۵.۵۸ | ورود دمو: 09024561001 / Demo@1234
   </div>
 </div>
 
@@ -490,6 +490,303 @@
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">سه سناریوی استقرار روی Apache واقعی: ① ساب‌دامنه (DocumentRoot=ریشه پروژه) ② زیرپوشه domain/crm ③ DocumentRoot=public — هر سه: نصب/ورود/صفحه ورود 200</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">چرخه کامل روی ساب‌دامنه Apache: نصب از صفر با دمو ← ورود با رمز ← پذیرش سیاست‌نامه با OTP ← داشبورد ← ثبت پرسنل جدید (فیلدهای خالی) ← رگرسیون ۵۲ صفحه = همه 200</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 PHPUnit کل مجموعه: ۲۵ تست / ۳۰۱ سنجش — همگی سبز (تست جدید: سازگاری هاست اشتراکی — htaccess بدون Options + گارد PHP + استوریج بدون symlink + وایت‌لیست)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۳۱ — تنخواه پیشرفته (ایمپورت بانکی/تفکیک/سرجمع/گزارش دوره‌ای)</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">درون‌ریزی فایل CSV واقعی بانک رفاه (۴۰۰ گردش) در صفحه تنخواه از طریق وب — ۴۰۰ تراکنش وارد و به تنخواه متصل شد؛ شماره حساب از سربرگ فایل خوانده شد</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">حذف خودکار تکراری‌ها: آپلود دوباره همان فایل → ۰ تراکنش جدید + گزارش «۴۰۰ تکراری حذف شد» به کاربر</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">الزام شماره حساب: فایل بدون سربرگ حساب → خطای فارسی روشن؛ با شماره دستی (حتی با ارقام فارسی و خط تیره) → درون‌ریزی موفق با شماره نرمال‌شده</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">تفکیک خودکار ۱۲ نوع تراکنش روی ۴۰۰ گردش واقعی: پوز ۲۰۱، کارت‌به‌کارت ۷۹، اینترنتی ۲۹، انتقال به حساب ۲۶، انتقال از حساب ۲۴، قبض ۲۲، پایا/ساتنا ۱۵ و... — راستی‌آزمایی نمونه‌ای شرح‌ها</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">هزینه سرجمع (سناریوی کارفرما): انتخاب ۱۰ پرداخت پوز → یک هزینه «بنزین» با مبلغ سرجمع + ۱۰ قلم ریز (تاریخ/ساعت/شرح/مبلغ) + چاپ A4 ریز اقلام با جمع به حروف + اتصال دوطرفه تراکنش↔هزینه</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">ضد ثبت دوباره: تراکنشی که عضو هزینه سرجمع شده، در انتخاب بعدی پذیرفته نمی‌شود (فقط برداشت‌های آزاد قابل انتخاب‌اند؛ واریزها هرگز)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">گزارش دوره‌ای: دسته‌بندی دقیق تراکنش‌ها در ماه شمسی از jdate (اسفند/بهمن/دی ۱۴۰۴ تفکیک شد) + نمای فصلی (زمستان/پاییز) + سالانه — با تفکیک نوع و سهم درصدی هر نوع از برداشت‌ها</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">دسترسی: صورتحساب/گزارش/سرجمع فقط برای تنخواه‌دارِ همان تنخواه یا حسابداری (گارد authorizeFund) | حذف صورتحساب دارای هزینه متصل مسدود</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 PHPUnit کل مجموعه: ۲۶ تست / ۳۴۲ سنجش — همگی سبز (تست جدید ۴۱ سنجشی تنخواه پیشرفته) | دموی v531Showcase در نصب دمو</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۳۲ — فرمت دوم بانکی + مغایرت‌گیری بین‌فرمتی + دفتر حساب‌ها</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">درون‌ریزی فایل واقعی فرمت دوم (۳۰۴ گردش، سمی‌کالن، بدهکار/بستانکار/سریال، بدون سربرگ حساب): بدون حساب → خطای الزام؛ با حساب دستی → ۳۰۴ تراکنش وارد و تفکیک شد (پوز۱۹۱/کارت‌به‌کارت۳۳/انتقال‌از۲۸/انتقال‌به۱۷/پایا۱۱/اینترنتی۱۰/سود۴/کارمزد۳...)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">مغایرت‌گیری بین‌فرمتی لحظه‌ای: ۱۵ تراکنش مشترک دو گزارش با ساختار متفاوت (شرح فشرده + زمان متفاوت = هش متفاوت) — هر ۱۵ مورد با تطبیق «تاریخ + مبلغ + شماره سند/رهگیری» شناسایی و حذف شدند؛ تراکنش جدید غیرتکراری عبور کرد</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">استخراج شماره رهگیری از شرح: ش·پ098798→98798 | ش^ء305541→305541 | پایا+مرجع ۲۰رقمی | سود بانکی→بدون سریال (فقط سند) + نرمال‌سازی ارقام فارسی و صفر ابتدایی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">دفتر حساب‌های بانکی تنخواه: افزودن دستی (ملت ۱۱۱-۲۲۲۳۳۳ → نرمال ۱۱۱۲۲۲۳۳۳) + ثبت خودکار حساب از درون‌ریزی + رد حساب تکراری + حذف حساب دارای صورتحساب مسدود + انتخاب حساب از فهرست هنگام آپلود</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">عنوان هزینه‌کرد: ثبت درجای «بنزین وانت» روی تراکنش (Enter) → در ریز اقلام هزینه سرجمع، عنوان کاربر بر شرح بانک مقدم شد + نمایش رهگیری زیر شرح</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 PHPUnit کل مجموعه: ۲۷ تست / ۳۶۵ سنجش — همگی سبز | نصب از صفر SQLite + MySQL از ZIP نهایی + رگرسیون صفحات تنخواه</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۳۳ — فرمت سوم بانکی (UTF-16 Excel) + مغایرت‌گیری سه‌فرمتی</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">فایل واقعی فرمت ۳ (خروجی Excel بانک، UTF-16LE + Tab + BOM، ۳۰۴ گردش): تبدیل خودکار انکودینگ + پارس صحیح ۷ ستون + الزام شماره حساب + تفکیک ۱۰ نوع تراکنش — کاملاً همسان نتیجه فرمت ۲ همان داده</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">مغایرت‌گیری دوسویه واقعی: فرمت۳ سپس فرمت۲ → ۰ جدید/۳۰۴ تکراری | ترتیب معکوس (فرمت۲ سپس فرمت۳) → ۰ جدید/۳۰۴ تکراری — در هر دو حالت دقیقاً ۳۰۴ تراکنش یکتا در سیستم</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">مغایرت‌گیری سه‌فرمتی مصنوعی: داده مشترک در هر سه قالب + یک تراکنش جدید در فرمت۱ → فقط تراکنش جدید وارد شد؛ ۳ مشترک با تطبیق تاریخ+مبلغ+سند/رهگیری حذف شدند (۴ تراکنش یکتا، جمع برداشت رقم‌به‌رقم)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">گارد عدم تداخل بین‌حسابی: همان ۳ تراکنش روی شماره حساب متفاوت → هر ۳ وارد شدند (مغایرت‌گیری فقط درون همان حساب) — تراکنش‌های قرینه انتقال بین دو حساب شخص هرگز حذف نمی‌شوند</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">راستی‌آزمایی رقم‌به‌رقم فایل واقعی: جمع بدهکار ۴,۹۸۲,۹۰۷,۲۶۹ و بستانکار ۴,۹۸۲,۸۵۰,۳۱۸ ریال در دیتابیس = دقیقاً برابر جمع فایل خام</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 PHPUnit کل مجموعه: ۲۸ تست / ۳۷۶ سنجش — همگی سبز (تست جدید ۱۱ سنجشی سه‌فرمتی) | نصب از صفر SQLite + MySQL از ZIP نهایی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۳۴ — رفع خطای نصب 1045 هاست (پسورد با کاراکتر خاص)</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">بازتولید دقیق خطای گزارش‌شده هاست: پسورد cPanel-مانند «Fd#20$24!x» با env قدیمی (بدون کوت) → پارسر env پسورد را به «Fd» برید → همان Access denied 1045 پس از اتصال موفق ویزارد</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓ بازتولید و ریشه‌یابی</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">راستی‌آزمایی قاعده کوت با پارسر واقعی phpdotenv: ۱۲ پسورد بدخیم (#، $، فاصله، کوتیشن دوتایی، بک‌اسلش، ${PATH}، tab، = و فارسی) — کوت دوتایی + escape بک‌اسلش/کوتیشن: همگی بدون تغییر خوانده شدند</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">نصب کامل از صفر روی MySQL از طریق ویزارد وب با سه پسورد بدخیم واقعی: «Fd#20$24!x» و «a"b\c#1!» (کوتیشن+بک‌اسلش+#) و «sp ace$PW#7» (فاصله+$+#) — هر سه: ۱۶۷ جدول + صفحه «ورود به سامانه» + لاگین و صفحات اصلی 200</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 تست خودکار جدید ۹ سنجشی «کوت امن env» (نگهبان رگرسیون: پارس همان تابع کوت ویزارد + حضور تابع در فایل نصب) — کل مجموعه: ۲۹ تست / ۳۸۵ سنجش سبز</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۳۵ — منوی مستقل تنخواه + خروجی PDF/Excel همه بخش‌ها</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">گروه منوی مستقل «💼 تنخواه‌گردان» با ۶ زیربخش (تنخواه‌ها/درون‌ریزی/صورتحساب‌ها/هزینه‌ها/گزارش‌ها/خروجی‌ها) — هر ۵ صفحه هاب جدید روی سرور واقعی 200 بدون خطا</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">۱۲ خروجی واقعی آزمایش شد: فهرست تنخواه‌ها (Excel/PDF)، دفتر تنخواه (Excel دوشیتی هزینه+شارژ/PDF)، صورتحساب بانکی (Excel با شیت تفکیک انواع/PDF افقی)، ریز اقلام سرجمع (Excel/PDF)، گزارش ماهانه/فصلی/سالانه (Excel/PDF) — همه با امضای فایل معتبر (PK برای XLSX و %PDF)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">صحت محتوا: بازخوانی Excel با PhpSpreadsheet (RTL فعال، شیت «تفکیک انواع» با آمار درست، سربرگ فارسی) + استخراج متن PDF با pdftotext (نام شرکت/تنخواه‌دار/سقف فارسی سالم)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">کنترل دسترسی: کاربر staff بدون تنخواه — صفحات هاب 200 (خالی)، خروجی فهرست همه تنخواه‌ها 403، خروجی دفتر تنخواه دیگری 403، خروجی صورتحساب تنخواه دیگری 403</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 PHPUnit کل مجموعه: ۳۰ تست / ۴۱۹ سنجش — همگی سبز (تست جدید ۳۴ سنجشی هاب و خروجی‌ها) | نصب از صفر SQLite + MySQL از ZIP نهایی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۳۶ — بازآرایی ساختاری منو (ضد پراکندگی)</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">تفکیک «حقوق و مالی» به «حقوق و دستمزد» + «حسابداری و مالی» و جابجایی قرارداد/HSE←منابع انسانی، ماموریت←درخواست‌ها، معاملات فصلی←مودیان — منوی ۱۵گروهه بدون تکرار (اسکن برنامه‌ای)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">ضد پراکندگی تنخواه: صورتحساب دارای fund_id از bankfinance حذف و فقط در تنخواه‌گردان + لینک شمارنده‌دار راهنما + تست نگهبان ۱۵ سنجشی ساختار منو</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۳۷ — آپلود بدون تنخواه قبلی + گردش کار درست</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">کاربر با نقش تنخواه‌دار و «بدون هیچ تنخواه ساخته‌شده»: فرم آپلود فعال با پیام «ساخت خودکار» + آپلود فایل واقعی ۳۰۴ گردشی → تنخواه شخصی «تنخواه [نام]» خودکار ساخته شد + صورتحساب متصل + حساب در دفتر ثبت شد</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">گردش کار درست: پس از آپلود، هدایت خودکار (302) به صفحه «تعیین ماهیت تراکنش‌ها» — ثبت عنوان هزینه‌کرد روی تراکنش با Enter در همان صفحه راستی‌آزمایی شد</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">گاردها: نقش staff (بدون مجوز تنخواه) → 403 | شکست درون‌ریزی → تنخواه خودکارِ خالی حذف می‌شود (بدون زباله)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 کل مجموعه: ۳۲ تست / ۴۴۹ سنجش سبز (تست جدید ۱۵ سنجشی + بازیابی تست ساختار منو) | رگرسیون صفحات کلیدی | نصب از صفر SQLite + MySQL از ZIP نهایی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۳۸ — ویرایش تخصیص سرجمع + گردش بازبینی + ویرایش/حذف کامل تنخواه</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">گردش بازبینی: ایجاد تنخواه با «بازبین پیش‌فرض» (مدیر) → هزینه دستی و سرجمع خودکار به او ارجاع شدند (reviewer_id) → ارجاع به مدیرعامل (🔁) → تایید → ارجاع مجدد پس از تایید = برگشت به صف بازبینی با پاک‌شدن تصمیم قبلی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">➕ افزودن تراکنش به سرجمع موجود: سرجمع ۲ قلمی (۷۰۰,۰۰۰) + قلم سوم → مبلغ ۱,۲۰۰,۰۰۰ و ۳ قلم و تاریخ آخرین قلم — رقم‌به‌رقم | تراکنش قبلاً متصل دوباره افزوده نشد | با فایل واقعی بانک (۳۰۴ گردش) هم زنده راستی‌آزمایی شد (۲۰,۲۵۰,۰۰۰ → ۲۰,۳۱۵,۰۰۰ ریال)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">➖ جداکردن قلم از سرجمع: بازمحاسبه خودکار مبلغ/اقلام/شرح + آزادسازی تراکنش (قابل تخصیص مجدد) | جداکردن پس از تایید → برگشت به صف بازبینی | جداکردن آخرین قلم → حذف خودکار هزینه خالی و ریز اقلامش</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">✏ ویرایش مشخصات سرجمع (عنوان/دسته/توضیح دستی) با حفظ شرح خودکار «سرجمع N تراکنش…» | حذف هزینه سرجمع از دفتر → همه تراکنش‌های متصل آزاد شدند</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">ویرایش/حذف شارژ با بازمحاسبه دقیق مانده (۲۰م → ۲۵م → مانده ۲۴م با هزینه ۱م — رقم‌به‌رقم؛ پس از حذف همه سوابق مانده = صفر) | ویرایش حساب دفتر (بانک/عنوان آزاد؛ تغییر شماره حساب دارای صورتحساب رد شد) | ویرایش تنخواه (سقف/بازبین/وضعیت) | حذف تنخواه دارای سابقه رد و بدون سابقه موفق (با پاک‌شدن حساب‌های دفتر)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 کل مجموعه: ۳۳ تست / ۵۲۲ سنجش سبز (تست جدید ۷۳ سنجشی گردش ۱۴مرحله‌ای) | راستی‌آزمایی زنده مرورگری همه دکمه‌ها | نصب از صفر SQLite + MySQL از ZIP نهایی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۳۹ — دسته‌بندی واریزها + دفترچه مخاطبین + استعلام زحل + صفحه‌بندی</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">ابزارهای ZohalService: تشخیص نوع شماره (کارت/شبا با و بدون IR/حساب) + اعتبارسنجی Luhn کارت (معتبر پذیرفته، رقم کنترل غلط رد) + mod-97 شبا + تشخیص بانک از BIN کارت و کد شبا + استخراج شماره کارت/شبا طرف مقابل از شرح واقعی بانک</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">دفترچه مخاطبین دوبخشی: افزودن واریزکننده (کارفرما) و دریافت‌کننده با ۲ شماره (کارت+شبا) → هر دو در صفحه با فیلتر نوع | ویرایش نوع مخاطب payer→both | حذف مخاطب → تراکنش‌های متصل آزاد شدند</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">دسته‌بندی واریز: واریز ۵۰م = «حقوق دریافتی» + توضیح «حقوق آذر ماه» + مخاطب کارفرما (نام روی تراکنش نشست) | واریز ۱۰م = «مساعده» | مخاطب تنخواه دیگر → خطای گارد مالکیت | فیلتر دسته‌بندی در صورتحساب فقط حقوق را نشان داد</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">استعلام زحل (mock): شماره بی‌نام → استعلام موفق با نام و زمان + همگام‌سازی خودکار نام روی ستون «نام صاحب شماره کارت/شبا» تراکنش‌های همان شماره | شماره منتهی به 000 → وضعیت failed با پیام | ثبت دستی نام + اتصال به مخاطب | راستی‌آزمایی زنده فایل واقعی ۳۰۴ گردشی: ۳۴ شماره استخراج، ۲۶ استعلام موفق</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">صفحه‌بندی انتخابی: پیش‌فرض ۱۰۰ + گزینه‌های [۵۰،۱۰۰،۲۵۰،۵۰۰،۱۰۰۰] + مقدار غیرمجاز (۷ یا ۹۹۹۹۹) → برگشت به پیش‌فرض | صورتحساب ۳۰۴ تراکنشی: پیش‌فرض ۴ صفحه، per_page=50 → ۷ صفحه | سلکتور در صورتحساب/هاب‌ها/دفترچه/bankfinance</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">تنظیمات زحل: ذخیره توکن/timeout/شبیه‌سازی از فرم تنظیمات + isConfigured | 🧪 کل مجموعه: ۳۴ تست / ۶۰۳ سنجش سبز (تست جدید ۸۱ سنجشی) | نصب از صفر SQLite + MySQL از ZIP نهایی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۴۰ — دسترسی دفترچه مخاطبین + درگاه پیامک هوشمند</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">دفترچه مخاطبین از هر ۴ مسیر: آیتم منوی تنخواه‌گردان (نگهبان وجود در layout) + hub/contacts (یک تنخواه = ریدایرکت مستقیم به دفترچه، چند تنخواه = فهرست انتخاب) + دکمه «👥 مخاطبین» در فهرست تنخواه‌ها + دکمه در دفتر تنخواه — راستی‌آزمایی زنده مرورگری ۲۰۰</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">درگاه پیامک هوشمند: هر دو خاموش → شبیه‌سازی با پیام روشن | فقط ملی‌پیامک تنظیم → smsChannel=mellipayamak (جایگزینی خودکار در send همه ۳۰ نقطه ارسال — راستی‌آزمایی زنده: درخواست kavenegar → ارسال واقعی از mellipayamak) | هر دو تنظیم → کاوه‌نگار مقدم</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">دعوت ربات شفاف: بدون لینک ربات → خطای اعتبارسنجی روشن | با لینک ولی بدون درگاه پیامک → ثبت وضعیت «دعوت‌شده» + گزارش صادقانه «فقط شبیه‌سازی شد» با راهنمای رفع (نه پیام موفقیت دروغین) | هشدار زرد وضعیت درگاه بالای صفحه عضویت ربات‌ها</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">پیامک آزمایشی: شماره ناقص/نامعتبر → خطای validation | ارقام فارسی نرمال می‌شوند | نتیجه دقیق درگاه (موفق/شبیه‌سازی/پاسخ کامل خطای provider) | فرم در صفحه تنظیمات اطلاع‌رسانی | 🧪 کل مجموعه: ۳۵ تست / ۶۳۳ سنجش سبز | نصب از صفر SQLite + MySQL از ZIP نهایی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۴۱ — مخاطبین خودکار + ادغام حساب‌ها + مغایرت‌گیری شارژ↔واریز</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">درون‌ریزی با کارت‌به‌کارت → شماره‌های طرف مقابل خودکار به دفترچه رفتند | استعلام زحل → مخاطب خودکار با نشان «ساخت خودکار» + همه شماره‌های نام‌دار مخاطب گرفتند + تراکنش‌ها متصل و نام‌دار شدند | زنده با فایل واقعی ۳۰۴ گردشی: ۲۶ شماره → دفترچه، ۸ مخاطب خودکار، ۳۴ تراکنش متصل</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">ادغام هم‌نام‌ها: مخاطب تکراری حتی با نویسه عربی (ي/ك) → ادغام در مخاطب اصلی (قدیمی‌ترین) + انتقال شبا و تراکنش‌ها + تکمیل نسبت خالی از تکراری + حذف رکورد تکراری | زنده: مخاطب «مهدی موسوی» با ۵ حساب ادغام‌شده</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">پروفایل مخاطب: جمع واریز او / پرداخت من / خالص (تطبیق فرمول) + تفکیک هر حساب + ریز مراودات — لینک روی نام در دفترچه + دکمه استعلام تکی هر شماره ناشناس</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">مغایرت‌گیری: سرجمع‌ها رقم‌به‌رقم (واریز بانکی ۴۰م − شارژ دفتری ۳۷,۷۷۷,۷۷۷ = اختلاف دقیق) | تطبیق خودکار مبلغ برابر ±۳ روز (زنده: شارژ ۵۰۰م ↔ واریز ۵۰۰م واقعی) | شارژ بی‌واریز تطبیق نمی‌خورد | ثبت شارژ یک‌کلیکی از واریز بی‌شارژ + تطبیق همان لحظه + مانده دقیق | ثبت دوباره → خطا | لغو تطبیق + تطبیق دستی مجدد (match_type=manual)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 کل مجموعه: ۳۶ تست / ۶۸۹ سنجش سبز (تست جدید ۵۶ سنجشی) | نصب از صفر SQLite + MySQL از ZIP نهایی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۴۲ — حذف/ویرایش کامل صورتحساب + استخراج مخاطبین با یک دکمه</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">ویرایش صورتحساب ثبت‌شده: بانک/نام صاحب آزاد + شماره حساب نرمال‌شده (فقط ارقام) + شماره بدون رقم → خطای validation + ثبت تاریخچه — راستی‌آزمایی زنده مرورگری</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">حذف کامل با وابستگی: بدون تایید force → خطای روشن و هیچ حذفی | با force → هزینه سرجمعِ فقط-از-این-صورتحساب حذف (با ریز اقلام) + لغو تطبیق شارژ مغایرت‌گیری (خود شارژ ماند) + مانده دقیق ۲۰م | هزینه مشترک دو صورتحسابی حذف نشد بلکه بازمحاسبه شد (۲→۱ قلم با مبلغ قلم باقیمانده) — زنده با فایل واقعی ۳۰۴ گردشی ✓</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">حذف گروهی از هاب: انتخاب چندتایی + «انتخاب همه» + شمارنده + id غیرمجاز/ناموجود بی‌صدا نادیده (گارد accessibleFunds) + گزارش تجمیعی نتیجه</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">استخراج مخاطبین با یک دکمه: بررسی کامل صورتحساب → شماره کارت طرف مقابل به دفترچه + پیام تفکیکی «N بدون نام باقی است» + هدایت به دفترچه | استعلام تکی شماره → مخاطب خودکار با نام استعلامی | اجرای دوباره → بدون تکرار (idempotent) | زنده: ۲۶ شماره، ۸ مخاطب، ۳۴ تراکنش متصل</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 کل مجموعه: ۳۷ تست / ۷۳۶ سنجش سبز (تست جدید ۴۷ سنجشی) | نصب از صفر SQLite + MySQL از ZIP نهایی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۴۳ — آرشیو تفکیکی سال/حساب/ماه + شفافیت حساب من</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">درخت آرشیو دو سال × دو حساب × ماه‌های پراکنده: ساختار «سال ← حساب ← ماه» صحیح + حساب بدون تراکنش در سال دیگر ظاهر نمی‌شود + جمع تعداد/واریز/برداشت هر ماه و هر حساب رقم‌به‌رقم (فروردین ۱۴۰۴ حساب A: ۲ تراکنش، ۵٬۰۰۰٬۰۰۰ واریز، ۱٬۲۰۰٬۰۰۰ برداشت)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">دفتر ماهانه «گردش حساب فروردین ۱۴۰۴ — شماره حساب A»: فقط تراکنش‌های همان ماهِ همان حساب (تراکنش مرداد و تراکنش حساب B نشت نکردند) + آمار دقیق + ناوبری ماه‌های همان حساب + فیلتر واریز/برداشت + گارد ۴۰۴ برای حساب غیرمجاز و ماه ۱۳</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">شفافیت حساب من در پروفایل مخاطب: کارت «تفکیک مراوده به ازای حساب‌های من» — پرداخت ۱٬۲۰۰٬۰۰۰ ریالی فقط زیر حساب A (حساب B که مراوده نداشت ظاهر نشد) + ستون «حساب من (مقصد/مبدا)» در ریز مراودات</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">راستی‌آزمایی زنده با هر دو فایل واقعی بانک (۱۲۴۴۱۷۴۰: ۴۰۰ گردش + ۳۵۴۷۴۶۲۲۴: ۳۰۴ گردش): درخت سال ۱۴۰۴/۱۴۰۵ با هر دو حساب + دفتر مرداد ۱۴۰۴ حساب ۳۵۴۷۴۶۲۲۴ = ۳۲ تراکنش با جمع واریز/برداشت دقیقاً برابر دیتابیس | 🧪 کل مجموعه: ۳۸ تست / ۷۸۴ سنجش سبز | نصب از صفر SQLite + MySQL از ZIP نهایی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۴۴ — مشاهده و ویرایش دقیق ریز اقلام هزینه</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">صفحه ریز اقلام: مشاهده کامل با منبع هر قلم (بانکی/دستی) + کنترل تراز «جمع اقلام = مبلغ هزینه» | ویرایش درجای شرح/مبلغ/تاریخ قلم → جمع هزینه رقم‌به‌رقم بازمحاسبه (۳۰۰→۳۵۰ هزار ⇒ جمع ۱٬۲۵۰٬۰۰۰) + تاریخ نامعتبر → خطای validation</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">ویرایش قلم پس از تایید هزینه → برگشت خودکار به صف بازبینی | افزودن قلم دستی (۳ بانکی + ۱ دستی = ۴ قلم با جمع دقیق) | جداکردن تراکنش از سرجمع، قلم دستی و «ویرایش‌های کاربر» را حفظ می‌کند (همگام‌سازی هوشمند به‌جای بازسازی)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">حذف قلم بانکی → تراکنش آزاد و دوباره قابل تخصیص | حذف آخرین قلم → هزینه خالی خودکار حذف و مانده اصلاح | گارد مالکیت: قلم هزینه دیگر → ۴۰۴ | گارد دسترسی: تنخواه‌دار فقط تا قبل از بررسی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">راستی‌آزمایی زنده مرورگری با فایل واقعی: ویرایش قلم (۹۹۹٬۰۰۰) + قلم دستی + حذف با آزادسازی تراکنش + تراز جمع اقلام ✓ | 🧪 کل مجموعه: ۳۹ تست / ۸۱۹ سنجش سبز (تست جدید ۳۵ سنجشی) | نصب از صفر SQLite + MySQL از ZIP نهایی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۴۵ — یکسان‌سازی بانک رفاه + ربات در تنخواه + لاگ دائمی</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">نرمال‌ساز نام بانک: «رفاه»، «بانک رفاه»، «بانک رفاه کارگران» همگی → «رفاه کارگران» (با پوشش نویسه عربی) + فقط یک ورودی رفاه در فهرست بانک‌ها + ورود «بانک رفاه» از فرم → ذخیره «رفاه کارگران» + درون‌ریزی با نام واحد + پاکسازی داده‌های قدیمی موجود</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">مدیریت ربات در تنخواه: صفحه تنظیمات با توکن‌ها/وبهوک/لینک‌ها + آیتم منو + ذخیره تنظیمات | سوییچ غیرفعال → وبهوک با توکن درست هم disabled برمی‌گرداند (پردازش نمی‌کند) | فعال‌سازی مجدد ✓ | توکن غلط → ۴۰۳</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">لاگ دائمی: ایجاد/ویرایش شارژ، عنوان هزینه‌کرد تراکنش، ویرایش حساب دفتر، افزودن شماره دفترچه — همگی در audit_logs | صفحات تاریخچه ۶ نوع جدید (شارژ/تراکنش/صورتحساب/تنخواه/حساب/شماره) همگی ۲۰۰ | حذف شارژ → لاگ حذف ثبت و پس از حذف رکورد هم «برای همیشه» باقی می‌ماند</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 کل مجموعه: ۴۰ تست / ۸۶۱ سنجش سبز (تست جدید ۴۲ سنجشی) | نصب از صفر SQLite + MySQL از ZIP نهایی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۴۶ — مجموعه کامل تنخواه (۷ امکان)</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">بستن دوره: پیش‌نمایش رقم‌به‌رقم (شارژ ۲۰م − هزینه ۵م = انتقالی ۱۵م) | هزینه در انتظار → بستن ممنوع با پیام روشن | بستن پس از تایید → قفل رکوردها (ویرایش/حذف هزینه و شارژ قفل رد شد) | دوره تکراری → خطا | صورت وضعیت چاپی + بازگشایی با رفع قفل</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">سند GL خودکار: تراز بدهکار=بستانکار (۳م=۳م) | دسته سوخت → حساب ۵۱۰۴ حمل‌ونقل / بستانکار ۱۱۰۴ تنخواه‌گردان | ضدتکرار (صدور دوباره = همان سند) | هزینه pending رد | زنده: سند #۵ با دو سطر صحیح در دفتر کل</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">هشدار هوشمند: مانده کم + هزینه معطل ۳ روزه → ۲ پیام | ضد اسپم ۲۴ ساعته (اجرای دوم بدون هشدار) | الگوها: ثبت یک‌کلیکی با مبلغ پیش‌فرض ۵۰۰هزار و دلخواه ۷۵۰هزار + شمارنده استفاده + ویرایش/حذف | OCR: «مبلغ: 1,250,000 ریال» + تومان→ریال + تاریخ کوتاه 04/05/17→1404/05/17 + endpoint JSON</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">داشبورد (روند/دسته‌ها/مقایسه/مخاطبین + آیتم منو) + خروجی حسابداری اکسل (امضای فایل Excel 2007+ تایید شد) — راستی‌آزمایی زنده مرورگری همه بخش‌ها | 🧪 کل مجموعه: ۴۱ تست / ۹۳۴ سنجش سبز (تست جدید ۷۳ سنجشی) | نصب از صفر SQLite + MySQL از ZIP نهایی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۴۷ — ممیزی کامل: اجرای سراسری قفل دوره بسته</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">اسکن خودکار ۱۶۰ مسیر GET + ۲۸ مسیر پارامتردار تنخواه: تنها خطای واقعی = 500 دیسکت بیمه بدون پارامتر → رفع با پیش‌فرض ماه قبل + اعتبارسنجی (حالا 200)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">نشتی قفل دوره (بازتولید عملی سپس رفع): جداکردن تراکنش از هزینه قفل ✗→رد | افزودن به سرجمع قفل ✗→رد | ویرایش گروه قفل ✗→رد | رد/تایید هزینه قفل (مانده دوره را صفر می‌کرد!) ✗→رد | ارجاع بازبین ✗→رد | حذف صورتحساب با هزینه/شارژ قفل (تکی+گروهی) ✗→رد | لغو تطبیق شارژ قفل ✗→رد — همگی با پیام روشن + نشان 🔒 در UI</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">گارد تاریخ دوره بسته: ثبت هزینه دستی/سرجمع با تاریخ داخل دوره بسته رد | انتقال تاریخ شارژ/هزینه موجود به داخل دوره بسته رد (قبلاً رکورد از زنجیره مانده انتقالی «گم» می‌شد — بازتولید عملی شارژ ۷م گم‌شده)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">زنجیره بازگشایی: بستن تیر + مرداد ← بازگشایی تیر (میانی) رد با راهنمای «از آخر به اول» ← بازگشایی مرداد ✓ سپس تیر ✓ با رفع قفل | 🧪 کل مجموعه: ۴۲ تست / ۹۷۹ سنجش سبز (تست نگهبان ۴۵ سنجشی) | نصب از صفر SQLite + MySQL از ZIP نهایی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۵۸ — خود-ترمیمی اسکیما + HSTS امن + دسترسی بدون محدودیت (رفع گزارش میدانی کارفرما)</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🎯 بازتولید دقیق مشکل گزارش‌شده: فایل‌های v5.57 + دیتابیس قدیمی (بدون مایگریشن) → ورود موفق ولی ۵ صفحه (پروفایل/اعلان‌ها/ابلاغیه‌ها/درخواست‌ها/سلامت) خطای ۵۰۰ — علت «خطا بعد از نصب نسخه جدید» تایید شد</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓ بازتولید</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🩹 خود-ترمیمی: حذف جدول جدید + حذف رکورد مایگریشن + حذف نشانگر → «اولین درخواست وب» خودکار migrate+سیدر اجرا کرد → جدول برگشت، رکورد مایگریشن ثبت، نشانگر موفقیت نوشته شد؛ درخواست دوم فقط یک is_file (بدون ترمیم مجدد)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🔐 ماتریس HSTS: خاموش (پیش‌فرض جدید) روی HTTPS → max-age=0 (پاک‌کننده پین قبلی مرورگرها) | روشن آگاهانه → max-age=15552000 | روی HTTP ساده → بدون هدر</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🌐 دسترسی بدون محدودیت: ورود پشت CDN (X-Forwarded-Proto/For) سالم + نشست لاگین‌شده با ۳ IP متفاوت (روشن/خاموش‌شدن فیلترشکن وسط کار) پایدار + صفر تگ بارگذاری از دامنه بیگانه در صفحات ورود/داشبورد (فونت/CSS/JS همگی محلی)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🔗 گارد APP_URL کهنه: APP_URL با زیرپوشه قدیمی + درخواست در docroot → لینک‌ها به زیرپوشه ناموجود اشاره نکردند</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 کل مجموعه: ۵۳ تست / ۱٬۴۹۹ سنجش سبز | نصب از صفر SQLite + MySQL از ZIP نهایی + شبیه‌سازی زنده «کپی فایل روی نسخه قبلی» → خود-ترمیمی و ۲۰۰ شدن همه صفحات</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۵۵ تا ۵.۵۷ — فیش به ربات، خلاصه صبحگاهی، کش، iCal، تیم من، ابلاغیه، سلامت و نشست‌ها</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🤖 فیش به ربات: متن رقم‌به‌رقم (خالص/جمع مزایا/کارکرد/برچسب محرمانه) + بدون ربات فعال=پیام راهنما + با ربات=NotificationLog وضعیت sent و مهر bot_sent_at + گارد پیش‌نویس (ارسال ممنوع) + ارسال گروهی وب و اجرای دوم صفر ارسال (ضدتکرار)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">☀️ خلاصه صبحگاهی: متن شامل نقدینگی/حضور دیروز + کلید خاموش=ارسال نشد + روشن=ارسال و مهر digest_last_jdate + همان روز دوباره ارسال نشد + اعلان داخلی 🔔 مدیران + دکمه «ارسال آزمایشی» ضدتکرار را دور زد</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">⚡ کش داشبورد: فراخوانی دوم از کش (۱ محاسبه) + با TTL صفر هر بار محاسبه تازه + executive?fresh=1 و عادی هر دو 200</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">📅 iCal: توکن ۴۰ کاراکتری + VCALENDAR/TZID تهران + شیفت شب override از ۱۹ فردا تا ۰۷ پس‌فردا (دوروزه) + روز عادی ۸ تا ۱۶ از الگو + مسیر عمومی بدون لاگین 200 با text/calendar + توکن نامعتبر 404 + پس از «لینک نو» توکن قدیمی 404</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">👥 تیم من: زیرمجموعه مستقیم مدیر دیده شد و غیرمستقیم نه + سرپرست میانی فقط تیم خودش + کاربر بدون تیم صفحه خالی محترمانه + ستون مانده مرخصی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">📢 ابلاغیه: صدور فهرست انتخابی (personnel_ids=',2,') + targets سه‌گانه + اعلان 🔔 مخاطب + بنر داشبورد پیش از تایید + رویت با بازکردن + تایید با IP + بنر پس از تایید حذف + غیرمخاطب 403 + ماتریس مدیر + یادآوری فقط به تاییدنکرده‌ها + بایگانی با حفظ رسید</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🩺 سلامت سامانه: ۱۰ کارت بررسی (کرون/صف/دیتابیس/دیسک/بک‌آپ/لاگ/کش/نوشتن/PHP/نشست‌ها) + ضربان تازه کرون «دقیقه پیش» + کاربر بدون system.manage 403</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🖥 نشست‌ها: میدل‌ور ردیابی ردیف ساخت + قطع تکی مدیر=حذف ردیف/نشست + چرخش remember-me (کشف تست زنده: بدون آن دستگاه با کوکی «مرا به خاطر بسپار» بی‌صدا دوباره وارد می‌شد) + مسیر شخصی: نشست دیگران 403 و نشست خودش قطع شد + برچسب خوانای «Chrome — ویندوز / Safari — iOS»</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 کل مجموعه: ۵۲ تست / ۱۴۸۱ سنجش سبز | نصب از صفر SQLite + MySQL از ZIP نهایی v5.57</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۵۴ — مجموعه HR صنعتی (م۵۳، ارفاق، تعویض شیفت، تعهدی، معوقات، چارت پویا، KPI)</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">م۵۳: پس از شیفت شب (خروج ۰۷ بامداد)، ورود ۱۰ صبح مسدود (فرم خطا، رکورد ساخته نشد) | با تیک اضطراری ثبت + ردپای «ماده ۵۳» در نوت | ورود ۱۱.۵ ساعت بعد مجاز | GPS مسدود قطعی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">ارفاق تاخیر: ورود ۰۸:۱۸ با شیفت ۰۸:۰۰ → کاردکس ۱۸ دقیقه، کسرکار ۸ (=۱۸−۱۰ سراسری) | ارفاق ۲۵ دقیقه‌ای واحد مقدم → کسرکار صفر | فرم ذخیره ارفاق واحدها</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">مرخصی: endpoint مانده زنده | درخواست ۴۵ روزه > مانده ۳۰ → خودکار «بدون حقوق م۷۲» | استعلاجی ۵ روزه → پرچم sick_over3 + اعلان منابع انسانی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">تعویض شیفت: ثبت → ضدتکرار روز → تایید سرپرست → دقیقاً ۲ ShiftOverride (شیفتِ همدیگر، اتمیک) → act دوباره رد — بدون هیچ اثری بر موتور حقوق</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">سند تعهدی ۱/۱۲ عیدی/سنوات: تراز بدهکار=بستانکار | بستانکار حساب ذخیره ۲۱۰۶ | ضدتکرار (صدور دوم سند جدید نساخت)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">معوقات: افزایش حکم ۱۰۰هزار ریال روزانه → معوقات مرداد نهایی = ۱۰۰هزار × کارکرد «رقم‌به‌رقم» در فیش مهرِ باز + ریز ماه‌به‌ماه در نوت + داخل جمع درآمد | ماه بسته دست‌نخورده | درج روی فیش نهایی رد</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">تسویه م۲۴: پیش‌محاسبه یک‌کلیک شامل عیدی/سنوات/بازخرید م۷۱ | برگه دوم «توافق‌نامه عدم ادعا» چاپی ۲۰۰ با نام کارگر</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">چارت پویا: تعیین سرپرست از چارت | گارد ضدحلقه | مرحله «سرپرست چارت»: تاییدکننده = سرپرست فعلی، جابجایی چارت = تاییدکننده جدید همان لحظه، بدون سرپرست = fallback شخص ثابت</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">KPI: امتیاز ۸۰ → پاداش تولید ۱٬۰۰۰٬۰۰۰ → ۸۰۰٬۰۰۰ با kpi_factor=۰.۸ و نشان 📊 در فیش | کلید خاموش → بدون ضریب</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 کل مجموعه: <b>۴۹ تست / ۱۳۷۴ سنجش سبز</b> + نصب از صفر SQLite و MySQL از ZIP نهایی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۵۳ — مهلت بیکاری نشست با تمدید لغزان</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">راستی‌آزمایی زنده با مهلت ۱ دقیقه‌ای: درخواست واقعی در ثانیه ۴۰ → تمدید و در ثانیه ۸۰ هنوز زنده ✓ | فقط polling در ثانیه ۳۰ (بدون تمدید) → در ثانیه ۷۰ منقضی: JSON=401 expired و صفحه=هدایت به ورود با پیام فارسی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">⭐ pollingهای پس‌زمینه (زنگوله ۹۰ث/چت ۴ث) مهر فعالیت را «جلو نمی‌برند» (سنجش ts ثابت) — وگرنه نشست رهاشده هرگز منقضی نمی‌شد | کاربر پارک‌شده با اولین poll پس از انقضا خودکار به ورود هدایت می‌شود</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">ابطال کامل سرورساید (invalidate + regenerateToken) | دکمه «تمدید نشست» (keepalive با CSRF) تمدید می‌کند | حالت خاموش (۰) بدون خروج | تنظیم مدیر: ذخیره ۴۵ ✓ و رد ۹۹۹۹ | بنر شمارش معکوس در لِی‌اوت حاضر</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🐛 رفع خرابی داده بکاپ↔بازیابی: دو بازیابی پشت‌سرهم، طول model_type و changes رکورد ممیزی را «صفر بایت» تغییر می‌دهد (قبلاً هر چرخه بک‌اسلش‌های JSON فارسی را دوبرابر می‌کرد — ردیف‌های ۴۳۳KB!) | dump جدید با نشانگر dialect استاندارد | سازگاری خواندن بکاپ‌های قدیمی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 کل مجموعه: <b>۴۸ تست / ۱۳۰۳ سنجش سبز</b> + نصب از صفر SQLite و MySQL از ZIP نهایی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۵۲ — گردش چندنفره، ضدتکرار مالی، تست بار</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">زنجیره ۳ مرحله‌ای واقعی (سرپرست←منابع انسانی←مدیرعامل): اقدام خارج از نوبت با کاربر واقعی مرحله ۲ رد | پیشروی مرحله‌به‌مرحله | ۳ رکورد تاریخچه با هویت دقیق هر تاییدکننده | ارجاع خودکار حسابداری</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🛡 گاردهای جدید یکپارچگی (باگ‌های رفع‌شده): act روی درخواست ارجاع‌شده/پرداخت‌شده/ردشده → رد با پیام روشن و بدون تغییر وضعیت | درخواست ردشده قابل احیا نیست | واریز دوباره درخواست پرداخت‌شده رد (ضد پرداخت مضاعف وجه) | واریز درخواست ردشده/تایید‌نشده رد | دفتر بدهی فقط یک‌بار ساخته می‌شود</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🌴 گارد هم‌پوشانی مرخصی (جدید): درخواست دوم روی بازه در جریان/تاییدشده رد با شماره درخواست قبلی | گردش چندمرحله‌ای مرخصی تا تایید نهایی + درج حضورغیاب | act پس از تایید نهایی رد</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">📊 تست بار ۱۲٬۰۰۰ تراکنش بانکی: صفحات صندوق/صورتحساب/آرشیو/داشبورد/تطبیق/مدیرعامل همگی ۰.۰۳ تا ۰.۵ ثانیه | جمع ماه‌نامه آرشیو رقم‌به‌رقم = SUM دیتابیس | صفحه ۱۲۰ صفحه‌بندی سالم | autoMatch ۳هزار واریز: ۰.۱ ثانیه | export اکسل و سند حسابداری سالم | ضدتکرار hash درون‌ریزی برقرار</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 کل مجموعه: <b>۴۷ تست / ۱۲۷۴ سنجش سبز</b> + نصب از صفر SQLite و MySQL از ZIP نهایی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۵۱ — ممیزی عملکردی عمیق: چرخه کامل نوشتن ۱۴ ماژول</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">اسکن ۹۳ مسیر پارامتردار (show/print/edit/monthly/agreement/ticket) با ID واقعی دمو — ابزار Reflection ساخت URL از امضای کنترلر؛ فقط ۲ خطای واقعی یافت و هر دو رفع شد</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🐛 رفع 500 نامه‌نگاری (مرجع یتیم): پاسخ با والد حذف‌شده در نمایش/چاپ — fallback در ۷ نقطه + تست بازتولید سناریو (پاسخ→حذف والد→200) + نامه‌های یتیم واقعی دمو سالم</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">چرخه‌های نوشتن با اثر دیتابیس رقم‌به‌رقم: مشتری (گارد تکراری فقط ۱ رکورد) | چک (شمسی→میلادی سررسید + رویداد وضعیت) | انبار (ورود ۱۰ − خروج ۳ = موجودی ۷) | فاکتور ۲ قلمی (جمع دقیقاً ۱۷٬۵۰۰٬۰۰۰) | حضورغیاب (worked_minutes>0) | سند GL متوازن از فرم | فیش حقوق (net_pay>0 + چاپ) | تسک (محول‌کننده خودکار) | مساعده | چت گروهی + پیام</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">۴ خروجی سنگین با دانلود واقعی: اکسل پرسنل (content-type: spreadsheetml) + اکسل دفتر روزنامه + دیسکت بیمه ۱۴۰۵/۵ + اکسل مالیات ۱۴۰۵/۵</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 کل مجموعه: <b>۴۶ تست / ۱۲۱۰ سنجش سبز</b> + دو اجرای پشت‌سرهم تست عملکردی (idempotent قطعی) + ۹۳+۱۶۴ مسیر بدون 5xx + نصب از صفر SQLite و MySQL</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۵۰ — پروفایل جامع، ربات‌های سه‌گانه، بازطراحی Tailwind</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">پروفایل جامع /profile: ۶ کارت (هویت+عکس، حساب، امنیت/رمز/2FA، ربات‌های سه‌گانه با لینک فعال‌سازی، ۵ اعلان آخر، آمار و ۳۰ فعالیت اخیر Audit شخصی) — همه رندر 200</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">ارسال سه‌کاناله با شبیه‌ساز مطابق مستندات: تلگرام {ok:true} + بله (قالب Bot API) + روبیکا {status:"OK"} همگی sent | chat نامعتبر (پاسخ ok:false / status:ERROR) همگی failed — رفع «sent دروغین» راستی‌آزمایی شد</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">فعال‌سازی /start TOKEN سه کانال با payload واقعی: تلگرام message.chat.id + روبیکا update.chat_id (باگ رفع‌شده — قبلاً خالی می‌ماند) ← chat_id خودکار ثبت | توکن فعال‌سازی غلط رد | توکن وبهوک غلط 403 | کانال ناشناخته 404</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">چرخه کامل ثبت هزینه رباتی در «هر سه» کانال: مبلغ با ارقام فارسی نرمال + شرح + تاریخ شمسی دستی/«الان» + رسید عکس (تلگرام photo[] / روبیکا file با getFile→download_url — دانلود واقعی و ذخیره) + تایید ← هزینه pending + کسر مانده + اطلاع مدیریت | «رد شدن» بدون رسید | فرمان «مانده»</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">آدرس پایه API قابل‌پیکربندی: پیش‌فرض رسمی وقتی کلید خالی + مقدار سفارشی (Worker ضدفیلترینگ) وقتی ست شده — راستی‌آزمایی هر دو حالت</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">بازطراحی Tailwind: app.css ایستا (~۲۲KB) با همه کامپوننت‌ها (card/btn/badge/sidebar/auth) + فونت وزیرمتن woff2 محلی ۴ وزن + بدون هیچ CDN + لِی‌اوت سبک‌شده + صفحات ورود/ثبت‌نام/کد با CSS واحد + اسکن ۱۶۴ مسیر GET با CSS جدید: صفر 5xx</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 کل مجموعه: <b>۴۵ تست / ۱۱۵۸ سنجش سبز</b> + نصب از صفر SQLite و MySQL از ZIP نهایی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۴۹ — سخت‌سازی امنیتی، تراکنش اتمیک، مرکز اعلان، بازیابی بکاپ</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">هدرهای امنیتی: CSP سخت‌گیرانه (default-src 'self' + object-src 'none' + frame-ancestors) روی همه پاسخ‌ها حاضر | HSTS روی HTTP «غایب» (فقط HTTPS ارسال می‌شود — تایید شرطی بودن) | سوییچ sec_hsts در تنظیمات پیشرفته</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">تراکنش اتمیک: سند GL ناتراز → Exception و «صفر» سربرگ/سطر یتیم (شمارش قبل=بعد) | نگهبان وجود DB::transaction در GlService + PettyCashSuiteService + BankStatementImportService + PettyCashController (۱۰ نقطه بحرانی: دوره، درون‌ریزی، سرجمع، جدا/افزودن، حذف صورتحساب، شارژ مغایرت‌گیری، قسط وام)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">مرکز اعلان داخلی 🔔: ثبت اعلان + event_key تکراری «رد» + شمارنده unread دقیق + صفحه /alerts با متن اعلان + JSON شمارنده /alerts/count + خواندن تکی → صفر + اعلان کاربر دیگر → 403 + pushToPermission برای همه مدیران + خواندن همه</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">چرخه کامل بازیابی بکاپ: ساخت بکاپ ← راستی‌آزمایی (۱۷۳ جدول/۳۷۳۲ رکورد/checksum) ← خرابکاری عمدی نام پرسنل ← بازیابی ← نام «رقم‌به‌رقم» به قبل برگشت + بکاپ اضطراری pre-restore خودکار ساخته شد | رمز مدیر غلط → بازیابی رد | خطای وسط بازیابی → تراکنش برگشت، دیتابیس دست‌نخورده (راستی‌آزمایی زنده با خطای FK عمدی)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">گزارش‌های جدید: صورت سود و زیان /gl/profit-loss با تراز net=درآمد−هزینه | داشبورد مدیرعامل /executive (نقدینگی/چک ۷ روز/در انتظار اقدام) | پیش‌فرض هوشمند دیسکت بیمه = آخرین ماه دارای فیش</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">آرشیو مدارک پرسنلی: آپلود PDF با نوع و انقضا → فایل «خارج از public» ذخیره شد → دانلود 200 → تاریخ 1405/13/45 رد (قاعده JalaliDate) → حذف کامل فایل+رکورد</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">قواعد مشترک: کد ملی واقعی معتبر ✓ | ۱۱۱۱۱۱۱۱۱۱ و رقم کنترل غلط رد | موبایل ارقام فارسی و +98 نرمال | تاریخ شمسی واقعی می‌گذرد و ۳۱ اسفند رد | گزارش‌ساز: ۵ ماژول جدید ثبت و صفحه هزینه‌های تنخواه 200 | بلاک فایل اجرایی در چت</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 کل مجموعه: <b>۴۴ تست / ۱۰۹۸ سنجش سبز</b> + اسکن سراسری ۱۶۴ مسیر GET با کاربر مدیر: صفر خطای 5xx + نصب از صفر SQLite و MySQL از ZIP نهایی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۴۸ — ضد صفحه سفید + ثبت‌نام + فعال‌سازی خودکار ربات‌ها</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">ضد صفحه سفید: ساخت خودکار پوشه‌های cache/session در index.php + گارد is_writable با راهنمای CHMOD + شکارچی Fatal + صفحه فارسی ۵۰۰ با کد پیگیری (Handler) — نگهبان‌های وجود همه گاردها در تست</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">ثبت‌نام پرسنل: صفحه عمومی /register + لینک از صفحه ورود | کد ملی نامطابق → رد بدون ساخت کاربر | مطابق → کاربر pending با «رمز انتخابی خود پرسنل» (password_enabled) | ورود قبل از تایید رد با پیام روشن | پس از تایید مدیر ورود موفق به داشبورد — راستی‌آزمایی زنده مرورگری کامل</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">فعال‌سازی خودکار ربات: تایید مدیر ← پیامک تایید حاوی «لینک deep-link با توکن» (ble.ir/...?start=TOKEN) | شبیه‌سازی /start TOKEN از وبهوک ← وضعیت registered + chat_id خودکار (بدون ثبت دستی) | توکن نامعتبر رد | recipient پرسنل حالا chat_id بله دارد (پیام رباتی برای همه پرسنل) | پیامک فعال‌سازی گروهی 🔑</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">ویرایش کامل کاربر: نام/موبایل/ایمیل + همگام‌سازی شماره پرونده پرسنلی (پیامک/OTP به شماره جدید) + موبایل تکراری رد | 🧪 کل مجموعه: ۴۳ تست / ۱۰۲۵ سنجش سبز (تست جدید ۴۶ سنجشی) | نصب از صفر SQLite + MySQL از ZIP نهایی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
   </table>
 </div>
 </body>

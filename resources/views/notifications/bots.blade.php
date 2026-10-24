@@ -2,6 +2,21 @@
 @section('title', 'وضعیت عضویت پرسنل در ربات‌ها')
 @section('content')
 
+{{-- (v5.40) وضعیت درگاه پیامک — شفافیت کامل قبل از ارسال دعوت --}}
+@if(!$smsConfigured)
+<div class="card" style="border:2px solid #b45309;background:#fffbeb">
+  <div class="card-b" style="font-size:12.5px;line-height:2">
+    ⚠ <b>هیچ درگاه پیامکی پیکربندی نشده است</b> — پیامک دعوت «واقعی» ارسال نمی‌شود و فقط در حالت شبیه‌سازی ثبت می‌گردد.<br>
+    برای ارسال واقعی: <a href="{{ route('notifications.settings') }}" style="font-weight:700">تنظیمات اطلاع‌رسانی</a> ← کلید API کاوه‌نگار <b>یا</b> نام کاربری/رمز ملی‌پیامک را ذخیره کنید، سپس با دکمه «📨 ارسال پیامک آزمایشی» صحت آن را تست کنید.
+    <br>ℹ️ توکن ربات (بله/تلگرام/روبیکا) فقط برای ارسال «پیام داخل ربات» است؛ <b>پیامکِ دعوت</b> از درگاه پیامک (کاوه‌نگار/ملی‌پیامک) ارسال می‌شود — این دو جدا هستند.
+  </div>
+</div>
+@else
+<div class="card" style="border-color:#86efac;background:#f0fdf4">
+  <div class="card-b" style="font-size:12.5px">✅ درگاه پیامک فعال: <b>{{ $smsChannel === 'kavenegar' ? 'کاوه‌نگار' : 'ملی پیامک' }}</b> — پیامک‌های دعوت واقعی ارسال می‌شوند.</div>
+</div>
+@endif
+
 <form method="POST" action="{{ route('notifications.bots.invite') }}">
   @csrf
   <div class="card">
@@ -15,6 +30,9 @@
         </div>
       </div>
       <button class="btn btn-gold">📨 ارسال دعوت به انتخاب‌شده‌ها</button>
+      {{-- 🔑 (v5.48) پیامک فعال‌سازی خودکار: لینک deep-link — پرسنل Start می‌زند و chat_id خودکار ثبت می‌شود --}}
+      <button class="btn btn-primary" formaction="{{ route('notifications.bots.activation-sms') }}"
+              title="پیامک لینک فعال‌سازی هوشمند: با زدن لینک و Start، عضویت خودکار «ثبت‌نام‌شده» می‌شود — بدون ثبت دستی chat_id">🔑 پیامک فعال‌سازی خودکار</button>
       <label style="font-weight:400;display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" onchange="document.querySelectorAll('.rcpt').forEach(c=>c.checked=this.checked)" style="width:auto"> انتخاب همه</label>
     </div>
   </div>

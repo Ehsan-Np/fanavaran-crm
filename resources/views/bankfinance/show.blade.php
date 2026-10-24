@@ -30,6 +30,10 @@
         <option value="linked" @selected(request('status')=='linked')>متصل ✓</option>
         <option value="excluded" @selected(request('status')=='excluded')>غیرمرتبط</option>
       </select>
+      {{-- (v5.39) صفحه‌بندی انتخابی ۵۰/۱۰۰/۲۵۰/۵۰۰/۱۰۰۰ --}}
+      <select name="per_page" onchange="this.form.submit()" style="width:auto" title="تعداد تراکنش در هر صفحه">
+        @foreach($perPageOptions ?? [50,100,250,500,1000] as $pp)<option value="{{ $pp }}" @selected((int)request('per_page', 100) === $pp)>{{ $pp }} در صفحه</option>@endforeach
+      </select>
       <select name="kind" style="width:110px"><option value="">واریز و برداشت</option>
         <option value="deposit" @selected(request('kind')=='deposit')>فقط واریز</option>
         <option value="withdraw" @selected(request('kind')=='withdraw')>فقط برداشت</option>

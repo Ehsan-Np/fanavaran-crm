@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>گزارش نسخه ۵.۵۴ — مجموعه HR صنعتی</title>
+<style>
+  body{font-family:Tahoma,'Segoe UI',sans-serif;background:#f4f6fa;color:#1a2233;margin:0;padding:24px;line-height:1.9}
+  .wrap{max-width:1060px;margin:0 auto}
+  h1{color:#0b3d66;font-size:21px;border-bottom:3px solid #0b3d66;padding-bottom:10px}
+  h2{color:#0b3d66;font-size:17px;margin-top:30px;border-right:5px solid #2e86c1;padding-right:10px}
+  table{border-collapse:collapse;width:100%;background:#fff;margin:12px 0;font-size:13px}
+  th{background:#0b3d66;color:#fff;padding:8px 10px;text-align:right}
+  td{border:1px solid #d5dbe3;padding:7px 10px;vertical-align:top}
+  tr:nth-child(even){background:#f6f9fc}
+  .ok{color:#1e8449;font-weight:bold}
+  code{background:#eef2f7;border-radius:4px;padding:1px 6px;font-size:12px;direction:ltr;display:inline-block}
+  .box{background:#eafaf1;border:1px solid #82e0aa;border-radius:10px;padding:14px 18px;margin:10px 0}
+  .muted{color:#6b7787;font-size:12px}
+</style>
+</head>
+<body><div class="wrap">
+
+<h1>🏭 گزارش نسخه ۵.۵۴ — مجموعه HR صنعتی (هر ۴ محور درخواستی)</h1>
+<p class="muted">شرکت فن آوران دریا — ۲ مهر ۱۴۰۵</p>
+
+<div class="box">
+<b>نتیجه نهایی:</b> ۴۹ تست / ۱۳۷۴ سنجش سبز ✓ | تست اختصاصی ۶۶ سنجشی این نسخه ✓ | نصب از صفر SQLite + MySQL ✓ | بسته: <code>release-package/fanavaran-crm-v5.54.zip</code>
+</div>
+
+<h2>۱) حضورغیاب و موتور شیفت</h2>
+<table>
+<tr><th>قابلیت</th><th>جزئیات پیاده‌سازی</th><th>راستی‌آزمایی</th></tr>
+<tr><td>🛡 گارد استراحت ماده ۵۳</td><td>پس از شیفت شب (خروج بامدادی cycle_12_24)، ورود جدید تا پایان ۱۱ ساعت استراحت (قابل تنظیم) مسدود — GPS قطعی؛ ثبت دستی فقط با تیک اضطراری که در نوت رکورد ثبت می‌شود</td><td class="ok">✓ ورود ۳ ساعت بعد مسدود، ۱۱.۵ ساعت بعد مجاز؛ ردپای override در نوت</td></tr>
+<tr><td>⏱ ارفاق تاخیر per-واحد</td><td>تاخیر «خام» همیشه در کاردکس (late_minutes)؛ «کسرکار» فقط مازاد بر ارفاق (penalty_minutes) — ارفاق هر واحد جداگانه (اداری شیراز ≠ تولید جاسک) با تقدم بر پیش‌فرض سراسری؛ مبنا: شیفت موردانتظار از override روز یا الگوی ShiftEngine</td><td class="ok">✓ ۰۸:۱۸ با شیفت ۰۸:۰۰ → کاردکس ۱۸، کسر ۸؛ ارفاق ۲۵ واحد → کسر صفر</td></tr>
+</table>
+
+<h2>۲) گردش کار درخواست‌ها</h2>
+<table>
+<tr><td>🧮 قفل آنی مانده مرخصی</td><td>نمایش زنده مانده در فرم (endpoint + JS) و تبدیل «سروری» درخواستِ بیش از مانده به «بدون حقوق م۷۲» با پیام شفاف</td><td class="ok">✓ ۴۵ روز > مانده ۳۰ → خودکار unpaid</td></tr>
+<tr><td>🏥 استعلاجی > ۳ روز</td><td>پرچم sick_over3 + اعلان خودکار به منابع انسانی (تایید پزشک معتمد + م۶۲ ق.ت.ا: از روز چهارم بدون بار مالی کارفرما)</td><td class="ok">✓ پرچم + اعلان HR</td></tr>
+<tr><td>🔄 تعویض شیفت</td><td>فرم در صفحه مرخصی‌ها؛ تایید سرپرست → برای هر دو نفر ShiftOverride با شیفتِ «همدیگر» (اتمیک)؛ موتور حقوق دست‌نخورده (کارکرد از حضورغیاب واقعی)</td><td class="ok">✓ ۲ override + ضدتکرار روز + act دوباره رد</td></tr>
+</table>
+
+<h2>۳) موتور حقوق و فیش‌ها</h2>
+<table>
+<tr><td>🧮 سند تعهدی ماهانه</td><td>۱/۱۲ عیدی (سقف ۳×حداقل) + ۱/۱۲ سنوات هر فیش نهایی → سند «بدهکار هزینه حقوق ۵۱۰۱ / بستانکار ذخیره ۲۱۰۶» با ضدتکرار — دکمه در دفتر روزنامه</td><td class="ok">✓ تراز + 2106 + idempotent</td></tr>
+<tr><td>💰 معوقات حقوقی (Retroactive)</td><td>تفاوت مزد فعلی با فیش‌های نهایی بازه (تفاوت روزانه × کارکرد+مرخصی باحقوق هر ماه) → ردیف زرد «معوقات حقوقی» در فیش ماه باز با ریز ماه‌به‌ماه؛ مالیات مشمول؛ دوره بسته دست‌نخورده؛ در محاسبه مجدد گروهی حفظ می‌شود</td><td class="ok">✓ رقم‌به‌رقم = ۱۰۰هزار × کارکرد؛ درج روی فیش نهایی رد</td></tr>
+<tr><td>📜 تسویه م۲۴ دوقلو</td><td>رسید تسویه (از قبل: یک‌کلیک عیدی+سنوات+بازخرید م۷۱+وام‌ها) + برگه دوم جدید «توافق‌نامه عدم ادعا» A4 با اقرار، مبلغ خالص، امضاها و یادآوری حقوق غیرقابل اسقاط</td><td class="ok">✓ چاپ ۲۰۰ با نام کارگر</td></tr>
+</table>
+
+<h2>۴) پرتال HR</h2>
+<table>
+<tr><td>🌳 چارت پویا + درخت تاییدات</td><td>تعیین «سرپرست مستقیم» از خود چارت (گارد ضدحلقه ۲۰ سطحی) + مرحله «🌳 سرپرست چارت» در گردش‌ها — جابجایی فرد در چارت، تاییدکننده مرحله را «همان لحظه» به سرپرست جدید وصل می‌کند؛ بدون سرپرست → fallback شخص ثابت</td><td class="ok">✓ سه سناریو (سرپرست/جابجایی/fallback) + ضدحلقه</td></tr>
+<tr><td>📊 KPI متصل به پاداش</td><td>کلید kpi_bonus_enabled: امتیاز آخرین ارزیابی سال ÷۱۰۰ ضربدر «پاداش تولید» + ذخیره و نمایش ضریب 📊 در فیش</td><td class="ok">✓ ۱م × ۸۰٪ = ۸۰۰هزار؛ خاموش = بدون ضریب</td></tr>
+</table>
+
+<p class="muted">مستندات ۶گانه + README دوزبانه + تاریخچه همگام ۵.۵۴ | ورود دمو: 09024561001 / Demo@1234 | Push گیت‌هاب همچنان منتظر تجدید کلید Deploy</p>
+</div></body>
+</html>

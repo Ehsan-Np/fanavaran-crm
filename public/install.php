@@ -38,6 +38,13 @@ session_start();
 $BASE = dirname(__DIR__);
 $LOCK = $BASE . '/storage/installed.lock';
 
+/* 🩺 (v5.48) ساخت پوشه‌های حیاتی «پیش از» بوت لاراول و config:cache —
+ * پوشه‌های خالی در آپلود ZIP/FTP جا می‌مانند و realpath کش‌شده false می‌شد (صفحه سفید بعد از ورود) */
+foreach (array('/storage/framework/cache/data', '/storage/framework/sessions', '/storage/framework/views',
+               '/storage/logs', '/storage/app/mpdf-tmp', '/bootstrap/cache') as $d) {
+    if (!is_dir($BASE . $d)) { @mkdir($BASE . $d, 0755, true); }
+}
+
 $step = (int)($_GET['step'] ?? 1);
 $mode = $_GET['mode'] ?? '';
 $errors = [];
@@ -250,18 +257,26 @@ if ($screen === 'wizard' && $_SERVER['REQUEST_METHOD'] === 'POST' && $step === 3
                 $oldEnv = (string)file_get_contents($BASE . '/.env');
                 if (preg_match('/^APP_KEY=(.+)$/m', $oldEnv, $m) && trim($m[1])) $key = trim($m[1]);
             }
+            /* (v5.34) کوت امن مقادیر .env — رفع ریشه‌ای خطای 1045 پس از اتصال موفق ویزارد:
+             * پسوردهای هاست‌های cPanel اغلب #، $، \ یا کوتیشن دارند؛ بدون کوت، پارسر env
+             * همه‌چیز بعد از # را «کامنت» می‌خواند → پسورد بریده → Access denied در migrate.
+             * قاعده phpdotenv: داخل "..." فقط \ و " باید escape شوند (راستی‌آزمایی‌شده). */
+            $envQuote = function ($v): string {
+                return '"' . str_replace(['\\', '"'], ['\\\\', '\\"'], (string)$v) . '"';
+            };
             $env = [
-                'APP_NAME="' . str_replace('"', '', $company) . '"',
+                'APP_NAME=' . $envQuote($company),
                 'APP_ENV=production', 'APP_KEY=' . $key, 'APP_DEBUG=false',
                 // آدرس همیشه داخل کوتیشن — زیرپوشه‌های دارای فاصله/کاراکتر فارسی هم مشکلی ایجاد نکنند
-                'APP_URL="' . str_replace('"', '', $appUrl) . '"', 'APP_LOCALE=fa', 'APP_FALLBACK_LOCALE=fa', 'APP_FAKER_LOCALE=fa_IR',
+                'APP_URL=' . $envQuote($appUrl), 'APP_LOCALE=fa', 'APP_FALLBACK_LOCALE=fa', 'APP_FAKER_LOCALE=fa_IR',
                 'APP_MAINTENANCE_DRIVER=file', 'BCRYPT_ROUNDS=12',
                 'LOG_CHANNEL=daily', 'LOG_LEVEL=error',
                 'SESSION_DRIVER=file', 'SESSION_LIFETIME=480',
                 'QUEUE_CONNECTION=sync', 'CACHE_STORE=file', 'FILESYSTEM_DISK=local',
             ];
             foreach ($dbConfig as $k => $v) {
-                $env[] = $k . '=' . (preg_match('/\s/', (string)$v) ? '"' . $v . '"' : $v);
+                // همه مقادیر دیتابیس (خصوصاً DB_PASSWORD با #/$/\/کوتیشن) همیشه کوت امن می‌شوند
+                $env[] = $k . '=' . $envQuote($v);
             }
             file_put_contents($BASE . '/.env', implode("\n", $env) . "\n");
 

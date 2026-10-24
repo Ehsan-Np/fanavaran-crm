@@ -50,6 +50,10 @@
         <select name="owner_type" style="width:140px"><option value="">همه انواع</option>
           @foreach(\App\Models\BankAccount::OWNER_TYPES as $ov=>$ol)<option value="{{ $ov }}" @selected(request('owner_type')==$ov)>{{ $ol }}</option>@endforeach
         </select>
+        {{-- (v5.39) صفحه‌بندی انتخابی --}}
+        <select name="per_page" onchange="this.form.submit()" style="width:auto" title="تعداد در هر صفحه">
+          @foreach($perPageOptions ?? [50,100,250,500,1000] as $pp)<option value="{{ $pp }}" @selected((int)request('per_page', 100) === $pp)>{{ $pp }} در صفحه</option>@endforeach
+        </select>
         <button class="btn btn-sm btn-primary">فیلتر</button>
       </form>
       <span>{{ $accounts->total() }} حساب</span>

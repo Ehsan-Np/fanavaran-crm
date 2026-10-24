@@ -45,6 +45,23 @@ class ReportBuilderController extends Controller
         'bank_transactions' => ['label' => '🏦 گردش‌های بانکی', 'model' => \App\Models\BankTransaction::class, 'perm' => 'finance.view', 'columns' => [
             'jdate' => 'تاریخ', 'doc_no' => 'سند', 'description' => 'شرح', 'deposit' => 'واریز', 'withdrawal' => 'برداشت', 'status' => 'وضعیت',
         ]],
+        /* ═══ (v5.49) ماژول‌های جامانده گزارش‌ساز ═══ */
+        'petty_expenses' => ['label' => '💵 هزینه‌های تنخواه', 'model' => \App\Models\PettyCashExpense::class, 'perm' => 'pettycash.view', 'columns' => [
+            'jdate' => 'تاریخ', 'title' => 'عنوان', 'category' => 'دسته', 'amount' => 'مبلغ',
+            'review_status' => 'وضعیت بازبینی', 'via' => 'روش ثبت', 'items_count' => 'تعداد اقلام',
+        ]],
+        'petty_charges' => ['label' => '💰 شارژهای تنخواه', 'model' => \App\Models\PettyCashCharge::class, 'perm' => 'pettycash.view', 'columns' => [
+            'jdate' => 'تاریخ', 'amount' => 'مبلغ', 'payment_reference' => 'مرجع پرداخت', 'match_type' => 'نوع تطبیق', 'notes' => 'توضیح',
+        ]],
+        'gl_entries' => ['label' => '📒 سندهای دفتر کل', 'model' => \App\Models\GlEntry::class, 'perm' => 'finance.view', 'columns' => [
+            'no' => 'شماره', 'jdate' => 'تاریخ', 'memo' => 'شرح', 'source_type' => 'منبع', 'status' => 'وضعیت',
+        ]],
+        'warehouse_items' => ['label' => '📦 اقلام انبار', 'model' => \App\Models\WarehouseItem::class, 'perm' => 'warehouse.view', 'columns' => [
+            'code' => 'کد کالا', 'name' => 'نام', 'unit' => 'واحد', 'stock' => 'موجودی', 'min_stock' => 'حداقل', 'warehouse_location' => 'محل', 'shelf_no' => 'قفسه',
+        ]],
+        'missions' => ['label' => '✈️ ماموریت‌ها', 'model' => \App\Models\Mission::class, 'perm' => 'missions.view', 'columns' => [
+            'title' => 'عنوان', 'destination' => 'مقصد', 'start_jdate' => 'از', 'end_jdate' => 'تا', 'status' => 'وضعیت',
+        ]],
     ];
 
     public function index(Request $r)

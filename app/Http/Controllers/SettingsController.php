@@ -139,10 +139,19 @@ class SettingsController extends Controller
         // امنیت ورود و نشست
         'sec_max_login_attempts'   => ['10', 'حداکثر تلاش ناموفق ورود قبل از قفل حساب'],
         'sec_lockout_minutes'      => ['30', 'مدت قفل حساب پس از تلاش‌های ناموفق (دقیقه)'],
-        'sec_session_minutes'      => ['720', 'مدت اعتبار نشست کاربر (دقیقه — پیش‌فرض ۱۲ ساعت)'],
+        'sec_session_minutes'      => ['720', 'سقف مطلق نشست از لحظه ورود (دقیقه — پیش‌فرض ۱۲ ساعت؛ حتی کاربر فعال پس از آن باید دوباره وارد شود)'],
+        'sec_idle_minutes'         => ['60', 'مهلت بیکاری نشست (دقیقه) — بدون هیچ اقدامی پس از این مدت، خروج خودکار؛ هر بازکردن صفحه تمدیدش می‌کند (۰ = غیرفعال)'], // ⏱ (v5.53)
+        // 🏭 (v5.54) گاردهای صنعتی حضورغیاب
+        'att_rest_hours'           => ['11', 'استراحت اجباری پس از شیفت شب — ماده ۵۳ ق.کار (ساعت؛ ۰ = غیرفعال): ورود جدید قبل از پایان استراحت مسدود می‌شود'],
+        'kpi_bonus_enabled'        => ['0', 'ضریب KPI روی پاداش تولید: امتیاز آخرین ارزیابی عملکرد سال (از ۱۰۰) به‌صورت ضریب روی «پاداش تولید» فیش اثر می‌گذارد'], // 📊 (v5.54)
+        'att_grace_minutes'        => ['10', 'ارفاق تاخیر ورود سراسری (دقیقه) — تاخیر تا این حد کسرکار ندارد ولی در کاردکس ثبت می‌شود؛ برای هر واحد جداگانه هم قابل تنظیم است'],
+        'digest_enabled'           => ['0', 'خلاصه صبحگاهی مدیرعامل: هر روز ساعت ۷ صبح، وضعیت نقدینگی/چک/درخواست‌ها/حضور/تولید به گیرندگان اطلاع‌رسانی مدیریت ارسال می‌شود (نیازمند کران schedule:run)'], // ☀️ (v5.55)
+        'payslip_bot_auto'         => ['0', 'ارسال خودکار فیش حقوقی به ربات پیام‌رسان هر پرسنل بلافاصله پس از «نهایی‌سازی گروهی» ماه (فقط پرسنلی که ربات را فعال کرده‌اند)'], // 🤖 (v5.55)
+        'dash_cache_minutes'       => ['5', 'کش آمار داشبوردها (دقیقه) — آمار سنگین داشبورد و داشبورد مدیرعامل این مدت کش می‌شود تا صفحه‌ها روی هاست اشتراکی سریع بمانند (۰ = بدون کش)'], // ⚡ (v5.55)
         'sec_min_password_len'     => ['8', 'حداقل طول رمز عبور کاربران'],
         'sec_otp_valid_minutes'    => ['10', 'مدت اعتبار کدهای پیامکی — ورود، تایید امضا، تایید هویت و سیاست‌نامه (دقیقه — حداقل ۱۰)'],
         'sec_force_logout_inactive'=> ['0', 'خروج خودکار کاربران غیرفعال‌شده'],
+        'sec_hsts'                 => ['0', 'هدر HSTS روی اتصال HTTPS — فقط با گواهی SSL معتبرِ «پایدار» روشن کنید! اگر روشن باشد و SSL از کار بیفتد، مرورگر کاربران تا ۶ ماه سایت را فقط با HTTPS می‌خواهد و سایت باز نمی‌شود (در حالت خاموش، پین قبلی مرورگرها هم خودکار پاک می‌شود)'], // (v5.49 — پیش‌فرض خاموش از v5.58)
         // سیاست فایل و آپلود
         'file_max_upload_mb'       => ['10', 'حداکثر حجم آپلود پیوست‌ها (مگابایت)'],
         'file_chat_max_mb'         => ['8', 'حداکثر حجم فایل چت (مگابایت)'],
@@ -183,6 +192,10 @@ class SettingsController extends Controller
             'sec_max_login_attempts' => 'required|integer|min:3|max:30',
             'sec_lockout_minutes'    => 'required|integer|min:5|max:1440',
             'sec_session_minutes'    => 'required|integer|min:30|max:10080',
+            'sec_idle_minutes'       => 'required|integer|min:0|max:1440', // ⏱ ۰=خاموش تا حداکثر ۲۴ ساعت
+            'att_rest_hours'         => 'required|integer|min:0|max:24',   // 🏭 م۵۳
+            'att_grace_minutes'      => 'required|integer|min:0|max:120',  // 🏭 ارفاق
+            'dash_cache_minutes'     => 'nullable|integer|min:0|max:120',  // ⚡ کش داشبورد (v5.55 — nullable تا فرم‌های قدیمی نشکنند)
             'sec_min_password_len'   => 'required|integer|min:6|max:32',
             'sec_otp_valid_minutes'  => 'required|integer|min:10|max:120',
             'file_max_upload_mb'     => 'required|integer|min:1|max:100',
@@ -195,12 +208,39 @@ class SettingsController extends Controller
 
         foreach (array_keys(self::ADVANCED_DEFAULTS) as $key) {
             // چک‌باکس‌ها boolean، بقیه مقدار مستقیم
-            $isBool = in_array($key, ['sec_force_logout_inactive', 'module_chat', 'module_tasks', 'module_gps',
+            $isBool = in_array($key, ['sec_force_logout_inactive', 'sec_hsts', 'kpi_bonus_enabled', 'digest_enabled', 'payslip_bot_auto', 'module_chat', 'module_tasks', 'module_gps',
                 'module_messengers', 'module_recruitment', 'alert_failed_logins', 'alert_new_device', 'dashboard_show_legal']);
             AppSetting::set($key, $isBool ? ($r->boolean($key) ? '1' : '0') : (string) $r->input($key));
         }
         \App\Services\AuditLogger::created(new \App\Models\AppSetting(['key' => '__advanced_settings', 'value' => 'saved']));
         return back()->with('ok', 'تنظیمات پیشرفته (امنیت، سیاست‌ها و ماژول‌ها) ذخیره شد.');
+    }
+
+    /** 🏭 (v5.54) ارفاق تاخیر به تفکیک واحد سازمانی (اداری شیراز ≠ تولید جاسک) */
+    public function saveDepartmentGrace(Request $r)
+    {
+        $r->validate(['grace' => 'required|array', 'grace.*' => 'nullable|integer|min:0|max:120']);
+        $n = 0;
+        foreach ((array) $r->grace as $deptId => $minutes) {
+            $dept = \App\Models\Department::find($deptId);
+            if ($dept) { $dept->update(['grace_in_minutes' => (int) $minutes]); $n++; }
+        }
+        return back()->with('ok', "ارفاق تاخیر {$n} واحد ذخیره شد — ۰ یعنی استفاده از پیش‌فرض سراسری.");
+    }
+
+    /** 🔍 (v5.39) تنظیمات سرویس استعلام بانکی زحل (zohal.io) — توکن API + حالت شبیه‌سازی */
+    public function saveZohal(Request $r)
+    {
+        $r->validate([
+            'zohal_api_token' => 'nullable|string|max:300',
+            'zohal_timeout' => 'nullable|integer|min:5|max:60',
+        ], [], ['zohal_api_token' => 'توکن API زحل']);
+
+        AppSetting::set('zohal_api_token', trim((string) $r->zohal_api_token));
+        AppSetting::set('zohal_timeout', (string) ($r->zohal_timeout ?: 20));
+        AppSetting::set('zohal_mock', $r->boolean('zohal_mock') ? '1' : '0');
+        \App\Services\AuditLogger::created(new \App\Models\AppSetting(['key' => '__zohal_settings', 'value' => 'saved']));
+        return back()->with('ok', 'تنظیمات استعلام زحل ذخیره شد' . ($r->boolean('zohal_mock') ? ' — حالت شبیه‌سازی فعال است (بدون هزینه، برای تست).' : '.'));
     }
 
     /* ---------------- helpers ---------------- */

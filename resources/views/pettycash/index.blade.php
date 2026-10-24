@@ -23,6 +23,13 @@
             </select>
           </div>
           <div><label>سقف تنخواه (ریال) *</label><input name="ceiling" type="number" min="0" value="100000000" required></div>
+          {{-- (v5.38) بازبین پیش‌فرض: هزینه‌های جدید خودکار به او ارجاع می‌شوند (ثبت اولیه توسط مدیر → بازبینی مدیرعامل/حسابدار) --}}
+          <div><label>بازبین پیش‌فرض هزینه‌ها (مثلاً مدیر)</label>
+            <select name="default_reviewer_id">
+              <option value="">— بدون بازبین پیش‌فرض —</option>
+              @foreach($personnel as $p)<option value="{{ $p->id }}">{{ $p->code }} — {{ $p->full_name }}</option>@endforeach
+            </select>
+          </div>
           <div><label>توضیحات</label><textarea name="notes" rows="2"></textarea></div>
           <button class="btn btn-gold">ایجاد تنخواه</button>
         </div>
@@ -47,7 +54,10 @@
           <td class="money"><strong style="color:{{ $f->balance < 0 ? 'var(--red)' : 'var(--green)' }}">{{ \App\Services\Money::rial($f->balance) }}</strong></td>
           <td>{{ $f->expenses_count }}</td>
           <td><span class="badge {{ $f->status=='active'?'b-green':'b-gray' }}">{{ $f->status=='active'?'فعال':'بسته' }}</span></td>
-          <td><a class="btn btn-sm btn-outline" href="{{ route('pettycash.show', $f) }}">دفتر تنخواه</a></td>
+          <td style="white-space:nowrap">
+            <a class="btn btn-sm btn-outline" href="{{ route('pettycash.show', $f) }}">دفتر تنخواه</a>
+            <a class="btn btn-sm btn-outline" href="{{ route('pettycash.contacts', $f) }}" title="واریزکنندگان و دریافت‌کنندگان + استعلام زحل">👥 مخاطبین</a>
+          </td>
         </tr>
         @empty
         <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:30px">تنخواهی تعریف نشده</td></tr>

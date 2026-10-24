@@ -170,6 +170,12 @@ class SettlementController extends Controller
         return view('settlements.print', ['s' => $settlement->load('personnel.jobTitle', 'personnel.department')]);
     }
 
+    /** 📜 (v5.54) خروجی دوقلو ماده ۲۴: «توافق‌نامه عدم ادعا» — همراه رسید تسویه چاپ می‌شود */
+    public function printAgreement(Settlement $settlement)
+    {
+        return view('settlements.agreement', ['s' => $settlement->load('personnel.jobTitle', 'personnel.department')]);
+    }
+
     /** ارسال درخواست امضای آنلاین (OTP + مهر امضا/اثرانگشت) */
     public function requestSignature(Request $r, Settlement $settlement)
     {

@@ -39,6 +39,8 @@
             <div style="flex:1"><label>از تاریخ (شمسی) *</label><input name="from_jdate" placeholder="{{ \Morilog\Jalali\Jalalian::now()->format('Y/m/d') }}" required></div>
             <div style="flex:1"><label>تا تاریخ (شمسی)</label><input name="to_jdate"></div>
           </div>
+          {{-- 🧮 (v5.54) مانده زنده مرخصی استحقاقی — راهنمای آنی؛ مرجع نهایی سرور است --}}
+          <div id="leaveBalanceHint" style="display:none;border-radius:8px;padding:9px 12px;font-size:12.5px;line-height:1.9"></div>
 
           {{-- (v5.22) شیفت دلخواه کاربر در روز مرخصی + ساعت کاری شیفت --}}
           <div style="display:flex;gap:8px">
@@ -184,5 +186,96 @@ document.querySelector('select[name=personnel_id]')?.addEventListener('change', 
   document.querySelector('input[name=confirm_national]').value = o?.dataset.nid || '';
 });
 document.querySelector('select[name=personnel_id]')?.dispatchEvent(new Event('change'));
+
+/* 🧮 (v5.54) مانده زنده مرخصی: با انتخاب پرسنل/بازه، مانده استحقاقی روزشمار نمایش
+ * داده می‌شود؛ اگر درخواست بیش از مانده باشد هشدار «تبدیل خودکار به ماده ۷۲» می‌آید
+ * (سرور مرجع نهایی تبدیل است — این راهنما برای شفافیت پیش از ثبت است). */
+(function () {
+  var hint = document.getElementById('leaveBalanceHint');
+  var pid = document.querySelector('select[name=personnel_id]');
+  var fromJ = document.querySelector('input[name=from_jdate]');
+  var toJ = document.querySelector('input[name=to_jdate]');
+  if (!hint || !pid) return;
+  var t = null;
+  function refresh() {
+    if (!pid.value || !fromJ.value) { hint.style.display = 'none'; return; }
+    clearTimeout(t);
+    t = setTimeout(function () {
+      fetch('{{ route('requests.leaves.balance') }}?personnel_id=' + pid.value +
+            '&from_jdate=' + encodeURIComponent(fromJ.value) + '&to_jdate=' + encodeURIComponent(toJ.value || fromJ.value),
+            { headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          if (!d) return;
+          hint.style.display = 'block';
+          hint.style.background = d.exceeds ? '#fdedec' : '#eafaf1';
+          hint.style.border = '1px solid ' + (d.exceeds ? '#f1948a' : '#82e0aa');
+          hint.textContent = (d.exceeds ? '⚠ ' : '🧮 ') + d.hint +
+            (d.requested ? ' | روزهای درخواستی: ' + d.requested : '');
+        }).catch(function () {});
+    }, 400);
+  }
+  pid.addEventListener('change', refresh);
+  fromJ && fromJ.addEventListener('input', refresh);
+  toJ && toJ.addEventListener('input', refresh);
+})();
 </script>
+
+{{-- ═══ 🔄 (v5.54) تعویض شیفت (Shift Swapping) — با تایید سرپرست، بدون اثر بر موتور حقوق ═══ --}}
+<div class="card" style="margin-top:16px">
+  <div class="card-h">🔄 تعویض شیفت با همکار (با تایید سرپرست)</div>
+  <div class="card-b">
+    <form method="POST" action="{{ route('requests.shift-swaps.store') }}"
+          style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;background:#f6f9fc;border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:12px">
+      @csrf
+      <div><label style="font-size:11.5px">درخواست‌دهنده *</label>
+        <select name="requester_id" style="width:170px" required>
+          @foreach($personnel as $pp)
+            <option value="{{ $pp->id }}" @selected(auth()->user()->personnel_id == $pp->id)>{{ $pp->code }} — {{ $pp->full_name }}</option>
+          @endforeach
+        </select></div>
+      <div><label style="font-size:11.5px">همکار جایگزین (هم‌رده) *</label>
+        <select name="target_id" style="width:170px" required>
+          <option value="">— انتخاب —</option>
+          @foreach($personnel as $pp)<option value="{{ $pp->id }}">{{ $pp->code }} — {{ $pp->full_name }}</option>@endforeach
+        </select></div>
+      <div><label style="font-size:11.5px">تاریخ شیفت *</label><input name="jdate" placeholder="{{ \Morilog\Jalali\Jalalian::now()->addDays(1)->format('Y/m/d') }}" style="width:110px;direction:ltr;text-align:center" required></div>
+      <div style="flex:1;min-width:160px"><label style="font-size:11.5px">توضیح</label><input name="note" placeholder="اختیاری"></div>
+      <button class="btn btn-sm btn-primary">🔄 ثبت درخواست تعویض</button>
+    </form>
+
+    @if($swaps->count())
+    <table>
+      <tr><th>#</th><th>درخواست‌دهنده ⇄ جایگزین</th><th>تاریخ</th><th>وضعیت</th><th>سرپرست</th><th></th></tr>
+      @foreach($swaps as $sw)
+      <tr>
+        <td>{{ $sw->id }}</td>
+        <td>{{ $sw->requester->full_name ?? '—' }} ⇄ {{ $sw->target->full_name ?? '—' }}
+          @if($sw->note)<div style="font-size:11px;color:var(--muted)">{{ $sw->note }}</div>@endif
+          @if($sw->reject_reason)<div style="font-size:11px;color:var(--red)">علت رد: {{ $sw->reject_reason }}</div>@endif
+        </td>
+        <td style="direction:ltr;text-align:center">{{ $sw->jdate }}</td>
+        <td><span class="badge {{ ['pending' => 'b-gold', 'approved' => 'b-green', 'rejected' => 'b-red'][$sw->status] }}">{{ $sw->statusLabel() }}</span></td>
+        <td>{{ $sw->approver->full_name ?? '—' }}</td>
+        <td style="white-space:nowrap">
+          @if($sw->status === 'pending' && $canApproveSwap)
+          <form method="POST" action="{{ route('requests.shift-swaps.act', $sw) }}" style="display:inline">@csrf
+            <input type="hidden" name="action" value="approved">
+            <button class="btn btn-sm btn-gold" onclick="return confirm('تعویض شیفت {{ $sw->jdate }} تایید شود؟ شیفت هر دو نفر در جدول جابجا می‌شود.')">✔ تایید</button>
+          </form>
+          <form method="POST" action="{{ route('requests.shift-swaps.act', $sw) }}" style="display:inline">@csrf
+            <input type="hidden" name="action" value="rejected">
+            <input type="hidden" name="reject_reason" value="">
+            <button class="btn btn-sm btn-danger" onclick="var x = prompt('علت رد (اختیاری):'); if (x === null) return false; this.form.reject_reason.value = x; return true;">✕ رد</button>
+          </form>
+          @endif
+        </td>
+      </tr>
+      @endforeach
+    </table>
+    @else
+    <div style="color:var(--muted);font-size:12.5px">درخواستی ثبت نشده — پرسنل شیفت تولید می‌توانند شیفت یک روز خود را با همکار هم‌رده جابجا کنند؛ پس از تایید سرپرست، جدول شیفت هر دو نفر خودکار به‌روز می‌شود و دستمزد/اضافه‌کار از حضورغیاب واقعی محاسبه می‌ماند.</div>
+    @endif
+  </div>
+</div>
 @endsection

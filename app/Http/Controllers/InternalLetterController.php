@@ -311,7 +311,7 @@ class InternalLetterController extends Controller
         $me = $this->me();
         abort_unless($me, 403);
 
-        $root = $letter->parent_id ? $letter->parent : $letter;
+        $root = ($letter->parent_id ? $letter->parent : null) ?? $letter; // (v5.51) والد حذف‌شده → خود نامه ریشه می‌شود (رفع 500 مرجع یتیم)
 
         // پیش‌نویس: فقط نویسنده — هدایت به فرم ویرایش
         if ($root->is_draft) {
@@ -357,7 +357,7 @@ class InternalLetterController extends Controller
     {
         $me = $this->me();
         abort_unless($me, 403);
-        $root = $letter->parent_id ? $letter->parent : $letter;
+        $root = ($letter->parent_id ? $letter->parent : null) ?? $letter; // (v5.51) والد حذف‌شده → خود نامه ریشه می‌شود (رفع 500 مرجع یتیم)
         abort_if($root->status === 'closed', 422, 'این نامه مختومه شده است.');
 
         $data = $r->validate([
@@ -398,7 +398,7 @@ class InternalLetterController extends Controller
     {
         $me = $this->me();
         abort_unless($me, 403);
-        $root = $letter->parent_id ? $letter->parent : $letter;
+        $root = ($letter->parent_id ? $letter->parent : null) ?? $letter; // (v5.51) والد حذف‌شده → خود نامه ریشه می‌شود (رفع 500 مرجع یتیم)
 
         // فقط گیرنده نامه یا مدیر می‌تواند ارجاع دهد
         $isRecipient = $root->recipients->contains('personnel_id', $me->id);
@@ -453,7 +453,7 @@ class InternalLetterController extends Controller
     {
         $me = $this->me();
         abort_unless($me, 403);
-        $root = $letter->parent_id ? $letter->parent : $letter;
+        $root = ($letter->parent_id ? $letter->parent : null) ?? $letter; // (v5.51) والد حذف‌شده → خود نامه ریشه می‌شود (رفع 500 مرجع یتیم)
 
         $rec = InternalLetterRecipient::where('letter_id', $root->id)
             ->where('personnel_id', $me->id)->where('kind', 'ref')->firstOrFail();
@@ -474,7 +474,7 @@ class InternalLetterController extends Controller
     public function close(InternalLetter $letter)
     {
         $me = $this->me();
-        $root = $letter->parent_id ? $letter->parent : $letter;
+        $root = ($letter->parent_id ? $letter->parent : null) ?? $letter; // (v5.51) والد حذف‌شده → خود نامه ریشه می‌شود (رفع 500 مرجع یتیم)
         abort_unless($me && ($root->from_personnel_id === $me->id || $root->recipients->contains('personnel_id', $me->id) || $this->isManager()), 403);
         $root->update(['status' => $root->status === 'closed' ? 'open' : 'closed']);
         return back()->with('ok', $root->status === 'closed' ? 'نامه مختومه شد.' : 'نامه بازگشایی شد.');
@@ -496,7 +496,7 @@ class InternalLetterController extends Controller
     public function printView(InternalLetter $letter)
     {
         $me = $this->me();
-        $root = $letter->parent_id ? $letter->parent : $letter;
+        $root = ($letter->parent_id ? $letter->parent : null) ?? $letter; // (v5.51) والد حذف‌شده → خود نامه ریشه می‌شود (رفع 500 مرجع یتیم)
         $root->load(['sender.jobTitle', 'recipients.personnel', 'replies.sender']);
         $involved = collect([$root->from_personnel_id])->merge($root->recipients->pluck('personnel_id'));
         abort_unless($me && ($involved->contains($me->id) || $this->isManager()), 403);
@@ -562,7 +562,7 @@ class InternalLetterController extends Controller
     {
         $me = $this->me();
         abort_unless($me, 403);
-        $root = $letter->parent_id ? $letter->parent : $letter;
+        $root = ($letter->parent_id ? $letter->parent : null) ?? $letter; // (v5.51) والد حذف‌شده → خود نامه ریشه می‌شود (رفع 500 مرجع یتیم)
         $root->load('recipients');
 
         $involved = collect([$root->from_personnel_id])->merge($root->recipients->pluck('personnel_id'));
