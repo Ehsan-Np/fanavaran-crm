@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>گزارش تست جامع سامانه CRM فن آوران دریا — نسخه ۵.۵۸</title>
+<title>گزارش تست جامع سامانه CRM فن آوران دریا — نسخه ۵.۵۹</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; font-family:Vazirmatn,Tahoma,sans-serif; }
   body { background:#f1f5f9; color:#1e293b; line-height:2; padding:24px 12px; }
@@ -19,7 +19,7 @@
 <body>
 <div class="wrap">
   <div class="head">
-    <h1>✅ گزارش تست جامع — نسخه ۵.۵۸</h1>
+    <h1>✅ گزارش تست جامع — نسخه ۵.۵۹</h1>
     <p style="color:#bbf7d0;font-size:13px;margin-top:6px">همه تست‌ها با curl روی نصب واقعی + تست نصب از صفر روی بسته ZIP انجام شده است</p>
   </div>
 
@@ -76,7 +76,7 @@
   </div>
 
   <div class="card" style="text-align:center;color:#64748b;font-size:12px">
-    گزارش تست جامع — نسخه ۵.۵۸ | ورود دمو: 09024561001 / Demo@1234
+    گزارش تست جامع — نسخه ۵.۵۹ | ورود دمو: 09024561001 / Demo@1234
   </div>
 </div>
 
@@ -674,6 +674,17 @@
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">نشتی قفل دوره (بازتولید عملی سپس رفع): جداکردن تراکنش از هزینه قفل ✗→رد | افزودن به سرجمع قفل ✗→رد | ویرایش گروه قفل ✗→رد | رد/تایید هزینه قفل (مانده دوره را صفر می‌کرد!) ✗→رد | ارجاع بازبین ✗→رد | حذف صورتحساب با هزینه/شارژ قفل (تکی+گروهی) ✗→رد | لغو تطبیق شارژ قفل ✗→رد — همگی با پیام روشن + نشان 🔒 در UI</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">گارد تاریخ دوره بسته: ثبت هزینه دستی/سرجمع با تاریخ داخل دوره بسته رد | انتقال تاریخ شارژ/هزینه موجود به داخل دوره بسته رد (قبلاً رکورد از زنجیره مانده انتقالی «گم» می‌شد — بازتولید عملی شارژ ۷م گم‌شده)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
     <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">زنجیره بازگشایی: بستن تیر + مرداد ← بازگشایی تیر (میانی) رد با راهنمای «از آخر به اول» ← بازگشایی مرداد ✓ سپس تیر ✓ با رفع قفل | 🧪 کل مجموعه: ۴۲ تست / ۹۷۹ سنجش سبز (تست نگهبان ۴۵ سنجشی) | نصب از صفر SQLite + MySQL از ZIP نهایی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+  </table>
+</div>
+<div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">
+  <h2 style="color:#166534;font-size:15px;border-bottom:2px solid #86efac;padding-bottom:5px;margin-bottom:8px">آزمون‌های نسخه ۵.۵۹ — رفع قطعی ۵۰۰ نصب/ورود روی هاست (کش bootstrap نسخه قبلی)</h2>
+  <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+    <tr><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">آزمون</th><th style="border:1px solid #cbd5e1;padding:6px 9px;background:#f0fdf4;text-align:right">نتیجه</th></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🎯 بازتولید روی Apache واقعی: کش packages.php بجامانده از نسخه قبلی (provider حذف‌شده) → ورود = 500 خام (حتی error-handler کرش) و ویزارد ناتوان — دقیقاً علائم گزارش کارفرما (اکسترکت cPanel روی نسخه قبلی = ادغام، نه جایگزینی)</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓ بازتولید</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧹 پاک‌ساز پیش-بوت (clear-stale-cache.php): روی نصبِ خرابِ 500، فقط فایل‌های جدید کپی شد → اولین درخواست 200، کش‌های کهنه حذف، مهر نسخه ثبت — بدون هیچ دخالت دستی</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 تست خودکار: کش خراب + مهر کهنه → حذف و مهر نو | مهر همگام → کش معتبر دست‌نخورده | require قبل از autoload در هر دو فایل ورودی | ممیزی PHP5-سازگاری فایل پاک‌ساز (بدون ?->/fn/match/str_*) | مسیر fresh-reset با گارد confirm_reset</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🖥 ماتریس Apache هاست واقعی: AllowOverride سخت‌گیر (بدون Options) + disable_functions (exec/proc_open/symlink/putenv/…) + max_execution_time=30 + memory=128M + MySQL سخت‌گیر → نصب (۱۵ثانیه)، ورود، همه صفحات، فایل‌های حساس 403</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
+    <tr><td style="border:1px solid #cbd5e1;padding:6px 9px">🧪 کل مجموعه: ۵۴ تست / ۱٬۵۲۲ سنجش سبز | نصب از صفر + سناریوی کامل کاربر از ZIP نهایی روی Apache</td><td style="border:1px solid #cbd5e1;padding:6px 9px;color:#166534">✓</td></tr>
   </table>
 </div>
 <div class="card" style="background:#fff;border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)">

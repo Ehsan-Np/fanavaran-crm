@@ -38,6 +38,11 @@ session_start();
 $BASE = dirname(__DIR__);
 $LOCK = $BASE . '/storage/installed.lock';
 
+/* 🧹 (v5.59) پاک‌سازی کش‌های bootstrap نسخه قبلی — قبل از هر بوت لاراول در این ویزارد.
+ * اکسترکت ZIP روی نسخه قبلی (cPanel = ادغام) کش‌های config/services/packages قدیمی را
+ * باقی می‌گذارد → بوت (migrate/upgrade) با Fatal error 500 می‌شکست. */
+require $BASE . '/bootstrap/clear-stale-cache.php';
+
 /* 🩺 (v5.48) ساخت پوشه‌های حیاتی «پیش از» بوت لاراول و config:cache —
  * پوشه‌های خالی در آپلود ZIP/FTP جا می‌مانند و realpath کش‌شده false می‌شد (صفحه سفید بعد از ورود) */
 foreach (array('/storage/framework/cache/data', '/storage/framework/sessions', '/storage/framework/views',
@@ -126,6 +131,24 @@ if (file_exists($LOCK) && file_exists($BASE . '/.env')) {
             exit;
         } catch (Throwable $e) {
             $errors[] = 'خطا در بروزرسانی: ' . $e->getMessage();
+        }
+    }
+
+    /* 🆕 (v5.59) نصب تازه روی بقایای نصب قبلی — بدون نیاز به حذف دستی فایل از هاست.
+     * کاربر cPanel معمولاً نمی‌داند installed.lock کجاست؛ این دکمه با تایید صریح،
+     * قفل نصب و کش‌های bootstrap را پاک می‌کند و ویزارد از گام ۱ شروع می‌شود.
+     * (پاک‌سازی دیتابیس همچنان فقط در خود ویزارد با install_mode=fresh + تیک تایید) */
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && $mode === 'fresh-reset') {
+        if (!isset($_POST['confirm_reset']) || $_POST['confirm_reset'] !== '1') {
+            $errors[] = 'برای شروع نصب تازه، تیک تایید را بزنید.';
+        } else {
+            @unlink($LOCK);
+            foreach (array('config.php', 'services.php', 'packages.php', 'routes-v7.php', 'events.php') as $f) {
+                @unlink($BASE . '/bootstrap/cache/' . $f);
+            }
+            $_SESSION = array();
+            header('Location: install.php');
+            exit;
         }
     }
 
@@ -437,8 +460,23 @@ $done = $_SESSION['install_done'] ?? null;
       <button class="btn">🔄 اجرای بروزرسانی (حفظ داده‌ها)</button>
       <a class="btn btn-gray" href="<?= htmlspecialchars(detectBaseUrl()) ?>/">انصراف — ورود به سامانه</a>
     </form>
+    <hr style="margin:18px 0;border:none;border-top:1px dashed #cbd5e1">
+    <h2 style="font-size:15px">🆕 نصب تازه از صفر (روی بقایای نصب قبلی)</h2>
+    <div class="alert a-warn" style="background:#fdf3e3;border:1px solid #e9c46a">
+      اگر می‌خواهید سامانه را <strong>کاملاً از اول</strong> نصب کنید (مثلاً نصب قبلی خراب شده)، از دکمه زیر استفاده کنید.
+      قفل نصب و کش‌های نسخه قبلی پاک می‌شود و ویزارد از گام ۱ شروع خواهد شد —
+      پاک‌شدن دیتابیس فقط در خود ویزارد و با تیک تایید جداگانه انجام می‌گیرد.
+    </div>
+    <form method="POST" action="install.php?mode=fresh-reset" onsubmit="return confirm('نصب تازه شروع شود؟ (قفل نصب قبلی برداشته می‌شود)')">
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:10px">
+        <input type="checkbox" name="confirm_reset" value="1"> می‌دانم که می‌خواهم نصب را از ابتدا شروع کنم
+      </label>
+      <button class="btn btn-gray">🆕 شروع نصب تازه</button>
+    </form>
     <div class="note" style="margin-top:14px">
-      💡 اگر می‌خواهید سامانه را کاملاً از اول نصب کنید، ابتدا فایل <code>storage/installed.lock</code> و فایل <code>.env</code> را از هاست حذف کنید و دوباره این صفحه را باز کنید. توجه: در نصب از اول، تمام اطلاعات دیتابیس پاک می‌شود.
+      💡 نکته مهم cPanel: «Extract» کردن ZIP نسخه جدید روی پوشه قبلی، فایل‌ها را <strong>ادغام</strong> می‌کند نه جایگزین —
+      این ویزارد کش‌های بجامانده نسخه قبلی را خودکار پاک می‌کند (v5.59)؛ برای تمیزترین نتیجه می‌توانید قبل از اکسترکت،
+      پوشه‌های <code>vendor</code> و <code>bootstrap/cache</code> قدیمی را حذف کنید.
     </div>
   </div>
 

@@ -4108,11 +4108,16 @@ class CoreRegressionTest extends TestCase
         /* ═══ ۱) خود-ترمیمی اسکیما — شبیه‌سازی دقیق سناریوی کارفرما:
          * «فایل‌های نسخه جدید کپی شده ولی مایگریشن اجرا نشده» ═══ */
         $version = \App\Http\Middleware\EnsureSchemaCurrent::filesVersion();
-        $this->assertSame('5.58', $version, 'نسخه فایل‌ها از version.txt (مصون از config:cache کهنه)');
+        // نسخه از version.txt — همیشه برابر نسخه رسمی config (داینامیک تا با هر ارتقای بعدی سبز بماند)
+        $this->assertSame((string) config('version.number'), $version, 'نسخه فایل‌ها از version.txt (مصون از config:cache کهنه)');
+
+        // نام مایگریشن واحد جاری — داینامیک (هر نسخه rename می‌شود؛ تست نباید به تاریخ قفل باشد)
+        $unified = basename((string) collect(glob(database_path('migrations/*_unified_crm_schema.php')))->last(), '.php');
+        $this->assertNotEmpty($unified, 'مایگریشن واحد موجود است');
 
         // دیتابیس را به حالت «نسخه قبلی» برگردان: جدول جدید حذف + رکورد مایگریشن پاک + نشانگرها پاک
         \Schema::dropIfExists('user_sessions');
-        \DB::table('migrations')->where('migration', '2027_09_20_000001_unified_crm_schema')->delete();
+        \DB::table('migrations')->where('migration', $unified)->delete();
         foreach ((array) glob(storage_path('framework/schema-ok-*.marker')) as $m) @unlink($m);
         @unlink(storage_path('framework/schema-heal-failed.marker'));
         $this->assertFalse(\Schema::hasTable('user_sessions'), 'پیش‌شرط: دیتابیس قدیمی بدون جدول جدید');
@@ -4120,7 +4125,7 @@ class CoreRegressionTest extends TestCase
         // اولین درخواست وب → میدل‌ور باید خودش ترمیم کند (بدون هیچ دخالت دستی)
         $this->get('/login')->assertStatus(200);
         $this->assertTrue(\Schema::hasTable('user_sessions'), '🩹 جدول جدید با اولین درخواست خودکار ساخته شد');
-        $this->assertSame(1, \DB::table('migrations')->where('migration', '2027_09_20_000001_unified_crm_schema')->count(),
+        $this->assertSame(1, \DB::table('migrations')->where('migration', $unified)->count(),
             'رکورد مایگریشن ثبت شد');
         $this->assertFileExists(\App\Http\Middleware\EnsureSchemaCurrent::markerPath($version),
             'نشانگر موفقیت نوشته شد — درخواست‌های بعدی فقط یک is_file می‌پردازند');
@@ -4166,5 +4171,52 @@ class CoreRegressionTest extends TestCase
         $this->assertStringNotContainsString('crm-old-folder/login', $html,
             'لینک‌ها نباید به زیرپوشه قدیمی APP_URL اشاره کنند');
         config(['app.url' => $prevUrl]);
+    }
+
+    /* ═══════════════════ v5.59: پاک‌سازی کش bootstrap نسخه قبلی «قبل از بوت» ═══════════════════ */
+    public function test_v559_preboot_stale_cache_cleanup(): void
+    {
+        $cleaner = base_path('bootstrap/clear-stale-cache.php');
+        $this->assertFileExists($cleaner);
+
+        /* ═══ ۱) ممیزی PHP5-سازگاری (قانون v5.30): این فایل قبل از گارد نسخه اجرا می‌شود ═══
+         * php_strip_whitespace = فقط کد واقعی (کامنت‌ها که نام توکن‌ها را توضیح می‌دهند، حذف) */
+        $src = php_strip_whitespace($cleaner);
+        foreach (['?->', ' fn(', 'fn (', 'match(', 'match (', 'str_starts_with', 'str_contains',
+                  'str_ends_with', '...$', '??=', 'enum '] as $tok) {
+            $this->assertStringNotContainsString($tok, $src, "توکن غیرسازگار با PHP قدیمی در فایل پاک‌ساز: {$tok}");
+        }
+
+        /* ═══ ۲) هر دو فایل ورودی باید پاک‌ساز را «قبل از autoload» بخوانند ═══ */
+        $index = file_get_contents(public_path('index.php'));
+        $install = file_get_contents(public_path('install.php'));
+        $this->assertStringContainsString('clear-stale-cache.php', $index, 'index.php پاک‌ساز را require کند');
+        $this->assertStringContainsString('clear-stale-cache.php', $install, 'install.php پاک‌ساز را require کند');
+        $this->assertLessThan(strpos($index, 'vendor/autoload.php'), strpos($index, 'clear-stale-cache.php'),
+            'در index.php پاک‌سازی باید قبل از بارگذاری vendor باشد');
+        $this->assertLessThan(strpos($install, 'vendor/autoload.php'), strpos($install, 'clear-stale-cache.php'),
+            'در install.php پاک‌سازی باید قبل از هر بوت لاراول باشد');
+
+        /* ═══ ۳) رفتار واقعی: کش با Provider ناموجود (نسخه قبلی) → حذف خودکار ═══ */
+        $stale = base_path('bootstrap/cache/packages.php');
+        $cfgCache = base_path('bootstrap/cache/config.php');
+        file_put_contents($stale, "<?php return ['old/removed-package' => ['providers' => ['Old\\\\Removed\\\\GhostProvider']]];");
+        file_put_contents($cfgCache, "<?php return ['app' => ['name' => 'old-cache']];");
+
+        require $cleaner; // همان کاری که index.php در اولین درخواست پس از آپلود می‌کند
+
+        $this->assertFileDoesNotExist($stale, '🧹 کش packages.php با Provider ناموجود باید حذف شود');
+        $this->assertFileDoesNotExist($cfgCache, 'config.php هم‌نسل کش کهنه باید همراهش حذف شود');
+
+        /* ═══ ۴) کش سالم (همه Providerها موجود) → دست‌نخورده می‌ماند ═══ */
+        file_put_contents($stale, "<?php return ['laravel/tinker' => ['providers' => ['Laravel\\\\Tinker\\\\TinkerServiceProvider']]];");
+        require $cleaner;
+        $this->assertFileExists($stale, 'کش معتبر (Provider موجود) نباید حذف شود');
+        @unlink($stale);
+
+        /* ═══ ۵) ویزارد: مسیر «نصب تازه روی بقایای قبلی» با گارد تایید ═══ */
+        $this->assertStringContainsString('fresh-reset', $install, 'مسیر نصب تازه در ویزارد');
+        $this->assertStringContainsString('confirm_reset', $install, 'گارد تیک تایید نصب تازه');
+        $this->assertStringContainsString('شروع نصب تازه', $install, 'دکمه فارسی نصب تازه');
     }
 }
